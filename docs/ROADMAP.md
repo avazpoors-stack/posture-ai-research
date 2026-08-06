@@ -39,3 +39,6 @@ Privacy/DPIA work, security controls, risk management, usability study, and a re
 - **2026-08-06:** Research review, intended-use policy, terminology policy, stable image hash, append-only annotation CSV, and baseline regression tests added.
 - **2026-08-06:** Explicit capture-view and quality domain contracts added; automated terminology guard added for product code/configuration.
 - **Next P0 work:** annotation repository interface and tests for duplicate image hashes, repeated annotations, and derived-dataset isolation. SQLite migration remains P2.
+
+## P0 completion
+- **2026-08-06:** P0 automated exit gate passed and `phase/p0-integrity` merged to `main`. P1 is now limited to protocol/registry research and specification; no measurement feature is enabled.

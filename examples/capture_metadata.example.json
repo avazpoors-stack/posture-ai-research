@@ -1,0 +1,21 @@
+{
+  "sample_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "subject_id": "example_subject_not_real",
+  "capture_session_id": "example_session_not_real",
+  "view": "side_left",
+  "protocol_version": "0.1",
+  "camera_make_model": "example_device",
+  "lens_mode": "native_standard",
+  "camera_distance_m": 3.0,
+  "lens_height_m": 1.1,
+  "operator_id": "example_operator_not_real",
+  "retake_index": 0,
+  "captured_at": "2026-08-06T12:00:00Z",
+  "tripod_used": true,
+  "camera_level_checked": true,
+  "image_width": 3024,
+  "image_height": 4032,
+  "footwear": "barefoot",
+  "retake_required": false,
+  "retake_reasons": []
+}

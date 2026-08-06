@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "docs/capture_protocol.md",
     "docs/feasibility_pilot_plan.md",
+    "docs/pilot_operator_runbook.md",
+    "examples/capture_metadata.example.json",
     "docs/P1_RESEARCH_PLAN.md",
     "docs/research/P1_capture_protocol_evidence.md",
     "docs/research/P1_feature_registry_evidence.md",

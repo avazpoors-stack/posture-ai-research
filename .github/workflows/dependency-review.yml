@@ -8,11 +8,24 @@ permissions:
   contents: read
 
 jobs:
+  dependency-review-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain dependency-review state
+        run: |
+          if [ "${{ vars.DEPENDENCY_REVIEW_ENABLED }}" = "true" ]; then
+            echo "Dependency Review is enabled for this repository."
+          else
+            echo "Dependency Review is intentionally skipped."
+            echo "Enable Dependency graph in Settings > Code security and analysis, then set repository variable DEPENDENCY_REVIEW_ENABLED=true."
+          fi
+
   dependency-review:
+    if: ${{ vars.DEPENDENCY_REVIEW_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Review dependency changes
         uses: actions/dependency-review-action@v4
         with:

@@ -98,3 +98,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-06:** CI and dependency-review workflows added; no release/SLSA publishing workflow is enabled.
 - **2026-08-06:** نقشه راه گرافیکی فارسی با وضعیت زندهٔ P0 تا P6 به repository اضافه شد.
 - **2026-08-06:** CI runtime upgraded to `checkout@v6`; dependency review is capability-gated pending GitHub Dependency graph enablement.
+- **2026-08-06:** صفحهٔ اول repository با نقشهٔ راه گرافیکی فارسی، مشخصات پروژه و وضعیت واقعی فازها به‌روزرسانی شد.

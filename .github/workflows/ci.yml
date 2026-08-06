@@ -36,5 +36,7 @@ jobs:
         run: python tools/check_p0_gate.py
       - name: Validate feature registry
         run: python tools/check_feature_registry.py
+      - name: Enforce P1 specification gate
+        run: python tools/check_p1_specification_gate.py
       - name: Run tests
         run: python -m pytest -q

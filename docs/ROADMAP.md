@@ -1,44 +1,98 @@
 # Roadmap and Stage Gates
 
-## P0 — Safety, terminology, and data integrity (weeks 1–2)
-**Research before implementation:** complete and recorded in `docs/research/P0_evidence_review.md`.
+> **Update rule:** Every implementation commit must update this file with its phase, current status, evidence, next gate and blocker. GitHub `main` is the source of truth.
 
-Deliverables:
-1. Intended-use and terminology policy.
-2. Expert annotations stored separately from derived feature datasets.
+## Current Position
+
+| Phase | Status | Evidence / branch | Next gate | Blocker |
+|---|---|---|---|---|
+| P0 — safety and data integrity | ✅ Complete | merged to `main` at `0b0ce6f` | none | none |
+| P1 — capture protocol and feature registry | 🟡 In progress | `phase/p1-capture-research` | feasibility pilot + researcher review | real protocolled captures required |
+| P2 — SQLite and annotation lab | ⛔ Blocked | not started | P1 exit review | P1 pilot must be reviewed |
+| P3 — quality gate and transparent baseline | ⛔ Blocked | not started | P2 complete | durable storage/UI required |
+| P4 — reliability and evaluation | ⛔ Blocked | not started | P3 complete | quality-gated data required |
+| P5 — limited ML and API | ⛔ Blocked | not started | P4 evidence | independent evaluation required |
+| P6 — professional-use readiness | ⛔ Blocked | not started | P5 evidence | risk/privacy/usability work required |
+
+## P0 — Safety, terminology, and data integrity
+
+**Status:** ✅ Complete on 2026-08-06.
+
+**Completed deliverables**
+1. Research-only intended use and terminology policy.
+2. Expert annotations separate from derived data, with append-only history.
 3. Stable `sample_id` based on SHA-256 image bytes.
-4. Missing feature is represented as `not_assessable`; it must never silently become zero.
-5. Every model/assessment declares allowed views.
-6. Regression tests for the above guarantees.
+4. `not_assessable` for missing/invalid features; no silent zero fallback.
+5. Explicit capture-view contracts.
+6. Audit events, history-preserving exports and regression tests.
+7. Terminology and P0 automated gate checks.
 
-**P0 exit gate**
-- Re-running feature extraction cannot erase annotations.
-- Missing data cannot become a valid zero measurement.
-- Unsupported views yield `not_assessable`.
-- User-facing results contain no diagnostic claims.
+**Exit evidence**
+- `docs/P0_EXIT_REVIEW.md`
+- `tools/check_p0_gate.py`
+- merged commit `0b0ce6f`
 
-## P1 — Scientific capture protocol and feature registry (weeks 3–4)
-Deliverables: `capture_protocol.md`, versioned `feature_registry.yaml`, quality requirements, references and documented limitations for every enabled feature.
+## P1 — Scientific Capture Protocol and Feature Registry
 
-## P2 — SQLite and real annotation lab (weeks 5–7)
-Deliverables: durable annotation history, annotator identity/timestamp/schema version, image/overlay review, save/next/previous, audit events.
+**Status:** 🟡 In progress.
 
-## P3 — Quality gate and transparent rule baseline (weeks 8–9)
-Deliverables: Q0–Q3 quality state, retake reasons, threshold configuration outside code, no assessment when quality is insufficient.
+### P1.1 Research and candidate protocol — ✅ Complete
+- Evidence: `docs/research/P1_capture_protocol_evidence.md`
+- Candidate protocol: `docs/capture_protocol.md`
+- Metadata schema: `schemas/capture_metadata.schema.json`
+- Capture metadata validator and tests are in place.
 
-## P4 — Reliability and evaluation (weeks 10–11+)
-Deliverables: subject-level split, independent test set, inter-rater and test–retest report, uncertainty/confusion matrices where labels permit.
+### P1.2 Feature registry research — ✅ Complete
+- Evidence: `docs/research/P1_feature_registry_evidence.md`
+- Registry: `configs/feature_registry.yaml`
+- Four geometric-proxy candidates are registered and **all remain disabled**.
 
-## P5 — Limited ML and API (week 12+)
-Only after P4. Deliverables: model card, view-aware serialized pipeline, independent evaluation and versioned screening API.
+### P1.3 Feasibility pilot design and toolkit — 🟡 In progress
+- Evidence: `docs/research/P1_feasibility_pilot_evidence.md`
+- Pilot plan: `docs/feasibility_pilot_plan.md`
+- Pilot summary schema: `schemas/pilot_capture_summary.schema.json`
+- Required next action: collect protocolled pilot captures and run the local summary tool.
+
+### P1 exit gate — not yet passed
+P1 may be completed only when:
+- [ ] 12–20 consenting adults are captured under protocol v0.1;
+- [ ] every capture attempt has valid metadata;
+- [ ] retake reasons are recorded;
+- [ ] aggregated pilot summary is reviewed by project owner and qualified researcher/physiotherapist;
+- [ ] protocol amendments, if any, are versioned;
+- [ ] no feature is enabled before the P3 quality-gate decision.
+
+## P2 — SQLite and real annotation lab
+
+**Status:** ⛔ Blocked by P1 exit gate.
+
+Planned deliverables: durable annotation history, annotator identity/timestamp/schema version, image/overlay review, save/next/previous, audit events.
+
+## P3 — Quality gate and transparent rule baseline
+
+**Status:** ⛔ Blocked by P2.
+
+Planned deliverables: Q0–Q3 quality state, retake reasons, threshold configuration outside code, no assessment when quality is insufficient.
+
+## P4 — Reliability and evaluation
+
+**Status:** ⛔ Blocked by P3.
+
+Planned deliverables: subject-level split, independent test set, inter-rater/test–retest report, uncertainty and agreement metrics where applicable.
+
+## P5 — Limited ML and API
+
+**Status:** ⛔ Blocked by P4 evidence.
+
+Only after P4. Planned deliverables: model card, view-aware serialized pipeline, independent evaluation and versioned screening API.
 
 ## P6 — Professional-use readiness
-Privacy/DPIA work, security controls, risk management, usability study, and a regulatory assessment before any clinical-use claim.
 
-## P0 implementation log
-- **2026-08-06:** Research review, intended-use policy, terminology policy, stable image hash, append-only annotation CSV, and baseline regression tests added.
-- **2026-08-06:** Explicit capture-view and quality domain contracts added; automated terminology guard added for product code/configuration.
-- **Next P0 work:** annotation repository interface and tests for duplicate image hashes, repeated annotations, and derived-dataset isolation. SQLite migration remains P2.
+**Status:** ⛔ Blocked by P5 evidence.
 
-## P0 completion
-- **2026-08-06:** P0 automated exit gate passed and `phase/p0-integrity` merged to `main`. P1 is now limited to protocol/registry research and specification; no measurement feature is enabled.
+Planned deliverables: privacy/DPIA work, security controls, risk management, usability study and regulatory assessment before any clinical-use claim.
+
+## Change Log
+- **2026-08-06:** P0 completed and merged to `main`.
+- **2026-08-06:** P1 protocol, metadata schema, feature registry candidates and feasibility-pilot specification created on `phase/p1-capture-research`.
+- **2026-08-06:** CI and dependency-review workflows added; no release/SLSA publishing workflow is enabled.

@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from posture_ai.storage.audit import AuditEvent, append_audit_event
+
 VALID_LABELS = frozenset({
     "within_configured_reference",
     "minor_deviation",
@@ -64,7 +66,7 @@ class ExpertAnnotation:
         )
 
 
-def append_annotation(csv_path: Path, annotation: ExpertAnnotation) -> ExpertAnnotation:
+def append_annotation(csv_path: Path, annotation: ExpertAnnotation, audit_path: Path | None = None) -> ExpertAnnotation:
     """Append a new event. Existing annotation records are never modified."""
     record = annotation.finalized()
     csv_path.parent.mkdir(parents=True, exist_ok=True)
@@ -74,6 +76,11 @@ def append_annotation(csv_path: Path, annotation: ExpertAnnotation) -> ExpertAnn
         if new_file:
             writer.writeheader()
         writer.writerow(asdict(record))
+    if audit_path is not None:
+        append_audit_event(audit_path, AuditEvent(
+            "annotation_created", "annotation", record.annotation_id, record.annotator_id,
+            {"sample_id": record.sample_id, "assessment_type": record.assessment_type, "label": record.label},
+        ))
     return record
 
 
@@ -81,5 +88,8 @@ def read_annotations(csv_path: Path, sample_id: str | None = None) -> list[dict[
     if not csv_path.exists():
         return []
     with csv_path.open(newline="", encoding="utf-8") as handle:
-        records = list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        if tuple(reader.fieldnames or ()) != FIELDS:
+            raise ValueError("corrupt_annotation_registry_header")
+        records = list(reader)
     return [record for record in records if sample_id is None or record["sample_id"] == sample_id]

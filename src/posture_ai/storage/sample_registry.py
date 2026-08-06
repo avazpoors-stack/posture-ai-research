@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from posture_ai.storage.annotations import sample_id_for_image
+from posture_ai.storage.audit import AuditEvent, append_audit_event
 
 FIELDS = ("sample_id", "image_hash", "source_name", "registered_at")
 
@@ -19,12 +20,14 @@ class RegisteredSample:
     registered_at: str
 
 
-def register_image(registry_path: Path, image_path: Path) -> RegisteredSample:
+def register_image(registry_path: Path, image_path: Path, audit_path: Path | None = None) -> RegisteredSample:
     """Register image bytes once; repeated registration returns the existing sample."""
     sample_id = sample_id_for_image(image_path)
     image_hash = sample_id.removeprefix("sha256:")
     existing = find_by_hash(registry_path, image_hash)
     if existing is not None:
+        if audit_path is not None:
+            append_audit_event(audit_path, AuditEvent("sample_reused", "sample", existing.sample_id, details={"source_name": image_path.name}))
         return existing
 
     record = RegisteredSample(
@@ -40,6 +43,8 @@ def register_image(registry_path: Path, image_path: Path) -> RegisteredSample:
         if new_file:
             writer.writeheader()
         writer.writerow(asdict(record))
+    if audit_path is not None:
+        append_audit_event(audit_path, AuditEvent("sample_registered", "sample", record.sample_id, details={"source_name": record.source_name}))
     return record
 
 
@@ -47,7 +52,10 @@ def find_by_hash(registry_path: Path, image_hash: str) -> RegisteredSample | Non
     if not registry_path.exists():
         return None
     with registry_path.open(newline="", encoding="utf-8") as handle:
-        for row in csv.DictReader(handle):
+        reader = csv.DictReader(handle)
+        if tuple(reader.fieldnames or ()) != FIELDS:
+            raise ValueError("corrupt_sample_registry_header")
+        for row in reader:
             if row["image_hash"] == image_hash:
                 return RegisteredSample(**row)
     return None

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Posture AI P1 feasibility pilot summary v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pilot_id", "protocol_version", "participant_count", "capture_attempt_count", "retake_count", "metadata_complete_count", "protocol_adherent_count", "retake_reason_counts", "generated_at"],
+  "properties": {
+    "pilot_id": {"type": "string", "minLength": 1},
+    "protocol_version": {"const": "0.1"},
+    "participant_count": {"type": "integer", "minimum": 0},
+    "capture_attempt_count": {"type": "integer", "minimum": 0},
+    "retake_count": {"type": "integer", "minimum": 0},
+    "metadata_complete_count": {"type": "integer", "minimum": 0},
+    "protocol_adherent_count": {"type": "integer", "minimum": 0},
+    "retake_reason_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "operator_notes": {"type": "array", "items": {"type": "string"}},
+    "generated_at": {"type": "string", "format": "date-time"}
+  }
+}

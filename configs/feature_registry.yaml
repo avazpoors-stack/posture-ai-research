@@ -1,0 +1,12 @@
+schema_version: "0.1"
+features:
+  - feature_id: F01
+    name: ear_to_shoulder_sagittal_angle_proxy_deg
+    allowed_views: [side_left, side_right]
+    unit: degrees
+    scientific_status: geometric_proxy
+    clinical_equivalence: none
+    enabled: false
+    known_limitations:
+      - "Shoulder is not C7; this is not standard CVA."
+      - "Requires P1 capture-protocol validation before enablement."

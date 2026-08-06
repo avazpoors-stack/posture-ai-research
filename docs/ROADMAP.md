@@ -34,3 +34,8 @@ Only after P4. Deliverables: model card, view-aware serialized pipeline, indepen
 
 ## P6 — Professional-use readiness
 Privacy/DPIA work, security controls, risk management, usability study, and a regulatory assessment before any clinical-use claim.
+
+## P0 implementation log
+- **2026-08-06:** Research review, intended-use policy, terminology policy, stable image hash, append-only annotation CSV, and baseline regression tests added.
+- **2026-08-06:** Explicit capture-view and quality domain contracts added; automated terminology guard added for product code/configuration.
+- **Next P0 work:** annotation repository interface and tests for duplicate image hashes, repeated annotations, and derived-dataset isolation. SQLite migration remains P2.

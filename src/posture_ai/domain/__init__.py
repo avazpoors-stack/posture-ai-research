@@ -3,5 +3,7 @@ from .models import AssessmentStatus, CaptureView, FeatureValue, QualityLevel, S
 
 __all__ = [
     "AssessmentStatus", "CaptureView", "FeatureValue", "QualityLevel",
-    "ScreeningAssessment",
+    "ScreeningAssessment", "CaptureMetadata", "CaptureMetadataError",
 ]
+
+from .capture_metadata import CaptureMetadata, CaptureMetadataError

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Posture AI research capture metadata v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sample_id", "subject_id", "capture_session_id", "view", "protocol_version",
+    "camera_distance_m", "lens_height_m", "operator_id", "retake_index", "captured_at",
+    "tripod_used", "camera_level_checked", "lens_mode", "image_width", "image_height"
+  ],
+  "properties": {
+    "sample_id": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "subject_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "capture_session_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "view": {"enum": ["front", "back", "side_left", "side_right"]},
+    "protocol_version": {"const": "0.1"},
+    "camera_make_model": {"type": "string"},
+    "lens_mode": {"enum": ["native_standard"]},
+    "camera_distance_m": {"type": "number", "minimum": 2.5, "maximum": 3.5},
+    "lens_height_m": {"type": "number", "minimum": 0.5, "maximum": 2.0},
+    "operator_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "retake_index": {"type": "integer", "minimum": 0},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "tripod_used": {"const": true},
+    "camera_level_checked": {"const": true},
+    "image_width": {"type": "integer", "minimum": 640},
+    "image_height": {"type": "integer", "minimum": 640},
+    "footwear": {"enum": ["barefoot", "consistent_footwear"]},
+    "retake_required": {"type": "boolean"},
+    "retake_reasons": {"type": "array", "items": {"type": "string"}}
+  }
+}

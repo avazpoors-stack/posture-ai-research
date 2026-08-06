@@ -1,12 +1,79 @@
-schema_version: "0.1"
+schema_version: "0.2"
+registry_status: "research_candidates_only"
 features:
   - feature_id: F01
-    name: ear_to_shoulder_sagittal_angle_proxy_deg
-    allowed_views: [side_left, side_right]
+    name: shoulder_line_tilt_proxy_deg
+    allowed_views: [front, back]
+    required_landmarks: [left_shoulder, right_shoulder]
     unit: degrees
+    formula: "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)"
+    quality_requirements:
+      landmark_visibility_min: 0.60
+      capture_quality_min: q2_acceptable
     scientific_status: geometric_proxy
     clinical_equivalence: none
+    evidence_status: candidate_for_repeatability_pilot
     enabled: false
     known_limitations:
-      - "Shoulder is not C7; this is not standard CVA."
-      - "Requires P1 capture-protocol validation before enablement."
+      - "Pose Landmarker shoulder positions are not manually placed acromion markers."
+      - "Front and back values are not interchangeable."
+    references:
+      - "https://link.springer.com/article/10.1186/s13013-014-0023-6"
+
+  - feature_id: F02
+    name: hip_line_tilt_proxy_deg
+    allowed_views: [front, back]
+    required_landmarks: [left_hip, right_hip]
+    unit: degrees
+    formula: "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)"
+    quality_requirements:
+      landmark_visibility_min: 0.60
+      capture_quality_min: q2_acceptable
+    scientific_status: geometric_proxy
+    clinical_equivalence: none
+    evidence_status: candidate_for_repeatability_pilot
+    enabled: false
+    known_limitations:
+      - "Pose Landmarker hip positions are not manually placed pelvic markers."
+      - "A single 2D image cannot establish a structural cause for asymmetry."
+    references:
+      - "https://www.nature.com/articles/s41598-023-41267-2"
+
+  - feature_id: F03
+    name: shoulder_to_hip_midpoint_offset_ratio
+    allowed_views: [front, back]
+    required_landmarks: [left_shoulder, right_shoulder, left_hip, right_hip]
+    unit: ratio
+    formula: "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)"
+    quality_requirements:
+      landmark_visibility_min: 0.60
+      capture_quality_min: q2_acceptable
+    scientific_status: geometric_proxy
+    clinical_equivalence: none
+    evidence_status: candidate_for_repeatability_pilot
+    enabled: false
+    known_limitations:
+      - "Sensitive to body rotation, camera position and shoulder-width estimation."
+      - "Not equivalent to a spinal alignment measurement."
+    references:
+      - "https://www.nature.com/articles/s41598-023-41267-2"
+
+  - feature_id: F04
+    name: ipsilateral_ear_to_shoulder_sagittal_angle_proxy_deg
+    allowed_views: [side_left, side_right]
+    required_landmarks: [visible_ear, visible_shoulder]
+    unit: degrees
+    formula: "atan2(abs(ear.y - shoulder.y), abs(ear.x - shoulder.x))"
+    quality_requirements:
+      landmark_visibility_min: 0.60
+      capture_quality_min: q2_acceptable
+    scientific_status: geometric_proxy
+    clinical_equivalence: none
+    evidence_status: candidate_for_repeatability_pilot
+    enabled: false
+    known_limitations:
+      - "Shoulder is not C7 and ear landmark is not a placed tragus marker."
+      - "Not equivalent to a standard marker-based reference angle."
+      - "Requires explicit visible-side selection."
+    references:
+      - "https://pmc.ncbi.nlm.nih.gov/articles/PMC11042887/"

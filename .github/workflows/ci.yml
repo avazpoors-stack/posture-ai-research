@@ -1,0 +1,42 @@
+name: Research CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install project and test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Enforce terminology policy
+        run: python tools/check_terminology.py
+      - name: Enforce P0 gate
+        run: python tools/check_p0_gate.py
+      - name: Validate feature registry
+        run: python tools/check_feature_registry.py
+      - name: Enforce P1 specification gate
+        run: python tools/check_p1_specification_gate.py
+      - name: Run tests
+        run: python -m pytest -q

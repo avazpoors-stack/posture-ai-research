@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="940" viewBox="0 0 1400 940" role="img" aria-labelledby="title desc">
+  <title id="title">نقشه راه پروژه Posture AI</title>
+  <desc id="desc">وضعیت فازهای P0 تا P6؛ P0 کامل، P1 در حال اجرا و مراحل بعدی مسدود تا تکمیل گیت‌های علمی.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#5d4b10" flood-opacity=".14"/></filter>
+    <linearGradient id="gold" x1="0" x2="1"><stop stop-color="#f4c542"/><stop offset="1" stop-color="#e5a900"/></linearGradient>
+  </defs>
+  <rect width="1400" height="940" fill="#fffdf6"/>
+  <rect x="0" y="0" width="1400" height="122" fill="#1e1b12"/>
+  <rect x="0" y="118" width="1400" height="4" fill="url(#gold)"/>
+  <text x="1330" y="52" text-anchor="end" fill="#ffffff" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="700">نقشه راه Posture AI</text>
+  <text x="1330" y="86" text-anchor="end" fill="#f7d96f" font-family="DejaVu Sans, Arial, sans-serif" font-size="18">ابزار پژوهشی اندازه‌گیری و غربالگری پاسچر — نه ابزار تشخیص پزشکی</text>
+
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <rect x="56" y="156" width="1288" height="62" rx="15" fill="#fff7d9" stroke="#e7bd36" stroke-width="2"/>
+    <circle cx="1295" cy="187" r="10" fill="#2f9e62"/><text x="1268" y="194" text-anchor="end" font-size="18" fill="#282313">کامل</text>
+    <circle cx="1110" cy="187" r="10" fill="#f0b429"/><text x="1085" y="194" text-anchor="end" font-size="18" fill="#282313">در حال اجرا</text>
+    <circle cx="861" cy="187" r="10" fill="#b9b5aa"/><text x="835" y="194" text-anchor="end" font-size="18" fill="#282313">مسدود تا تکمیل گیت قبلی</text>
+    <text x="86" y="194" font-size="16" fill="#675a31">به‌روزرسانی: ۲۰۲۶-۰۸-۰۶</text>
+  </g>
+
+  <line x1="700" y1="267" x2="700" y2="820" stroke="#e4bd39" stroke-width="8" stroke-linecap="round"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <!-- P0 -->
+    <circle cx="700" cy="286" r="25" fill="#2f9e62" stroke="#fffdf6" stroke-width="7"/>
+    <rect x="755" y="245" width="570" height="115" rx="17" fill="#ffffff" stroke="#d8d2bd" filter="url(#shadow)"/>
+    <rect x="755" y="245" width="10" height="115" rx="5" fill="#2f9e62"/>
+    <text x="1288" y="281" text-anchor="end" font-size="23" font-weight="700" fill="#1f281f">P0 — ایمنی، نام‌گذاری و یکپارچگی داده</text>
+    <text x="1288" y="315" text-anchor="end" font-size="17" fill="#4e594e">✅ کامل و merge شده در main</text>
+    <text x="1288" y="341" text-anchor="end" font-size="15" fill="#665f52">hash پایدار، annotation append-only، audit event، تست و gate</text>
+
+    <!-- P1 -->
+    <circle cx="700" cy="418" r="25" fill="#f0b429" stroke="#fffdf6" stroke-width="7"/>
+    <rect x="75" y="377" width="570" height="125" rx="17" fill="#fffaf0" stroke="#e0b735" stroke-width="2" filter="url(#shadow)"/>
+    <rect x="635" y="377" width="10" height="125" rx="5" fill="#f0b429"/>
+    <text x="112" y="414" font-size="23" font-weight="700" fill="#392d09">P1 — پروتکل عکسبرداری و Feature Registry</text>
+    <text x="112" y="448" font-size="17" fill="#7d5e05">🟡 در حال اجرا</text>
+    <text x="112" y="474" font-size="15" fill="#665f52">گام بعد: Pilot واقعی با ۱۲ تا ۲۰ فرد + بازبینی پژوهشگر/فیزیوتراپیست</text>
+
+    <!-- P2 -->
+    <circle cx="700" cy="564" r="25" fill="#b9b5aa" stroke="#fffdf6" stroke-width="7"/>
+    <rect x="755" y="523" width="570" height="110" rx="17" fill="#ffffff" stroke="#d8d2bd" filter="url(#shadow)"/>
+    <rect x="755" y="523" width="10" height="110" rx="5" fill="#b9b5aa"/>
+    <text x="1288" y="559" text-anchor="end" font-size="23" font-weight="700" fill="#35322b">P2 — SQLite و AI Lab واقعی</text>
+    <text x="1288" y="593" text-anchor="end" font-size="17" fill="#6f6b62">⛔ بعد از تأیید Pilot P1</text>
+    <text x="1288" y="617" text-anchor="end" font-size="15" fill="#665f52">تاریخچه متخصص، تصویر/overlay، ذخیره امن و audit trail</text>
+
+    <!-- P3 -->
+    <circle cx="700" cy="691" r="25" fill="#b9b5aa" stroke="#fffdf6" stroke-width="7"/>
+    <rect x="75" y="650" width="570" height="110" rx="17" fill="#ffffff" stroke="#d8d2bd" filter="url(#shadow)"/>
+    <rect x="635" y="650" width="10" height="110" rx="5" fill="#b9b5aa"/>
+    <text x="112" y="686" font-size="23" font-weight="700" fill="#35322b">P3 — Quality Gate و Baseline شفاف</text>
+    <text x="112" y="720" font-size="17" fill="#6f6b62">⛔ بعد از P2</text>
+    <text x="112" y="744" font-size="15" fill="#665f52">Q0 تا Q3، دلیل retake و proxyهای فعال‌شده فقط پس از گیت کیفیت</text>
+
+    <!-- P4-P6 -->
+    <circle cx="700" cy="818" r="25" fill="#b9b5aa" stroke="#fffdf6" stroke-width="7"/>
+    <rect x="755" y="777" width="570" height="120" rx="17" fill="#ffffff" stroke="#d8d2bd" filter="url(#shadow)"/>
+    <rect x="755" y="777" width="10" height="120" rx="5" fill="#b9b5aa"/>
+    <text x="1288" y="813" text-anchor="end" font-size="22" font-weight="700" fill="#35322b">P4 → P6 — ارزیابی، ML محدود و آمادگی حرفه‌ای</text>
+    <text x="1288" y="847" text-anchor="end" font-size="16" fill="#6f6b62">⛔ پس از دادهٔ کیفیت‌سنجی‌شده و ارزیابی مستقل</text>
+    <text x="1288" y="872" text-anchor="end" font-size="15" fill="#665f52">Reliability / ML / API / Privacy / Risk Management</text>
+  </g>
+</svg>

@@ -3,13 +3,13 @@ from posture_ai.screening.contracts import FeatureValue, AssessmentStatus, requi
 from posture_ai.storage.annotations import ExpertAnnotation, append_annotation, read_annotations, sample_id_for_image
 
 def test_missing_feature_is_not_silently_zero():
-    result = require_feature(FeatureValue(value=None, unit="degrees", status="missing", reason="ear_not_visible"), ("side_left",))
+    result = require_feature(FeatureValue(feature_id="F01", value=None, unit="degrees", status="missing", reason="ear_not_visible"), ("side_left",))
     assert result is not None
     assert result.status == AssessmentStatus.NOT_ASSESSABLE
     assert result.reason == "ear_not_visible"
 
 def test_nan_feature_is_not_valid():
-    result = require_feature(FeatureValue(value=float("nan"), unit="degrees"), ("side_left",))
+    result = require_feature(FeatureValue(feature_id="F01", value=float("nan"), unit="degrees"), ("side_left",))
     assert result is not None
     assert result.status == AssessmentStatus.NOT_ASSESSABLE
 

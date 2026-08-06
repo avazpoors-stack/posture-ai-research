@@ -96,3 +96,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-06:** P0 completed and merged to `main`.
 - **2026-08-06:** P1 protocol, metadata schema, feature registry candidates and feasibility-pilot specification created on `phase/p1-capture-research`.
 - **2026-08-06:** CI and dependency-review workflows added; no release/SLSA publishing workflow is enabled.
+- **2026-08-06:** نقشه راه گرافیکی فارسی با وضعیت زندهٔ P0 تا P6 به repository اضافه شد.

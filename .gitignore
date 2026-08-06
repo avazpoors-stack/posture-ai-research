@@ -8,3 +8,6 @@ data/**/*.csv
 data/**/*.png
 data/**/*.jpg
 data/**/*.jpeg
+# Real P1 pilot records and summaries must stay outside Git.
+data/pilot_capture_metadata/
+data/pilot_outputs/

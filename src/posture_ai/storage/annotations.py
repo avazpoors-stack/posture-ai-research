@@ -24,6 +24,10 @@ class AnnotationValidationError(ValueError):
     """Raised when an annotation cannot become a durable research record."""
 
 
+class AnnotationConflictError(ValueError):
+    """Raised when an event ID already exists in the annotation registry."""
+
+
 def sample_id_for_image(image_path: Path) -> str:
     digest = hashlib.sha256(image_path.read_bytes()).hexdigest()
     return f"sha256:{digest}"
@@ -69,6 +73,8 @@ class ExpertAnnotation:
 def append_annotation(csv_path: Path, annotation: ExpertAnnotation, audit_path: Path | None = None) -> ExpertAnnotation:
     """Append a new event. Existing annotation records are never modified."""
     record = annotation.finalized()
+    if record.annotation_id and any(item["annotation_id"] == record.annotation_id for item in read_annotations(csv_path)):
+        raise AnnotationConflictError(f"duplicate_annotation_id:{record.annotation_id}")
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     new_file = not csv_path.exists()
     with csv_path.open("a", newline="", encoding="utf-8") as handle:

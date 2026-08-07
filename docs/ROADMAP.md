@@ -51,7 +51,7 @@
 
 ### P1.4 Local Capture Intake App — ✅ Complete
 
-### P1.5 Windows one-click local EXE packaging — 🟡 In practical verification
+### P1.5 Windows one-click local EXE packaging — ✅ Complete
 - Evidence: `docs/research/P1_feasibility_pilot_evidence.md`
 - Pilot plan: `docs/feasibility_pilot_plan.md`
 - Pilot summary schema: `schemas/pilot_capture_summary.schema.json`

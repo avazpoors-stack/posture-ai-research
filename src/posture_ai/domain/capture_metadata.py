@@ -1,7 +1,7 @@
 """P1 capture-metadata validation without a third-party runtime dependency."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, MISSING
 from datetime import datetime
 from typing import Any
 
@@ -29,10 +29,17 @@ class CaptureMetadata:
     lens_mode: str
     image_width: int
     image_height: int
+    clothing_fit: str = "not_recorded"
+    clothing_surface: str = "not_recorded"
+    ear_visibility: str = "not_recorded"
+    landmark_obscuration: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "CaptureMetadata":
-        required = {field for field in cls.__dataclass_fields__ if field not in {"view"}}
+        required = {
+            name for name, field in cls.__dataclass_fields__.items()
+            if field.default is MISSING and field.default_factory is MISSING and name != "view"
+        }
         missing = sorted(field for field in required if field not in raw)
         if missing:
             raise CaptureMetadataError(f"missing_capture_fields:{','.join(missing)}")
@@ -66,4 +73,8 @@ class CaptureMetadata:
             lens_height_m=float(raw["lens_height_m"]), operator_id=raw["operator_id"], retake_index=int(raw["retake_index"]),
             captured_at=raw["captured_at"], tripod_used=True, camera_level_checked=True,
             lens_mode=raw["lens_mode"], image_width=int(raw["image_width"]), image_height=int(raw["image_height"]),
+            clothing_fit=raw.get("clothing_fit", "not_recorded"),
+            clothing_surface=raw.get("clothing_surface", "not_recorded"),
+            ear_visibility=raw.get("ear_visibility", "not_recorded"),
+            landmark_obscuration=tuple(raw.get("landmark_obscuration", [])),
         )

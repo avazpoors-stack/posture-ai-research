@@ -16,6 +16,10 @@
   "image_width": 3024,
   "image_height": 4032,
   "footwear": "barefoot",
+  "clothing_fit": "regular",
+  "clothing_surface": "plain_non_reflective",
+  "ear_visibility": "left_only",
+  "landmark_obscuration": [],
   "retake_required": false,
   "retake_reasons": []
 }

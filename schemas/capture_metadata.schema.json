@@ -26,6 +26,10 @@
     "image_width": {"type": "integer", "minimum": 640},
     "image_height": {"type": "integer", "minimum": 640},
     "footwear": {"enum": ["barefoot", "consistent_footwear"]},
+    "clothing_fit": {"enum": ["fitted", "regular", "loose_or_layered", "not_recorded"]},
+    "clothing_surface": {"enum": ["plain_non_reflective", "patterned_or_reflective", "not_recorded"]},
+    "ear_visibility": {"enum": ["both", "left_only", "right_only", "neither", "not_recorded"]},
+    "landmark_obscuration": {"type": "array", "items": {"enum": ["hair", "garment", "covering", "assistive_device", "other"]}},
     "retake_required": {"type": "boolean"},
     "retake_reasons": {"type": "array", "items": {"type": "string"}}
   }

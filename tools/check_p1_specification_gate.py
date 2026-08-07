@@ -8,6 +8,8 @@ REQUIRED = (
     "docs/capture_protocol.md",
     "docs/feasibility_pilot_plan.md",
     "docs/pilot_operator_runbook.md",
+    "docs/participant_clothing_and_privacy.md",
+    "docs/research/P1_inclusion_clothing_privacy_review.md",
     "docs/pilot_start_here.md",
     "tools/init_pilot_workspace.py",
     "examples/capture_metadata.example.json",

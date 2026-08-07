@@ -51,7 +51,7 @@
 - Evidence: `docs/research/P1_feasibility_pilot_evidence.md`
 - Pilot plan: `docs/feasibility_pilot_plan.md`
 - Pilot summary schema: `schemas/pilot_capture_summary.schema.json`
-- Operator runbook, local workspace initializer and non-real JSON template are ready.
+- Operator runbook, local workspace initializer, non-real JSON template and inclusion/clothing/privacy protocol are ready.
 - Required next action: collect protocolled pilot captures and run the local summary tool.
 
 ### P1 exit gate — not yet passed
@@ -103,3 +103,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-06:** Pilot operator runbook و metadata example اضافه شد؛ P1 اکنون فقط منتظر اجرای capture واقعی و review است.
 - **2026-08-06:** Local pilot workspace initializer و راهنمای شروع pilot اضافه شد؛ هیچ دادهٔ واقعی یا نتیجهٔ ساختگی تولید نشده است.
 - **2026-08-06:** `PROJECT_BRAIN_FA.md` به‌عنوان حافظهٔ پایدار، اصول ثابت و روال دستیار پروژه اضافه شد.
+- **2026-08-07:** پوشش و privacy به P1 اضافه شد: قواعد خنثی از نظر جنسیت، بدون اجبار به برداشتن پوشش، و فقط metadata فنیِ حداقلی.

@@ -7,7 +7,7 @@
 | Phase | Status | Evidence / branch | Next gate | Blocker |
 |---|---|---|---|---|
 | P0 — safety and data integrity | ✅ Complete | merged to `main` at `0b0ce6f` | none | none |
-| P1 — capture protocol and feature registry | 🟡 In progress | `phase/p1-capture-research` | feasibility pilot + researcher review | real protocolled captures required |
+| P1 — capture protocol and feature registry | 🟡 In progress | `main` | Windows EXE smoke test + feasibility pilot + researcher review | real protocolled captures required |
 | P2 — SQLite and annotation lab | ⛔ Blocked | not started | P1 exit review | P1 pilot must be reviewed |
 | P3 — quality gate and transparent baseline | ⛔ Blocked | not started | P2 complete | durable storage/UI required |
 | P4 — reliability and evaluation | ⛔ Blocked | not started | P3 complete | quality-gated data required |
@@ -51,7 +51,7 @@
 
 ### P1.4 Local Capture Intake App — ✅ Complete
 
-### P1.5 Windows one-click local EXE packaging — ✅ Complete
+### P1.5 Windows one-click local EXE packaging — 🟡 In practical verification
 - Evidence: `docs/research/P1_feasibility_pilot_evidence.md`
 - Pilot plan: `docs/feasibility_pilot_plan.md`
 - Pilot summary schema: `schemas/pilot_capture_summary.schema.json`

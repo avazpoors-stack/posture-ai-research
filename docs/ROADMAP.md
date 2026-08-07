@@ -102,3 +102,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-06:** صفحهٔ اول repository با نقشهٔ راه گرافیکی فارسی، مشخصات پروژه و وضعیت واقعی فازها به‌روزرسانی شد.
 - **2026-08-06:** Pilot operator runbook و metadata example اضافه شد؛ P1 اکنون فقط منتظر اجرای capture واقعی و review است.
 - **2026-08-06:** Local pilot workspace initializer و راهنمای شروع pilot اضافه شد؛ هیچ دادهٔ واقعی یا نتیجهٔ ساختگی تولید نشده است.
+- **2026-08-06:** `PROJECT_BRAIN_FA.md` به‌عنوان حافظهٔ پایدار، اصول ثابت و روال دستیار پروژه اضافه شد.

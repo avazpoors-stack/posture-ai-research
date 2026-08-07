@@ -14,6 +14,7 @@
   <a href="docs/ROADMAP.md">Roadmap فنی</a> ·
   <a href="docs/intended_use.md">Intended Use</a> ·
   <a href="docs/capture_protocol.md">Capture Protocol</a>
+  · <a href="docs/PROJECT_BRAIN_FA.md">مغز پروژه</a>
 </p>
 
 ---
@@ -85,6 +86,7 @@ python -m pytest -q
 - [برنامهٔ Feasibility Pilot](docs/feasibility_pilot_plan.md)
 - [راهنمای GitHub Actions و امنیت](docs/github_actions_setup.md)
 - [سیاست نگهداری داده](docs/data_handling.md)
+- [مغز پروژه و اصول ثابت](docs/PROJECT_BRAIN_FA.md)
 - [تحقیق‌های پروژه](docs/research/)
 
 ## English summary

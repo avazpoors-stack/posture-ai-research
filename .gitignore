@@ -12,3 +12,7 @@ data/**/*.jpeg
 data/pilot_capture_metadata/
 data/pilot_outputs/
 data/pilot_workspace/
+# Local assistant context and non-execution research notes stay outside Git.
+docs/research/
+docs/PROJECT_BRAIN_FA.md
+assistant_private_context/

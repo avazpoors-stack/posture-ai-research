@@ -1,6 +1,6 @@
 # Roadmap and Stage Gates
 
-> **Update rule:** Every implementation commit must update this file with its phase, current status, evidence, next gate and blocker. GitHub `main` is the source of truth.
+> **Update rule:** Every implementation commit updates this concise file with phase, status, next gate and blocker. GitHub `main` is the source of truth. Long working notes and raw research remain local-only.
 
 ## Current Position
 
@@ -102,5 +102,5 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-06:** صفحهٔ اول repository با نقشهٔ راه گرافیکی فارسی، مشخصات پروژه و وضعیت واقعی فازها به‌روزرسانی شد.
 - **2026-08-06:** Pilot operator runbook و metadata example اضافه شد؛ P1 اکنون فقط منتظر اجرای capture واقعی و review است.
 - **2026-08-06:** Local pilot workspace initializer و راهنمای شروع pilot اضافه شد؛ هیچ دادهٔ واقعی یا نتیجهٔ ساختگی تولید نشده است.
-- **2026-08-06:** `PROJECT_BRAIN_FA.md` به‌عنوان حافظهٔ پایدار، اصول ثابت و روال دستیار پروژه اضافه شد.
+- **2026-08-07:** حافظهٔ تفصیلی دستیار به فضای محلی خارج از Git منتقل شد؛ GitHub فقط roadmap و progress خلاصه را نگه می‌دارد.
 - **2026-08-07:** پوشش و privacy به P1 اضافه شد: قواعد خنثی از نظر جنسیت، بدون اجبار به برداشتن پوشش، و فقط metadata فنیِ حداقلی.

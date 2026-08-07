@@ -7,7 +7,7 @@
 
 | Gate requirement | Evidence |
 |---|---|
-| Research-only intended use and terminology | `docs/intended_use.md`, `docs/terminology.md` |
+| Research-only intended use and terminology | `docs/intended_use.md`, `docs/terminology.md`, `docs/ROADMAP.md` |
 | Evidence reviewed before P0 implementation | `docs/research/P0_evidence_review.md` |
 | Stable sample identity | `storage/sample_registry.py`, SHA-256 tests |
 | Labels survive derived-data rebuild | append-only annotation registry and regression test |

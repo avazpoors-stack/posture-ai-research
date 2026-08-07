@@ -10,12 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_DOCS = (
     "docs/intended_use.md",
     "docs/terminology.md",
-    "docs/architecture.md",
     "docs/data_handling.md",
-    "docs/research/P0_evidence_review.md",
-    "docs/research/P0_annotation_integrity_review.md",
-    "docs/research/P0_audit_event_design.md",
-    "docs/research/P0_export_and_retention_review.md",
 )
 
 

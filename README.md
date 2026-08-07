@@ -83,6 +83,7 @@ python -m pytest -q
 - [نقشه راه فنی و Gateها](docs/ROADMAP.md)
 - [کاربرد مجاز و محدودیت‌ها](docs/intended_use.md)
 - [پروتکل عکسبرداری v0.1](docs/capture_protocol.md)
+- [پوشش، مشارکت برابر و حریم خصوصی افراد](docs/participant_clothing_and_privacy.md)
 - [برنامهٔ Feasibility Pilot](docs/feasibility_pilot_plan.md)
 - [راهنمای GitHub Actions و امنیت](docs/github_actions_setup.md)
 - [سیاست نگهداری داده](docs/data_handling.md)

@@ -90,8 +90,6 @@ class CaptureIntakeApp(tk.Tk):
                 "retake_index": 0,
                 "tripod_used": True,
                 "camera_level_checked": True,
-                "image_width": 3024,
-                "image_height": 4032,
                 "clothing_fit": self.clothing_fit.get(),
                 "ear_visibility": self.ear_visibility.get(),
                 "retake_required": False,

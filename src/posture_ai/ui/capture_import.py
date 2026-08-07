@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
+
 from posture_ai.domain.capture_metadata import CaptureMetadata
 
 APP_DATA_ROOT = Path.home() / ".posture_ai_research" / "pilot_workspace"
@@ -31,6 +33,10 @@ def import_capture(source: Path, raw_metadata: dict[str, Any], root: Path = APP_
         raise FileNotFoundError(source)
 
     metadata = dict(raw_metadata)
+    with Image.open(source) as image:
+        width, height = image.size
+    metadata["image_width"] = width
+    metadata["image_height"] = height
     metadata["sample_id"] = sha256_sample_id(source)
     metadata.setdefault("captured_at", datetime.now(timezone.utc).isoformat())
     capture = CaptureMetadata.from_dict(metadata)

@@ -111,3 +111,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-07:** پوشش و privacy به P1 اضافه شد: قواعد خنثی از نظر جنسیت، بدون اجبار به برداشتن پوشش، و فقط metadata فنیِ حداقلی.
 - **2026-08-07:** P1 local Capture Intake App added so operators can select photos in an app instead of manually arranging repository folders; no pose/AI/assessment feature is enabled.
 - **2026-08-07:** Windows local EXE build/launch scripts added; generated EXE remains local and ignored by Git.
+- **2026-08-07:** Windows EXE builder updated to explicitly bundle Tcl/Tk data; Python-mode fallback added for packaging/runtime troubleshooting.

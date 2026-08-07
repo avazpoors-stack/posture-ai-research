@@ -1,0 +1,71 @@
+name: P1 Pilot & Capture App Feedback
+about: Give structured feedback on the local capture app and P1 pilot workflow
+title: "[P1 Feedback] "
+labels: ["pilot-feedback", "needs-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ممنون که در بررسی Pilot کمک می‌کنی.
+
+        **قانون حریم خصوصی:** عکس واقعی افراد، نام، شناسه، metadata واقعی، consent form یا اطلاعات سلامت را در Issue قرار نده. اگر تصویر لازم است، فقط screenshot اپ با دادهٔ ساختگی یا اطلاعات کاملاً محو‌شده بفرست.
+  - type: dropdown
+    id: feedback_type
+    attributes:
+      label: نوع بازخورد
+      options:
+        - نصب و اجرای اپ
+        - ورود عکس در اپ
+        - تجربهٔ operator
+        - پروتکل عکسبرداری
+        - مشکل فنی
+        - پیشنهاد بهبود
+    validations:
+      required: true
+  - type: dropdown
+    id: app_result
+    attributes:
+      label: وضعیت اپ
+      options:
+        - اپ درست اجرا شد
+        - اپ اجرا شد اما مشکل داشت
+        - اپ اجرا نشد
+        - تست نکردم
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: چه کاری انجام دادی؟
+      description: مراحل را کوتاه و بدون اطلاعات شخصی بنویس.
+      placeholder: "مثال: front view را انتخاب کردم، دو عکس آزمایشی انتخاب کردم و Save را زدم."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: نتیجه یا مشکل
+      description: اگر خطا دیدی، متن خطا را Paste کن.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot اختیاری
+      description: فقط screenshot اپ با دادهٔ ساختگی یا کاملاً محوشده. عکس واقعی participant ممنوع است.
+    validations:
+      required: false
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: پیشنهاد بهبود
+      placeholder: "چه چیزی ورود عکس یا اجرای Pilot را راحت‌تر می‌کند؟"
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: تأیید حریم خصوصی
+      options:
+        - label: "تأیید می‌کنم هیچ عکس واقعی فرد یا اطلاعات شخصی در این Issue قرار نداده‌ام."
+          required: true

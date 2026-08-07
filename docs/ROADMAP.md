@@ -48,10 +48,13 @@
 - Four geometric-proxy candidates are registered and **all remain disabled**.
 
 ### P1.3 Feasibility pilot design and toolkit — ✅ Complete
+
+### P1.4 Local Capture Intake App — ✅ Complete
 - Evidence: `docs/research/P1_feasibility_pilot_evidence.md`
 - Pilot plan: `docs/feasibility_pilot_plan.md`
 - Pilot summary schema: `schemas/pilot_capture_summary.schema.json`
 - Operator runbook, local workspace initializer, non-real JSON template and inclusion/clothing/privacy protocol are ready.
+- Local Capture Intake App lets the operator select images inside the app; it stores private files outside the repository.
 - Required next action: collect protocolled pilot captures and run the local summary tool.
 
 ### P1 exit gate — not yet passed
@@ -104,3 +107,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-06:** Local pilot workspace initializer و راهنمای شروع pilot اضافه شد؛ هیچ دادهٔ واقعی یا نتیجهٔ ساختگی تولید نشده است.
 - **2026-08-07:** حافظهٔ تفصیلی دستیار به فضای محلی خارج از Git منتقل شد؛ GitHub فقط roadmap و progress خلاصه را نگه می‌دارد.
 - **2026-08-07:** پوشش و privacy به P1 اضافه شد: قواعد خنثی از نظر جنسیت، بدون اجبار به برداشتن پوشش، و فقط metadata فنیِ حداقلی.
+- **2026-08-07:** P1 local Capture Intake App added so operators can select photos in an app instead of manually arranging repository folders; no pose/AI/assessment feature is enabled.

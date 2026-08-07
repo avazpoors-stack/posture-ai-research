@@ -47,3 +47,13 @@ python tools/summarize_pilot_captures.py \
 ## 5. بازبینی P1
 
 فقط aggregate summary، protocol deviationها و operator noteها را برای بازبینی پژوهشگر/فیزیوتراپیست ارائه کنید. تا زمانی که review ثبت نشده، P1 کامل نیست و P2 شروع نمی‌شود.
+
+## روش ساده‌تر: استفاده از اپ Capture Intake
+
+اگر نمی‌خواهی با پوشه و JSON کار کنی، بعد از نصب پروژه اجرا کن:
+
+```bash
+python -m posture_ai.ui.capture_intake
+```
+
+در اپ، شناسهٔ ناشناس فرد و session را وارد کن، view را انتخاب کن و عکس‌ها را انتخاب کن. برنامه عکس و metadata را در پوشهٔ محلی کاربر ذخیره می‌کند، نه داخل repository و نه GitHub.

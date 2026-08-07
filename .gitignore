@@ -16,3 +16,6 @@ data/pilot_workspace/
 docs/research/
 docs/PROJECT_BRAIN_FA.md
 assistant_private_context/
+local_release/
+build/
+dist/

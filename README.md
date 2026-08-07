@@ -45,6 +45,22 @@ P5  ⛔ ML محدود و API — فقط بعد از شواهد P4
 P6  ⛔ Privacy، Risk، Usability و آمادگی حرفه‌ای — بعد از P5
 ```
 
+## اجرای آسان در ویندوز
+
+بعد از clone کردن repository در Windows، روی این فایل دابل‌کلیک کن:
+
+```text
+Launch_Posture_AI_Capture.bat
+```
+
+بار اول، فایل EXE محلی ساخته می‌شود. بعد از آن همان فایل با یک کلیک اپ را باز می‌کند:
+
+```text
+local_release\Posture AI Capture Intake\Posture AI Capture Intake.exe
+```
+
+فایل EXE، عکس‌ها و خروجی‌های محلی وارد GitHub نمی‌شوند.
+
 ## ورود عکس از داخل اپ
 
 برای Pilot لازم نیست عکس‌ها را در پوشه‌های پروژه بریزی. بعد از نصب، اجرا کن:

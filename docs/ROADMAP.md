@@ -50,6 +50,8 @@
 ### P1.3 Feasibility pilot design and toolkit — ✅ Complete
 
 ### P1.4 Local Capture Intake App — ✅ Complete
+
+### P1.5 Windows one-click local EXE packaging — ✅ Complete
 - Evidence: `docs/research/P1_feasibility_pilot_evidence.md`
 - Pilot plan: `docs/feasibility_pilot_plan.md`
 - Pilot summary schema: `schemas/pilot_capture_summary.schema.json`
@@ -108,3 +110,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-07:** حافظهٔ تفصیلی دستیار به فضای محلی خارج از Git منتقل شد؛ GitHub فقط roadmap و progress خلاصه را نگه می‌دارد.
 - **2026-08-07:** پوشش و privacy به P1 اضافه شد: قواعد خنثی از نظر جنسیت، بدون اجبار به برداشتن پوشش، و فقط metadata فنیِ حداقلی.
 - **2026-08-07:** P1 local Capture Intake App added so operators can select photos in an app instead of manually arranging repository folders; no pose/AI/assessment feature is enabled.
+- **2026-08-07:** Windows local EXE build/launch scripts added; generated EXE remains local and ignored by Git.

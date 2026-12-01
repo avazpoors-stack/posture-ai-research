@@ -100,6 +100,20 @@ Only after P4. Planned deliverables: model card, view-aware serialized pipeline,
 
 Planned deliverables: privacy/DPIA work, security controls, risk management, usability study and regulatory assessment before any clinical-use claim.
 
+## Experimental track — single-image lab (outside phase gates)
+
+**Status:** 🧪 Built, not part of P1 evidence.
+
+A dependency-light MVP analyses one full-body front-view photo end to end: quality gate → MediaPipe landmarks → deterministic 2D geometry → optional Qwen3-VL description via Ollama → Persian/JSON report.
+
+Guardrails:
+- `configs/feature_registry.yaml` stays untouched; all four candidates remain `enabled: false`;
+- no P0/P1 module imports `posture_ai.lab` (enforced by `tools/check_lab_isolation.py` in CI);
+- every number comes from `geometry_engine`; model output is allow-listed and numeric/disease claims are dropped and recorded;
+- images are processed in memory and never written to disk by the app.
+
+Documentation: `docs/LAB_MVP_FA.md`.
+
 ## Change Log
 - **2026-08-06:** P0 completed and merged to `main`.
 - **2026-08-06:** P1 protocol, metadata schema, feature registry candidates and feasibility-pilot specification created on `phase/p1-capture-research`.
@@ -114,3 +128,4 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-07:** P1 local Capture Intake App added so operators can select photos in an app instead of manually arranging repository folders; no pose/AI/assessment feature is enabled.
 - **2026-08-07:** Windows local EXE build/launch scripts added; generated EXE remains local and ignored by Git.
 - **2026-08-07:** Windows EXE builder updated to explicitly bundle Tcl/Tk data; Python-mode fallback added for packaging/runtime troubleshooting.
+- **2026-12-01:** Single-image lab MVP added as an isolated experimental track (`src/posture_ai/lab`, CLI, local web UI, lab isolation gate). No registry feature was enabled and the P1 exit gate is unchanged.

@@ -38,5 +38,7 @@ jobs:
         run: python tools/check_feature_registry.py
       - name: Enforce P1 specification gate
         run: python tools/check_p1_specification_gate.py
+      - name: Enforce lab isolation gate
+        run: python tools/check_lab_isolation.py
       - name: Run tests
         run: python -m pytest -q

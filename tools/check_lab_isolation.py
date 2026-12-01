@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Prove the single-image lab stays isolated from the P1 research protocol.
+
+Three properties are checked:
+
+1. no registry feature is enabled (the lab never flips ``enabled``);
+2. no P0/P1 package imports the lab, so the research pipeline cannot depend on
+   an experimental path;
+3. the lab's documented safety artefacts exist.
+"""
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from posture_ai.features.registry import FeatureRegistryError, load_registry  # noqa: E402
+
+CORE_PACKAGES = ("domain", "features", "screening", "storage", "ui", "pilot")
+REQUIRED_LAB_DOCS = ("docs/LAB_MVP_FA.md",)
+LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
+
+
+def check_registry() -> list[str]:
+    try:
+        registry = load_registry(ROOT / "configs" / "feature_registry.yaml")
+    except FeatureRegistryError as exc:
+        return [f"feature registry invalid: {exc}"]
+    enabled = [item["feature_id"] for item in registry["features"] if item.get("enabled")]
+    return [f"feature enabled during lab work: {feature_id}" for feature_id in enabled]
+
+
+def check_core_imports() -> list[str]:
+    problems: list[str] = []
+    for package in CORE_PACKAGES:
+        for path in (ROOT / "src" / "posture_ai" / package).rglob("*.py"):
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+            except SyntaxError as exc:
+                problems.append(f"syntax error in {path.relative_to(ROOT)}: {exc}")
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name.startswith("posture_ai.lab"):
+                            problems.append(f"{path.relative_to(ROOT)} imports {alias.name}")
+                elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith("posture_ai.lab"):
+                    problems.append(f"{path.relative_to(ROOT)} imports {node.module}")
+    return problems
+
+
+def check_artifacts() -> list[str]:
+    problems = [f"missing lab documentation: {name}" for name in REQUIRED_LAB_DOCS if not (ROOT / name).is_file()]
+    if not LAB_PACKAGE.is_dir():
+        problems.append("missing lab package: src/posture_ai/lab")
+    for module in ("image_service", "pose_engine", "geometry_engine", "qwen_service", "assessment_engine", "report_generator", "web_ui"):
+        if not (LAB_PACKAGE / f"{module}.py").is_file():
+            problems.append(f"missing lab module: {module}.py")
+    return problems
+
+
+def main() -> int:
+    problems = check_registry() + check_core_imports() + check_artifacts()
+    if problems:
+        print("Lab isolation check failed:", *problems, sep="\n- ")
+        return 1
+    print("Lab isolation check passed: no feature enabled, no core module imports the lab, artefacts present.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

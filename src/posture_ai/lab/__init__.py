@@ -14,7 +14,7 @@ Research prototype, not a medical device.
 """
 from __future__ import annotations
 
-LAB_VERSION = "lab-mvp/0.2"
+LAB_VERSION = "lab-mvp/0.3"
 
 LAB_NOTICE_FA = (
     "این گزارش خروجی یک نمونهٔ پژوهشی است و ابزار پزشکی نیست. "

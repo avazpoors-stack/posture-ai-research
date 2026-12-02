@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import base64
 import binascii
+import io
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Optional
+
+from PIL import Image
 
 from posture_ai.lab import LAB_NOTICE_FA, LAB_VERSION
 from posture_ai.lab.assessment_engine import analyze_image
@@ -23,6 +26,7 @@ from posture_ai.lab.image_service import ImageRejected
 from posture_ai.lab.overlay import render_overlay_svg
 from posture_ai.lab.pose_engine import create_pose_engine, export_landmarks
 from posture_ai.lab.qwen_service import QwenVisionClient
+from posture_ai.lab.silhouette_engine import binarize, silhouette_image
 from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -46,8 +50,55 @@ def _health() -> dict:
     }
 
 
-def analyze_payload(payload: dict) -> dict:
-    """Validate a JSON request body, run the pipeline and shape the response."""
+def _mask_to_data_uri(image, max_size: int = 720) -> Optional[str]:  # noqa: ANN001 - PIL image
+    """Render the silhouette as a compact data URI (in-memory only)."""
+    if image is None:
+        return None
+    working = image
+    if max(working.size) > max_size:
+        ratio = max_size / max(working.size)
+        working = working.resize(
+            (max(1, int(working.width * ratio)), max(1, int(working.height * ratio))),
+            Image.Resampling.LANCZOS,
+        )
+    buffer = io.BytesIO()
+    working.convert("RGB").save(buffer, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def history(limit: int = 10) -> dict:
+    """Recent runs from the local database, when persistence is configured."""
+    if not os.environ.get("POSTURE_AI_LAB_DB"):
+        return {"enabled": False, "runs": []}
+    from posture_ai.lab.database import LabRepository
+
+    try:
+        with LabRepository(os.environ["POSTURE_AI_LAB_DB"]) as repository:
+            runs = repository.list_runs(limit=limit)
+            return {
+                "enabled": True,
+                "runs": [
+                    {
+                        "run_id": item.run_id,
+                        "created_at": item.created_at,
+                        "status": item.status,
+                        "quality": item.quality_status,
+                        "pose_backend": item.pose_backend,
+                        "vision_model": item.vision_model,
+                    }
+                    for item in runs
+                ],
+            }
+    except Exception as exc:  # history must never break the UI
+        return {"enabled": True, "runs": [], "error": type(exc).__name__}
+
+
+def analyze_payload(payload: dict, *, pose_backend=None, vision_client=None) -> dict:  # noqa: ANN001
+    """Validate a JSON request body, run the pipeline and shape the response.
+
+    The backend arguments exist so tests and tools can replay fixtures; the HTTP
+    handler always uses the default MediaPipe backend.
+    """
     if not isinstance(payload, dict):
         raise ImageRejected("invalid_body")
     data_url = payload.get("image_base64")
@@ -62,11 +113,15 @@ def analyze_payload(payload: dict) -> dict:
         raise ImageRejected("image_too_large")
 
     use_vision = bool(payload.get("use_vision", True))
-    report = analyze_image(raw, use_vision=use_vision)
+    report = analyze_image(raw, pose_backend=pose_backend, vision_client=vision_client, use_vision=use_vision)
     landmarks = report.pose.landmarks if report.pose is not None else None
     overlay = render_overlay_svg(landmarks)
+    silhouette_png = _mask_to_data_uri(
+        silhouette_image(binarize(report.silhouette_mask)) if report.silhouette_mask is not None else None
+    )
     response = {
         "report": report_to_dict(report),
+        "silhouette_png": silhouette_png,
         "markdown": render_markdown_fa(report),
         "html": render_html_fa(report, render_overlay_svg(landmarks, transparent=False)),
         "overlay_svg": overlay,
@@ -78,7 +133,7 @@ def analyze_payload(payload: dict) -> dict:
     if os.environ.get("POSTURE_AI_LAB_DB"):
         from posture_ai.lab.database import LabRepository
 
-        with LabRepository() as repository:
+        with LabRepository(os.environ["POSTURE_AI_LAB_DB"]) as repository:
             response["run_id"] = repository.save_report(report)
     return response
 
@@ -104,6 +159,16 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
         elif path == "/api/health":
             self._json(200, _health())
+        elif path == "/api/history":
+            limit = 10
+            query = self.path.split("?", 1)[1] if "?" in self.path else ""
+            for part in query.split("&"):
+                if part.startswith("limit="):
+                    try:
+                        limit = max(1, min(50, int(part.split("=", 1)[1])))
+                    except ValueError:
+                        limit = 10
+            self._json(200, history(limit))
         elif path == "/api/notice":
             self._json(200, {"notice_fa": LAB_NOTICE_FA, "version": LAB_VERSION})
         else:
@@ -218,6 +283,13 @@ PAGE = r"""<!DOCTYPE html>
   .composite { position:relative; }
   .composite .skel { position:absolute; inset:0; pointer-events:none; }
   .composite .skel svg { border-radius:12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .tab { padding:6px 12px; font-size:13px; border-radius:999px; background:#16233a; border:1px solid var(--line); color:var(--muted); }
+  .tab.active { background:#0c2130; border-color:#1d4b63; color:var(--accent); }
+  .stages { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:10px 0 4px; }
+  .stage { border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:#0f1a2d; font-size:12.5px; }
+  .stage b { display:block; font-size:13px; margin-bottom:2px; }
+  .stage .c { color:var(--muted); }
   .hint { color:var(--muted); font-size:13px; }
   .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:13px; border:1px solid; }
   .b-good { color:var(--good); border-color:#1c6b3a; background:#0e2418; }
@@ -262,6 +334,11 @@ PAGE = r"""<!DOCTYPE html>
         <button class="primary" id="run" disabled>تحلیل عکس</button>
         <span class="hint" id="state"></span>
       </div>
+      <div class="tabs" id="tabs" hidden>
+        <button class="tab active" data-view="photo">عکس + اسکلت</button>
+        <button class="tab" data-view="silhouette">سیلوئت</button>
+        <button class="tab" data-view="clean">عکس پاک‌شده</button>
+      </div>
       <div class="preview" id="preview"></div>
       <div class="hint">عکس فقط در حافظهٔ همین پردازش می‌ماند و روی دیسک ذخیره نمی‌شود.</div>
       <details>
@@ -270,20 +347,64 @@ PAGE = r"""<!DOCTYPE html>
       </details>
     </section>
 
+
     <section class="card" id="result">
       <h2>۲. گزارش</h2>
       <div class="empty" id="empty">هنوز عکسی تحلیل نشده است.</div>
     </section>
   </div>
+
+  <section class="card" style="margin-top:18px" id="historyCard" hidden>
+    <h2>۳. تاریخچهٔ تحلیل‌ها (SQLite)</h2>
+    <div id="history" class="hint">در حال خواندن…</div>
+  </section>
 </div>
 
 <script>
-const state = { file: null, dataUrl: null };
+const state = { file: null, dataUrl: null, view: 'photo', result: null };
 const $ = (id) => document.getElementById(id);
 
 function setState(text, spinning) {
   $('state').innerHTML = spinning ? '<span class="spin"></span> ' + text : text;
 }
+
+function renderStage() {
+  if (!state.dataUrl) return;
+  const view = state.view;
+  const result = state.result || {};
+  if (view === 'silhouette') {
+    if (result.silhouette_png) {
+      $('preview').innerHTML = '<img src="' + result.silhouette_png + '" alt="سیلوئت بدن: سیاه روی سفید">' +
+        '<div class="hint">بدن سیاه، زمینه سفید؛ نسبت ابعاد و جهت تصویر حفظ شده است.</div>';
+    } else {
+      $('preview').innerHTML = '<div class="empty">سیلوئت برای این عکس تولید نشد.</div>';
+    }
+    return;
+  }
+  const composite = document.createElement('div');
+  composite.className = 'composite';
+  const img = document.createElement('img');
+  img.src = state.dataUrl;
+  img.alt = 'عکس تحلیل‌شده';
+  composite.appendChild(img);
+  if (view === 'photo' && result.overlay_svg) {
+    const skel = document.createElement('div');
+    skel.className = 'skel';
+    skel.innerHTML = result.overlay_svg;
+    composite.appendChild(skel);
+  }
+  $('preview').innerHTML = '';
+  $('preview').appendChild(composite);
+}
+
+document.querySelectorAll('.tab').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((other) => other.classList.remove('active'));
+    button.classList.add('active');
+    state.view = button.dataset.view;
+    renderStage();
+  });
+});
 
 $('drop').addEventListener('click', () => $('file').click());
 $('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('hot'); });
@@ -321,6 +442,7 @@ $('run').addEventListener('click', async () => {
     const data = await response.json();
     if (!response.ok) { setState(data.message_fa || data.error || 'خطا در تحلیل'); return; }
     render(data);
+    loadHistory();
     setState('تحلیل تمام شد.');
   } catch (err) {
     setState('ارتباط با سرور برقرار نشد.');
@@ -345,6 +467,17 @@ function render(data) {
   let html = '';
   html += '<div class="stack">';
   html += badge(r.status_label_fa, r.status.indexOf('not_assessable') >= 0 ? 'bad' : (r.status.indexOf('retake') >= 0 ? 'warn' : 'good'));
+  if (r.stage_quality && r.stage_quality.length) {
+    html += '<div class="stages">';
+    for (const s of r.stage_quality) {
+      const kind = s.status === 'ok' ? 'good' : (s.status === 'degraded' ? 'warn' : 'bad');
+      const confidence = s.confidence_label_fa ? ('اطمینان: ' + s.confidence_label_fa) : '—';
+      const score = (s.score == null) ? '' : (' · امتیاز ' + s.score);
+      html += '<div class="stage"><b>' + esc(s.label_fa) + '</b>' +
+              badge(s.status_label_fa, kind) + '<div class="c">' + esc(confidence + score) + '</div></div>';
+    }
+    html += '</div>';
+  }
   html += '<div><b>کیفیت تصویر:</b> ' + badge(q.label_fa + ' (' + q.status + ')', qualityKind(q.status)) + '</div>';
   html += '<div class="hint">وضوح: ' + q.sharpness + ' · روشنایی: ' + q.brightness + ' · تضاد: ' + q.contrast +
           ' · ' + esc(q.width) + '×' + esc(q.height) + ' · نما: ' + esc(q.view_likelihood) + '</div>';
@@ -399,21 +532,11 @@ function render(data) {
 
   $('result').innerHTML = '<h2>۲. گزارش</h2>' + html;
 
-  // Skeleton is stacked on the local preview: the image is not re-uploaded for drawing.
-  if (state.dataUrl) {
-    const composite = document.createElement('div');
-    composite.className = 'composite';
-    const img = document.createElement('img');
-    img.src = state.dataUrl;
-    img.alt = 'عکس تحلیل‌شده با اسکلت نقاط بدن';
-    const skel = document.createElement('div');
-    skel.className = 'skel';
-    skel.innerHTML = data.overlay_svg;
-    composite.appendChild(img);
-    composite.appendChild(skel);
-    $('preview').innerHTML = '';
-    $('preview').appendChild(composite);
-  }
+  // The photo and the silhouette stay local: views are drawn from data already in
+  // the browser plus the mask returned by the server for this single response.
+  state.result = data;
+  $('tabs').hidden = false;
+  renderStage();
 
   const download = (name, text, type) => {
     const blob = new Blob([text], { type: type });
@@ -430,16 +553,42 @@ function render(data) {
   $('dlHtml').onclick = () => download('posture-lab-report.html', data.html, 'text/html');
   $('printPdf').onclick = () => {
     // PDF is produced by the browser print engine, which shapes Persian correctly.
+    // Images are injected client-side so the server-side HTML stays text-only.
+    const visuals =
+      '<h2>تصاویر تحلیل</h2>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
+      '<figure style="margin:0"><img src="' + state.dataUrl + '" alt="عکس پاک‌شده" style="max-width:200px;border-radius:8px">' +
+      '<figcaption class="muted">عکس پاک‌شده (بدون متادیتا)</figcaption></figure>' +
+      (data.silhouette_png ? '<figure style="margin:0"><img src="' + data.silhouette_png + '" alt="سیلوئت" style="max-width:180px;border:1px solid #d1d5db">' +
+        '<figcaption class="muted">سیلوئت: سیاه روی سفید</figcaption></figure>' : '') +
+      (data.overlay_svg ? '<figure style="margin:0"><div style="width:180px">' + data.overlay_svg + '</div>' +
+        '<figcaption class="muted">اسکلت نقاط بدن</figcaption></figure>' : '') +
+      '</div>';
     const frame = document.createElement('iframe');
     frame.style.position = 'fixed';
     frame.style.width = '0';
     frame.style.height = '0';
     frame.style.border = '0';
-    frame.srcdoc = data.html;
+    frame.srcdoc = data.html.replace('</body>', visuals + '</body>');
     frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) {} };
     document.body.appendChild(frame);
   };
 }
+
+function loadHistory() {
+  fetch('/api/history?limit=8').then((r) => r.json()).then((h) => {
+    if (!h.enabled) return;
+    $('historyCard').hidden = false;
+    if (!h.runs.length) { $('history').textContent = h.error ? ('خطا در خواندن تاریخچه: ' + h.error) : 'هنوز اجرایی ثبت نشده است.'; return; }
+    let table = '<table><thead><tr><th>زمان</th><th>وضعیت</th><th>کیفیت</th><th>نقاط بدن</th><th>مدل</th><th>شناسه</th></tr></thead><tbody>';
+    for (const run of h.runs) {
+      table += '<tr><td>' + esc(run.created_at) + '</td><td>' + esc(run.status) + '</td><td>' + esc(run.quality) + '</td><td>' +
+               esc(run.pose_backend || '—') + '</td><td>' + esc(run.vision_model || '—') + '</td><td><code>' + esc(run.run_id) + '</code></td></tr>';
+    }
+    $('history').innerHTML = table + '</tbody></table>';
+  }).catch(() => {});
+}
+loadHistory();
 
 fetch('/api/health').then((r) => r.json()).then((h) => {
   const rows = [

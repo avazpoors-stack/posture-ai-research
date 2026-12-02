@@ -171,6 +171,34 @@ def _figure_polygon(params: PersonParams) -> dict:
     return points
 
 
+def _draw_figure(draw: ImageDraw.ImageDraw, params: PersonParams, fill: tuple[int, int, int] | int) -> None:
+    """Draw the body of the schematic figure with one flat fill."""
+    width, height = params.image_width, params.image_height
+    points = _figure_polygon(params)
+    if not {"nose", "left_shoulder", "right_shoulder", "left_hip", "right_hip"} <= set(points):
+        return
+
+    head_r = width * 0.035
+    nose_x, nose_y = points["nose"]
+    draw.ellipse([nose_x - head_r, nose_y - head_r, nose_x + head_r, nose_y + head_r], fill=fill)
+    torso = [
+        points["left_shoulder"],
+        points["right_shoulder"],
+        points["right_hip"],
+        points["left_hip"],
+    ]
+    draw.polygon(torso, fill=fill)
+    for side in ("left", "right"):
+        shoulder = points[f"{side}_shoulder"]
+        elbow = points.get(f"{side}_elbow", (shoulder[0], shoulder[1] + height * 0.15))
+        wrist = points.get(f"{side}_wrist", (elbow[0], elbow[1] + height * 0.13))
+        draw.line([shoulder, elbow, wrist], fill=fill, width=max(3, int(width * 0.018)))
+        hip = points[f"{side}_hip"]
+        knee = points.get(f"{side}_knee", (hip[0], hip[1] + height * 0.2))
+        ankle = points.get(f"{side}_ankle", (knee[0], knee[1] + height * 0.19))
+        draw.line([hip, knee, ankle], fill=fill, width=max(4, int(width * 0.024)))
+
+
 def render_schematic(
     params: PersonParams,
     *,
@@ -181,32 +209,19 @@ def render_schematic(
     """Render a schematic figure. Intentionally simple: not a photo of a person."""
     width, height = params.image_width, params.image_height
     image = Image.new("RGB", (width, height), (238, 240, 244))
-    draw = ImageDraw.Draw(image)
-    points = _figure_polygon(params)
-    if not {"nose", "left_shoulder", "right_shoulder", "left_hip", "right_hip"} <= set(points):
-        draw.rectangle([0, 0, width, height], fill=(238, 240, 244))
-        return _encode(image, blur_radius, exposure, grain)
-
-    head_r = width * 0.035
-    nose_x, nose_y = points["nose"]
-    draw.ellipse([nose_x - head_r, nose_y - head_r, nose_x + head_r, nose_y + head_r], fill=(70, 74, 84))
-    torso = [
-        points["left_shoulder"],
-        points["right_shoulder"],
-        points["right_hip"],
-        points["left_hip"],
-    ]
-    draw.polygon(torso, fill=(54, 78, 128))
-    for side in ("left", "right"):
-        shoulder = points[f"{side}_shoulder"]
-        elbow = points.get(f"{side}_elbow", (shoulder[0], shoulder[1] + height * 0.15))
-        wrist = points.get(f"{side}_wrist", (elbow[0], elbow[1] + height * 0.13))
-        draw.line([shoulder, elbow, wrist], fill=(54, 78, 128), width=max(3, int(width * 0.018)))
-        hip = points[f"{side}_hip"]
-        knee = points.get(f"{side}_knee", (hip[0], hip[1] + height * 0.2))
-        ankle = points.get(f"{side}_ankle", (knee[0], knee[1] + height * 0.19))
-        draw.line([hip, knee, ankle], fill=(44, 48, 60), width=max(4, int(width * 0.024)))
+    _draw_figure(ImageDraw.Draw(image), params, (48, 62, 92))
     return _encode(image, blur_radius, exposure, grain)
+
+
+def render_figure_mask(params: PersonParams) -> Image.Image:
+    """Ground-truth body mask (255 = body) for the same parameter set.
+
+    Schematic images are the only place where a pixel-accurate reference exists;
+    this is what makes a segmentation IoU measurement honest.
+    """
+    mask = Image.new("L", (params.image_width, params.image_height), 0)
+    _draw_figure(ImageDraw.Draw(mask), params, 255)
+    return mask
 
 
 def _encode(image: Image.Image, blur_radius: float, exposure: float, grain: int) -> bytes:

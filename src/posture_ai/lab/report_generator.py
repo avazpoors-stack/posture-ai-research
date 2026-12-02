@@ -21,6 +21,23 @@ SOURCE_LABEL_FA = {
     ObservationSource.PROTOCOL: "پروتکل عکس‌برداری",
 }
 
+STAGE_LABEL_FA = {
+    "image": "کیفیت تصویر",
+    "pose": "نقاط بدن",
+    "geometry": "شاخص‌های هندسی",
+    "silhouette": "سیلوئت",
+    "vision": "مدل بینایی",
+}
+
+STAGE_STATUS_LABEL_FA = {
+    "ok": "سالم",
+    "degraded": "با محدودیت",
+    "blocked": "مسدود",
+    "skipped": "اجرا نشد",
+}
+
+CONFIDENCE_LABEL_FA = {"high": "بالا", "medium": "متوسط", "low": "پایین"}
+
 REGISTRY_LABEL_FA = {
     "candidate_proxy_display_only": "پراکسی نامزد (فقط نمایشی، غیرفعال در رجیستری)",
     "not_registered_display_only": "شاخص نمایشی ثبت‌نشده",
@@ -105,6 +122,7 @@ def report_to_dict(report: LabReport) -> dict[str, Any]:
             "hip_width_ratio": report.silhouette.hip_width_ratio,
             "symmetry_score": report.silhouette.symmetry_score,
             "centroid_offset_ratio": report.silhouette.centroid_offset_ratio,
+            "fill_ratio": report.silhouette.fill_ratio,
             "band_profile": list(report.silhouette.band_profile),
         },
         "pose": None
@@ -115,6 +133,20 @@ def report_to_dict(report: LabReport) -> dict[str, Any]:
             "reason": report.pose.reason,
             "landmark_count": len(report.pose.landmarks.landmarks) if report.pose.landmarks else 0,
         },
+        "stage_quality": [
+            {
+                "stage": item.stage,
+                "label_fa": STAGE_LABEL_FA.get(item.stage, item.stage),
+                "status": item.status,
+                "status_label_fa": STAGE_STATUS_LABEL_FA.get(item.status, item.status),
+                "confidence": item.confidence,
+                "confidence_label_fa": CONFIDENCE_LABEL_FA.get(item.confidence or "", None),
+                "score": item.score,
+                "reasons": list(item.reasons),
+                "details": dict(item.details),
+            }
+            for item in report.stage_quality
+        ],
         "provenance": dict(report.provenance),
     }
 
@@ -131,6 +163,23 @@ def render_markdown_fa(report: LabReport) -> str:
     lines.append(f"- تصویر: {report.image_meta.get('width')}×{report.image_meta.get('height')} "
                  f"({report.image_meta.get('format')}) — ذخیره نشد")
     lines.append("")
+
+    if report.stage_quality:
+        lines.append("## ۰. وضعیت و اطمینان هر مرحله")
+        lines.append("")
+        lines.append("| مرحله | وضعیت | اطمینان | امتیاز | دلیل |")
+        lines.append("|---|---|---|---|---|")
+        for item in report.stage_quality:
+            confidence = CONFIDENCE_LABEL_FA.get(item.confidence or "", "—")
+            score = "—" if item.score is None else _fmt(item.score)
+            reason = "، ".join(REASON_LABEL_FA.get(code, code) for code in item.reasons) or "—"
+            lines.append(
+                f"| {STAGE_LABEL_FA.get(item.stage, item.stage)} | "
+                f"{STAGE_STATUS_LABEL_FA.get(item.status, item.status)} | {confidence} | {score} | {reason} |"
+            )
+        lines.append("")
+        lines.append("امتیازها شاخص کیفیت همان مرحله‌اند و اعتبار بالینی نیستند.")
+        lines.append("")
 
     lines.append("## ۱. کیفیت تصویر")
     lines.append("")
@@ -281,6 +330,24 @@ def render_html_fa(report: LabReport, overlay_svg: str = "") -> str:
     description = ""
     if report.vision is not None and report.vision.image_description:
         description = f"<h3>توصیف تصویری مدل</h3><p class='quote'>{escape(report.vision.image_description)}</p>"
+    stage_rows = "".join(
+        "<tr>"
+        f"<td>{escape(STAGE_LABEL_FA.get(item.stage, item.stage))}</td>"
+        f"<td>{escape(STAGE_STATUS_LABEL_FA.get(item.status, item.status))}</td>"
+        f"<td>{escape(CONFIDENCE_LABEL_FA.get(item.confidence or '', '—'))}</td>"
+        f"<td>{'—' if item.score is None else _fmt(item.score)}</td>"
+        f"<td>{escape('، '.join(REASON_LABEL_FA.get(code, code) for code in item.reasons) or '—')}</td>"
+        "</tr>"
+        for item in report.stage_quality
+    )
+    stage_html = (
+        "<h2>۰. وضعیت و اطمینان هر مرحله</h2>"
+        "<table><tr><th>مرحله</th><th>وضعیت</th><th>اطمینان</th><th>امتیاز</th><th>دلیل</th></tr>"
+        f"{stage_rows}</table><p class='muted'>امتیازها کیفیت همان مرحله‌اند، نه اعتبار بالینی.</p>"
+        if stage_rows
+        else ""
+    )
+
     silhouette_html = ""
     if report.silhouette is not None:
         silhouette = report.silhouette
@@ -343,6 +410,8 @@ def render_html_fa(report: LabReport, overlay_svg: str = "") -> str:
   </div>
   <p class="disclaimer">{escape(LAB_NOTICE_FA)}</p>
 </header>
+
+{stage_html}
 
 <h2>۱. کیفیت تصویر</h2>
 <p>سطح کیفیت: <b>{escape(QUALITY_LABEL_FA[quality.status])}</b> <code>{escape(quality.status.value)}</code></p>

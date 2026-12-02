@@ -16,7 +16,10 @@ from posture_ai.lab.web_ui import MAX_UPLOAD_BYTES, analyze_payload
 
 
 def _image_with_gps() -> bytes:
-    image = Image.new("RGB", (900, 1200), (150, 150, 152))
+    # Textured so the capture passes q2 and can reach the vision model.
+    base = Image.new("RGB", (1200, 1800), (170, 172, 176))
+    noise = Image.effect_noise((1200, 1800), 40).convert("RGB")
+    image = Image.blend(base, noise, 0.45)
     exif = image.getexif()
     exif[274] = 6
     exif[34853] = {1: "N"}  # GPS IFD placeholder
@@ -167,3 +170,21 @@ def test_uploaded_payload_does_not_persist_image(fixture_pose_backend, monkeypat
     result = analyze_payload({"image_base64": encoded, "use_vision": False})
     assert result["report"]["image"]["stored"] is False
     assert "image_base64" not in json.dumps(result["report"])
+
+
+def test_retake_required_capture_is_not_sent_to_the_model(fixture_pose_backend):
+    """q1 must ask for a new photo instead of being interpreted by the model."""
+    transport = OkVisionTransport()
+    report = analyze_image(
+        synthetic_photo(width=700, height=950),
+        pose_backend=fixture_pose_backend,
+        vision_client=QwenVisionClient(transport=transport),
+    )
+    assert report.status is LabStatus.RETAKE_REQUIRED
+    assert report.vision is not None
+    assert report.vision.status == "skipped"
+    assert report.vision.reason == "retake_required_before_vision"
+    assert not [url for url, _payload in transport.calls if url.endswith("/api/chat")]
+    vision_stage = next(item for item in report.stage_quality if item.stage == "vision")
+    assert vision_stage.status == "skipped"
+    assert "retake_required_before_vision" in vision_stage.reasons

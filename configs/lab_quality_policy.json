@@ -30,5 +30,16 @@
     "head_margin_min": 0.02,
     "foot_margin_min": 0.01,
     "body_height_ratio_min": 0.55
+  },
+  "vision_gate": {
+    "min_quality": "q2_acceptable",
+    "note": "q1 (retake required) is not sent to the vision model; ask for a new photo first."
+  },
+  "segmentation": {
+    "backend": "mediapipe_selfie_segmentation",
+    "alternatives": [
+      "landmark_hull"
+    ],
+    "policy_status": "candidate_not_validated"
   }
 }

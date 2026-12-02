@@ -141,6 +141,18 @@ class Measurement:
 
 
 @dataclass(frozen=True)
+class StageQuality:
+    """Confidence and status of one pipeline stage, for the report and the DB."""
+
+    stage: str
+    status: str  # ok | degraded | blocked | skipped
+    confidence: Optional[str] = None  # high | medium | low
+    score: Optional[float] = None
+    reasons: tuple[str, ...] = ()
+    details: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class Observation:
     """A qualitative statement that carries its source."""
 
@@ -179,6 +191,10 @@ class LabReport:
     vision: Optional[VisionOutput] = None
     pose: Optional[PoseEstimate] = None
     silhouette: Optional["SilhouetteResult"] = None
+    # In-memory only: never serialized, never stored. Used by the UI/report to
+    # render the black-on-white silhouette for the current analysis.
+    silhouette_mask: Optional[object] = None
+    stage_quality: tuple[StageQuality, ...] = ()
     generated_at: str = ""
     version: str = ""
     image_meta: dict[str, object] = field(default_factory=dict)

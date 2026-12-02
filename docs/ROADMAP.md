@@ -102,11 +102,13 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 
 ## Experimental track — single-image lab (outside phase gates)
 
-**Status:** 🧪 Built, not part of P1 evidence.
+**Status:** 🧪 Built (v0.3), not part of P1 evidence.
 
 A dependency-light MVP analyses one full-body front-view photo end to end: sanitization → quality gate → MediaPipe landmarks → deterministic 2D geometry → silhouette metrics → optional Qwen3-VL description via Ollama → Persian report (JSON/Markdown/HTML, PDF via browser print) → optional SQLite persistence.
 
 Version 0.2 adds: metadata-free sanitized image path, loopback-by-default server, exact model-tag matching, global model-text filter, q0 short-circuit, synthetic data generator with an independent reference implementation, public-dataset evaluation tooling with licence manifest, silhouette engine with its own reliability gate, and the SQLite repository.
+
+Version 0.3 adds: the silhouette is actually visible (server returns the mask for that one analysis, UI has photo/skeleton and silhouette views, PDF prints both), q1 captures are no longer sent to the vision model, every stage reports status and confidence in JSON/Markdown/HTML and the DB, run history is readable from the web UI, segmentation backends are compared against pixel-exact synthetic masks and dataset bounding boxes (`tools/benchmark_segmentation.py`), and `tools/verify_qwen.py` documents that a real 4B/8B run must happen on the operator's machine.
 
 Guardrails:
 - `configs/feature_registry.yaml` stays untouched; all four candidates remain `enabled: false`;
@@ -131,4 +133,5 @@ Documentation: `docs/LAB_MVP_FA.md`.
 - **2026-08-07:** Windows local EXE build/launch scripts added; generated EXE remains local and ignored by Git.
 - **2026-08-07:** Windows EXE builder updated to explicitly bundle Tcl/Tk data; Python-mode fallback added for packaging/runtime troubleshooting.
 - **2026-12-01:** Single-image lab MVP added as an isolated experimental track (`src/posture_ai/lab`, CLI, local web UI, lab isolation gate). No registry feature was enabled and the P1 exit gate is unchanged.
+- **2026-12-01:** Lab MVP v0.3: silhouette returned to the UI/report and printable, q1 blocked from the vision model, per-stage status/confidence, run history endpoint, measured segmentation-backend comparison, real-Ollama verification tool. No registry feature enabled; P1 exit gate unchanged.
 - **2026-12-01:** Lab MVP v0.2: security/privacy hardening (sanitized-only transmission, loopback default, exact model tags, global text filter, q0 short-circuit), synthetic corpus with independent reference geometry, licensed-dataset evaluation, silhouette engine, SQLite persistence, HTML/PDF reports. No registry feature enabled; P1 exit gate unchanged.

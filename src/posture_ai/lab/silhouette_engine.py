@@ -15,7 +15,7 @@ import io
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 MASK_MIN_COVERAGE = 0.02
 MASK_MAX_COVERAGE = 0.90
@@ -45,6 +45,7 @@ class SilhouetteResult:
     hip_width_ratio: Optional[float] = None
     symmetry_score: Optional[float] = None
     centroid_offset_ratio: Optional[float] = None
+    fill_ratio: Optional[float] = None
     band_profile: tuple[float, ...] = ()
     backend: str = "unavailable"
 
@@ -87,6 +88,92 @@ def _mask_from_mediapipe(image_bytes: bytes) -> tuple[Optional[Image.Image], str
 def segment_person(image_bytes: bytes, segmenter: Optional[Segmenter] = None) -> tuple[Optional[Image.Image], str, Optional[str]]:
     """Return a probability mask (L mode, 0..255) for the person."""
     return (segmenter or _mask_from_mediapipe)(image_bytes)
+
+
+def convex_hull(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Andrew monotone chain; deterministic and dependency-free."""
+    unique = sorted(set(points))
+    if len(unique) <= 2:
+        return unique
+
+    def cross(o, a, b):  # noqa: ANN001 - internal helper
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower: list[tuple[float, float]] = []
+    for point in unique:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], point) <= 0:
+            lower.pop()
+        lower.append(point)
+    upper: list[tuple[float, float]] = []
+    for point in reversed(unique):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], point) <= 0:
+            upper.pop()
+        upper.append(point)
+    return lower[:-1] + upper[:-1]
+
+
+def mask_from_landmarks(landmarks, *, margin_ratio: float = 0.06, min_visibility: float = 0.3) -> Image.Image:
+    """Alternative segmenter: convex hull of the visible pose landmarks.
+
+    Coarse and deliberately conservative — it can only be as good as the pose
+    landmarks, and it is measured against the same gates as any other backend.
+    """
+    width = landmarks.image_width or 1
+    height = landmarks.image_height or 1
+    points = [
+        (item.x * width, item.y * height)
+        for item in landmarks.landmarks
+        if item.visibility >= min_visibility
+    ]
+    mask = Image.new("L", (width, height), 0)
+    if len(points) < 3:
+        return mask
+
+    hull = convex_hull(points)
+    centre_x = sum(point[0] for point in hull) / len(hull)
+    centre_y = sum(point[1] for point in hull) / len(hull)
+    margin = margin_ratio * max(width, height)
+    expanded = []
+    for x, y in hull:
+        dx, dy = x - centre_x, y - centre_y
+        length = (dx * dx + dy * dy) ** 0.5 or 1.0
+        expanded.append((x + dx / length * margin, y + dy / length * margin))
+    ImageDraw.Draw(mask).polygon(expanded, fill=255)
+    return mask
+
+
+def hull_segmenter(landmarks) -> Segmenter:
+    """Wrap the hull backend in the same callable signature as MediaPipe."""
+
+    def _segment(_image_bytes: bytes) -> tuple[Optional[Image.Image], str, Optional[str]]:
+        if landmarks is None:
+            return None, "unavailable", "landmark_hull_requires_landmarks"
+        return mask_from_landmarks(landmarks), "landmark_hull", None
+
+    return _segment
+
+
+def select_segmenter(name: str, landmarks=None) -> Segmenter:
+    """Choose a segmentation backend by name, falling back to MediaPipe."""
+    if name == "landmark_hull":
+        return hull_segmenter(landmarks)
+    return _mask_from_mediapipe
+
+
+def mask_iou(predicted: Image.Image, reference: Image.Image, threshold: int = DEFAULT_THRESHOLD) -> float:
+    """Intersection over union of two binary masks (255 = person)."""
+    left = binarize(predicted, threshold)
+    right = binarize(reference.resize(left.size), threshold)
+    left_data = left.tobytes()
+    right_data = right.tobytes()
+    intersection = union = 0
+    for a, b in zip(left_data, right_data):
+        a_on, b_on = a > 0, b > 0
+        if a_on and b_on:
+            intersection += 1
+        if a_on or b_on:
+            union += 1
+    return round(intersection / union, 4) if union else 0.0
 
 
 def binarize(mask: Image.Image, threshold: int = DEFAULT_THRESHOLD) -> Image.Image:
@@ -201,6 +288,7 @@ def compute_metrics(
         hip_width_ratio=round(hip_width / bbox_height, 4),
         symmetry_score=round((shoulder_symmetry + hip_symmetry) / 2.0, 4),
         centroid_offset_ratio=round(centroid_offset, 4),
+        fill_ratio=round(fill, 4),
         band_profile=tuple(band_profile),
         backend=backend,
     )

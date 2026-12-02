@@ -71,7 +71,7 @@ python -m posture_ai.ui.capture_intake
 
 اپ عکس‌ها و metadata را فقط در فضای محلی کاربر نگه می‌دارد و هیچ AI یا assessment اجرا نمی‌کند.
 
-## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله) — نسخهٔ ۰.۲
+## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله) — نسخهٔ ۰.۳
 
 یک مسیر عملی و آزمون‌پذیر در کنار پروتکل پژوهشی: عکس تمام‌قد نمای روبه‌رو ← پاک‌سازی ← کنترل کیفیت ← MediaPipe ← شاخص هندسی ← سیلوئت ← گزارش فارسی (JSON/Markdown/HTML + PDF چاپی) ← ثبت اختیاری در SQLite.
 
@@ -81,6 +81,8 @@ python -m posture_ai.lab.web_ui                # رابط وب روی 127.0.0.1
 python tools/run_lab_mvp.py photo.jpg --out ~/lab_reports
 python tools/generate_synthetic_data.py        # داده مصنوعی + مقدار مرجع مستقل
 python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpose --limit 40
+python tools/benchmark_segmentation.py --out /tmp/seg_bench    # مقایسهٔ بک‌اندهای جداسازی
+python tools/verify_qwen.py --model qwen3-vl:4b --image photo.jpg   # بررسی واقعی Ollama
 ```
 
 قواعد این مسیر:
@@ -90,6 +92,9 @@ python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpo
 - فقط نسخهٔ پاک‌سازی‌شدهٔ تصویر (بدون EXIF/GPS) به MediaPipe و Qwen می‌رسد؛
 - همهٔ اعداد از موتور هندسه می‌آیند؛ متن مدل — در همهٔ فیلدها — از فیلتر عدد و ادعای بیماری عبور می‌کند؛
 - عکس ذخیره نمی‌شود؛ در دیتابیس فقط هش SHA-256 و داده‌های مشتق‌شده می‌نشیند؛
+- سیلوئت (بدن سیاه روی زمینهٔ سفید) کنار عکس پاک‌شده نمایش داده می‌شود، ولی هندسه فقط از نقاط بدن می‌آید؛
+- عکس `q1` برای مدل بینایی فرستاده نمی‌شود و اول درخواست عکس تازه می‌شود؛
+- هر مرحله (کیفیت، نقاط، هندسه، سیلوئت، بینایی) وضعیت و سطح اطمینان خودش را در گزارش دارد؛
 - تست فنی با داده مصنوعی و دیتاست عمومی دارای مجوز انجام می‌شود، بدون عکس شخصی؛
 - خروجی، گزارش پژوهشی است و ابزار پزشکی نیست.
 

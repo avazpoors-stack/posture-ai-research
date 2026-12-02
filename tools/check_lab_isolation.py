@@ -62,6 +62,12 @@ def check_artifacts() -> list[str]:
     ):
         if not (LAB_PACKAGE / f"{module}.py").is_file():
             problems.append(f"missing lab module: {module}.py")
+    for tool in ("tools/benchmark_segmentation.py", "tools/verify_qwen.py"):
+        if not (ROOT / tool).is_file():
+            problems.append(f"missing lab tool: {tool}")
+    for test in ("tests/test_lab_views.py",):
+        if not (ROOT / test).is_file():
+            problems.append(f"missing lab test: {test}")
     for artefact in ("database/schema.sql", "database/repository.py", "database/migrations.py"):
         if not (LAB_PACKAGE / artefact).is_file():
             problems.append(f"missing lab database artefact: {artefact}")

@@ -24,6 +24,7 @@ from posture_ai.lab.contracts import (
     ObservationSource,
     PoseEstimate,
     QualityStatus,
+    StageQuality,
     VisionOutput,
 )
 from posture_ai.lab.geometry_engine import compute_measurements, framing_reasons, view_likelihood
@@ -37,7 +38,7 @@ from posture_ai.lab.image_service import (
 )
 from posture_ai.lab.pose_engine import PoseBackend, create_pose_engine
 from posture_ai.lab.qwen_service import PROMPT_VERSION, QwenVisionClient
-from posture_ai.lab.silhouette_engine import SilhouetteResult, analyze_silhouette
+from posture_ai.lab.silhouette_engine import SilhouetteResult, analyze_silhouette, select_segmenter
 
 QUALITY_LABEL_FA = {
     QualityStatus.Q0_UNUSABLE: "غیرقابل استفاده",
@@ -108,6 +109,150 @@ def _merge_quality(status: QualityStatus, reasons: list[str], extra: tuple[str, 
     return status, merged
 
 
+POSE_KEY_LANDMARKS = (
+    "nose", "left_ear", "right_ear", "left_shoulder", "right_shoulder",
+    "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle",
+)
+
+
+def _confidence_from_score(score: Optional[float]) -> Optional[str]:
+    if score is None:
+        return None
+    if score >= 0.85:
+        return "high"
+    if score >= 0.6:
+        return "medium"
+    return "low"
+
+
+def _pose_stage(pose: PoseEstimate) -> StageQuality:
+    """Landmark coverage of the eleven landmarks the front-view metrics depend on."""
+    if not pose.available:
+        return StageQuality(
+            stage="pose",
+            status="blocked" if pose.status in {"unavailable", "no_pose_detected", "backend_error"} else "skipped",
+            reasons=(pose.reason or pose.status,),
+            details={"backend": pose.backend},
+        )
+    landmarks = pose.landmarks
+    visibilities = [landmarks.get(name).visibility for name in POSE_KEY_LANDMARKS if landmarks.get(name) is not None]
+    if not visibilities:
+        return StageQuality(stage="pose", status="blocked", reasons=("no_key_landmarks",), details={"backend": pose.backend})
+    coverage = sum(visibilities) / len(visibilities)
+    minimum = min(visibilities)
+    above_threshold = sum(1 for value in visibilities if value >= 0.6)
+    reasons: list[str] = []
+    status = "ok"
+    if minimum < 0.6:
+        status = "degraded"
+        reasons.append("some_key_landmarks_below_visibility_threshold")
+    return StageQuality(
+        stage="pose",
+        status=status,
+        confidence=_confidence_from_score(coverage),
+        score=round(coverage, 3),
+        reasons=tuple(reasons),
+        details={
+            "backend": pose.backend,
+            "mean_visibility": round(coverage, 3),
+            "min_visibility": round(minimum, 3),
+            "landmarks_above_0_6": f"{above_threshold}/{len(visibilities)}",
+        },
+    )
+
+
+def _stage_quality(
+    *,
+    quality_status: QualityStatus,
+    quality,
+    pose: PoseEstimate,
+    measurements,
+    silhouette: Optional[SilhouetteResult],
+    vision: Optional[VisionOutput],
+    vision_gate: QualityStatus,
+) -> tuple[StageQuality, ...]:
+    """One honest confidence row per pipeline stage."""
+    image_status = {
+        QualityStatus.Q3_PROTOCOL_COMPLIANT: "ok",
+        QualityStatus.Q2_ACCEPTABLE: "degraded",
+        QualityStatus.Q1_RETAKE_REQUIRED: "blocked",
+        QualityStatus.Q0_UNUSABLE: "blocked",
+    }[quality_status]
+    image_score = min(1.0, max(0.0, (quality.sharpness / 12.0 + quality.contrast / 45.0 + min(quality.brightness, 255 - quality.brightness) / 80.0) / 3.0))
+
+    valid = sum(1 for item in measurements if item.is_valid)
+    geometry_score = valid / len(measurements) if measurements else 0.0
+    geometry = StageQuality(
+        stage="geometry",
+        status="ok" if valid == len(measurements) else ("blocked" if valid == 0 else "degraded"),
+        confidence=_confidence_from_score(geometry_score),
+        score=round(geometry_score, 3),
+        reasons=tuple(item.reason or "" for item in measurements if not item.is_valid)[:4],
+        details={"valid": valid, "total": len(measurements)},
+    )
+
+    if silhouette is None:
+        silhouette_stage = StageQuality(stage="silhouette", status="skipped", reasons=("disabled",))
+    elif silhouette.available:
+        symmetry = silhouette.symmetry_score or 0.0
+        silhouette_stage = StageQuality(
+            stage="silhouette",
+            status="ok" if symmetry >= 0.9 else "degraded",
+            confidence=_confidence_from_score(symmetry),
+            score=round(symmetry, 3),
+            details={
+                "backend": silhouette.backend,
+                "coverage": silhouette.coverage,
+                "bbox_fill": silhouette.fill_ratio,
+            },
+        )
+    else:
+        silhouette_stage = StageQuality(
+            stage="silhouette",
+            status="blocked",
+            reasons=(silhouette.reason or "not_assessable",),
+            details={"backend": silhouette.backend},
+        )
+
+    if vision is None:
+        vision_stage = StageQuality(stage="vision", status="skipped", reasons=("not_requested",))
+    elif vision.status == "ok":
+        vision_stage = StageQuality(
+            stage="vision",
+            status="degraded" if vision.rejected_claims else "ok",
+            confidence="medium" if vision.observations else "low",
+            score=round(len(vision.observations) / 6.0, 3),
+            reasons=vision.rejected_claims,
+            details={
+                "model": vision.model,
+                "observations": len(vision.observations),
+                "rejected_claims": len(vision.rejected_claims),
+            },
+        )
+    else:
+        vision_stage = StageQuality(
+            stage="vision",
+            status="skipped" if vision.status in {"skipped", "unavailable"} else "blocked",
+            reasons=(vision.reason or vision.status,),
+            details={"model": vision.model, "gate": vision_gate.value},
+        )
+
+    image = StageQuality(
+        stage="image",
+        status=image_status,
+        confidence=_confidence_from_score(image_score),
+        score=round(image_score, 3),
+        reasons=quality.reasons,
+        details={
+            "quality": quality_status.value,
+            "sharpness": quality.sharpness,
+            "brightness": quality.brightness,
+            "contrast": quality.contrast,
+        },
+    )
+    return (image, _pose_stage(pose), geometry, silhouette_stage, vision_stage)
+
+
 def analyze_image(
     image_bytes: bytes,
     *,
@@ -175,15 +320,22 @@ def analyze_image(
     # Silhouette is an independent, display-level view of the body outline. Its
     # numbers are reported separately and never replace landmark geometry.
     silhouette: Optional[SilhouetteResult] = None
+    silhouette_mask = None
     if use_silhouette:
         if quality_status in {QualityStatus.Q2_ACCEPTABLE, QualityStatus.Q3_PROTOCOL_COMPLIANT} and clean_bytes:
+            chosen_segmenter = segmenter
+            if chosen_segmenter is None:
+                backend_name = str(policy.get("segmentation", {}).get("backend", "mediapipe_selfie_segmentation"))
+                chosen_segmenter = select_segmenter(backend_name, pose.landmarks)
             try:
-                silhouette, _mask = analyze_silhouette(clean_bytes, segmenter)
+                silhouette, silhouette_mask = analyze_silhouette(clean_bytes, chosen_segmenter)
             except Exception as exc:  # segmentation must never break a report
+                silhouette_mask = None
                 silhouette = SilhouetteResult(
                     status="not_assessable", reason=f"silhouette_error:{type(exc).__name__}"
                 )
         else:
+            silhouette_mask = None
             silhouette = SilhouetteResult(status="not_assessable", reason="capture_quality_below_q2")
 
     observations: list[Observation] = []
@@ -223,11 +375,21 @@ def analyze_image(
             )
         )
 
+    vision_gate = str(policy.get("vision_gate", {}).get("min_quality", "q2_acceptable"))
+    gate_level = QualityStatus(vision_gate) if vision_gate in {item.value for item in QualityStatus} else QualityStatus.Q2_ACCEPTABLE
+    vision_allowed = QUALITY_ORDER.index(quality_status) >= QUALITY_ORDER.index(gate_level)
+
     vision: Optional[VisionOutput] = None
     if use_vision and quality_status is QualityStatus.Q0_UNUSABLE:
         client = vision_client or QwenVisionClient()
         # An unusable capture must not be sent to the vision model at all.
         vision = VisionOutput(model=client.model, image_description="", status="skipped", reason="capture_unusable")
+    elif use_vision and not vision_allowed:
+        client = vision_client or QwenVisionClient()
+        # A retake-required capture is not interpreted either: fix the photo first.
+        vision = VisionOutput(
+            model=client.model, image_description="", status="skipped", reason="retake_required_before_vision"
+        )
     elif use_vision:
         client = vision_client or QwenVisionClient()
         context_lines = [
@@ -263,6 +425,16 @@ def analyze_image(
     if vision is not None and vision.status != "ok":
         limitations.append(f"تحلیل مدل بینایی انجام نشد ({vision.reason}).")
 
+    stage_quality = _stage_quality(
+        quality_status=quality_status,
+        quality=quality,
+        pose=pose,
+        measurements=measurements,
+        silhouette=silhouette,
+        vision=vision,
+        vision_gate=gate_level,
+    )
+
     provenance = {
         "lab_version": LAB_VERSION,
         "quality_policy_version": str(quality.details.get("policy_version", "unknown")),
@@ -276,6 +448,7 @@ def analyze_image(
         "image_transmitted_to_model": "sanitized_jpeg" if (use_vision and clean_bytes) else "none",
         "silhouette_backend": silhouette.backend if silhouette else "disabled",
         "silhouette_status": silhouette.status if silhouette else "disabled",
+        "vision_gate": gate_level.value,
     }
 
     return LabReport(
@@ -298,6 +471,8 @@ def analyze_image(
         vision=vision,
         pose=pose,
         silhouette=silhouette,
+        silhouette_mask=silhouette_mask,
+        stage_quality=stage_quality,
         generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         version=LAB_VERSION,
         image_meta={

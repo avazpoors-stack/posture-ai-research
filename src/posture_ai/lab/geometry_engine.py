@@ -27,6 +27,8 @@ from posture_ai.lab.contracts import (
     MeasurementStatus,
 )
 
+OUT_OF_FRAME_TOLERANCE = 0.02
+
 FRONT_VIEW_LANDMARKS = (
     "nose",
     "left_ear",
@@ -99,9 +101,19 @@ def _not_assessable(
 
 
 def _require(landmarks: LandmarkSet, names: tuple[str, ...], min_visibility: float) -> Optional[str]:
+    """Return a reason when a landmark is invisible or outside the image frame."""
     missing = [name for name in names if landmarks.visible(name, min_visibility) is None]
     if missing:
         return "landmark_visibility_below_threshold:" + ",".join(missing)
+    tolerance = OUT_OF_FRAME_TOLERANCE
+    outside = [
+        name
+        for name in names
+        if not (-tolerance <= landmarks.get(name).x <= 1 + tolerance
+                and -tolerance <= landmarks.get(name).y <= 1 + tolerance)
+    ]
+    if outside:
+        return "landmark_out_of_frame:" + ",".join(outside)
     return None
 
 

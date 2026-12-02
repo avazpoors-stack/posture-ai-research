@@ -1,0 +1,69 @@
+{
+  "schema_version": "1",
+  "policy": {
+    "raw_files": "outside_git",
+    "commit": "manifest, licence text, download script, evaluation tooling and aggregate metrics only",
+    "never_commit": ["images", "per-image labels", "per-person files", "crops", "overlays containing people"],
+    "default_local_root": "~/posture-ai-datasets"
+  },
+  "datasets": [
+    {
+      "id": "selfmadehumanpose",
+      "name": "SelfMadeHumanPose Dataset",
+      "source_url": "https://github.com/Super-Zuo-Tian/SelfMadeHumanPose-Dataset",
+      "download_url": "https://codeload.github.com/Super-Zuo-Tian/SelfMadeHumanPose-Dataset/tar.gz/refs/heads/main",
+      "license": "CC BY 4.0",
+      "license_file": "licenses/SelfMadeHumanPose-CC-BY-4.0.md",
+      "license_verified": true,
+      "license_evidence": "LICENSE file present in the repository; license id reported as CC BY 4.0",
+      "images": 774,
+      "pose_annotated_images": 450,
+      "annotation_format": "COCO person_keypoints, 17 keypoints",
+      "annotation_files": ["annotations/person_keypoints.json", "annotations/instances_bbox.json"],
+      "attribution_required": true,
+      "permitted_use_here": [
+        "pose extraction robustness measurement",
+        "detection-rate reporting",
+        "keypoint localisation error reporting against reference labels"
+      ],
+      "not_permitted_use_here": [
+        "postural reference standard",
+        "clinical validation",
+        "model training for any medical claim",
+        "quality-gate threshold calibration"
+      ],
+      "known_limitations": [
+        "not protocol-compliant full-body front-view captures",
+        "mixed scenes, distances and multiple people",
+        "keypoint visibility flags are frequently zero",
+        "no posture labels of any kind"
+      ],
+      "verified_on": "2026-12-01",
+      "verification_method": "repository tree inspected; dataset_manifest.json counts matched 774 images / 450 pose annotations"
+    },
+    {
+      "id": "ai-posture-monitor",
+      "name": "AI-Posture-Monitor sample assets",
+      "source_url": "https://github.com/pat2echo/AI-Posture-Monitor",
+      "download_url": null,
+      "license": "CC BY 4.0 (as reported by the project)",
+      "license_file": "licenses/AI-Posture-Monitor-REPORTED.md",
+      "license_verified": false,
+      "license_evidence": "reported by project page; licence file not yet inspected by this repository",
+      "images": 113,
+      "pose_annotated_images": null,
+      "annotation_format": "activity labels (standing / sitting / falling), no COCO keypoints",
+      "annotation_files": [],
+      "attribution_required": true,
+      "permitted_use_here": ["processing-path smoke tests", "activity-state side scenarios"],
+      "not_permitted_use_here": ["frontal posture geometry", "clinical validation", "quality-gate calibration"],
+      "known_limitations": [
+        "purpose is activity/fall detection, not frontal posture geometry",
+        "no keypoint annotations",
+        "licence not verified from source yet"
+      ],
+      "verified_on": null,
+      "verification_method": "reported only; verify the LICENSE file before downloading or redistributing"
+    }
+  ]
+}

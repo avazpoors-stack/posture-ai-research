@@ -1,13 +1,15 @@
 """Ollama client for the Qwen3-VL vision-language model.
 
-The model is used for *description only*. It receives the image plus a short
-context of already-measured geometry, and may return only the keys below:
+The model is used for *description only*. It receives a sanitized copy of the
+image plus a short qualitative context, and may return only these keys:
 
 ``image_description``, ``posture_observations``, ``not_visible``,
 ``capture_issues``, ``limits``
 
-Any number with a unit, any disease name and any unknown field is dropped and
-recorded in ``rejected_claims``. Numbers in a report never come from here.
+Every text field — not just the observations — passes through the same filter:
+a sentence containing a measurement (number + unit/ratio) or a disease/treatment
+claim is removed and the reason is recorded in ``rejected_claims``. Unknown
+fields are ignored and recorded. Numbers in a report never come from here.
 """
 from __future__ import annotations
 
@@ -15,7 +17,6 @@ import base64
 import json
 import os
 import re
-import urllib.error
 import urllib.request
 from typing import Callable, Optional
 
@@ -23,7 +24,7 @@ from posture_ai.lab.contracts import Observation, ObservationSource, VisionOutpu
 
 DEFAULT_MODEL = os.environ.get("POSTURE_AI_VL_MODEL", "qwen3-vl:4b")
 DEFAULT_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
-PROMPT_VERSION = "lab-vision-prompt/0.1"
+PROMPT_VERSION = "lab-vision-prompt/0.2"
 
 ALLOWED_KEYS = frozenset(
     {"image_description", "posture_observations", "not_visible", "capture_issues", "limits"}
@@ -31,17 +32,19 @@ ALLOWED_KEYS = frozenset(
 ALLOWED_REGIONS = frozenset({"head", "shoulder", "trunk", "pelvis", "legs", "general"})
 MAX_DESCRIPTION_CHARS = 600
 MAX_OBSERVATIONS = 6
+MAX_LIST_ITEMS = 6
 MAX_ITEM_CHARS = 300
 
-_UNIT_WORDS = r"(?:°|deg|degree|درجه|%|cm|mm|سانتی‌?متر|میلی‌?متر|ratio|برابر)"
+_UNIT_WORDS = r"(?:°|deg|degree|درجه|%|cm|mm|سانتی‌?متر|میلی‌?متر|ratio|برابر|پیکسل|pixel)"
 _NUMBER = r"[0-9\u06F0-\u06F9]+(?:[.,][0-9\u06F0-\u06F9]+)?"
 NUMERIC_CLAIM_PATTERN = re.compile(rf"{_NUMBER}\s*{_UNIT_WORDS}|{_UNIT_WORDS}\s*{_NUMBER}", re.IGNORECASE)
 NUMERIC_RATIO_PATTERN = re.compile(r"0[.,][0-9\u06F0-\u06F9]+")
 DISEASE_CLAIM_PATTERN = re.compile(
     r"اسکولیوز|کیفوز|لوردوز|اسکلیوز|دیسک|فتق|تشخیص|درمان|scoliosis|kyphosis|lordosis|hernia|"
-    r"cobb|diagnos|treatment|syndrome|سندرم",
+    r"cobb|diagnos|treatment|syndrome|سندرم|اختلال\s*شدید",
     re.IGNORECASE,
 )
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?؛])\s+")
 
 PROMPT_FA = """تو یک توصیف‌گر تصویری در یک پروژهٔ پژوهشی پاسچر هستی. وظیفهٔ تو فقط توصیف دقیق آنچه در عکس دیده می‌شود است.
 
@@ -83,20 +86,48 @@ def _http_json(url: str, payload: Optional[dict] = None, timeout: float = 120.0)
 
 
 def _truncate(text: object, limit: int = MAX_ITEM_CHARS) -> str:
-    value = " ".join(str(text).split())
-    return value[:limit]
+    return " ".join(str(text).split())[:limit]
 
 
-def _clean_list(value: object, limit: int = MAX_OBSERVATIONS) -> tuple[str, ...]:
+def filter_model_text(text: object, rejected: list[str], limit: int = MAX_ITEM_CHARS) -> str:
+    """Remove measurement and disease sentences from any model-provided text.
+
+    Filtering is applied uniformly to the description, every observation and
+    every list item, so no model text bypasses the policy.
+    """
+    raw = _truncate(text, limit * 4)
+    if not raw:
+        return ""
+    kept: list[str] = []
+    for sentence in SENTENCE_SPLIT.split(raw):
+        candidate = sentence.strip()
+        if not candidate:
+            continue
+        if NUMERIC_CLAIM_PATTERN.search(candidate) or NUMERIC_RATIO_PATTERN.search(candidate):
+            rejected.append("numeric_claim_rejected")
+            continue
+        if DISEASE_CLAIM_PATTERN.search(candidate):
+            rejected.append("disease_claim_rejected")
+            continue
+        kept.append(candidate)
+    return _truncate(" ".join(kept), limit)
+
+
+def _clean_list(value: object, rejected: list[str], limit: int = MAX_LIST_ITEMS) -> tuple[str, ...]:
     if isinstance(value, str):
         value = [value]
     if not isinstance(value, list):
         return ()
-    return tuple(_truncate(item) for item in value[:limit] if str(item).strip())
+    cleaned: list[str] = []
+    for item in value[:limit]:
+        text = filter_model_text(item, rejected, MAX_ITEM_CHARS)
+        if text:
+            cleaned.append(text)
+    return tuple(cleaned)
 
 
 def parse_vision_payload(payload: object, model: str) -> VisionOutput:
-    """Validate a model response against the allowlist; drop everything else."""
+    """Validate a model response against the allowlist and text policy."""
     if not isinstance(payload, dict):
         return VisionOutput(model=model, image_description="", status="invalid_response", reason="payload_not_object")
 
@@ -105,7 +136,8 @@ def parse_vision_payload(payload: object, model: str) -> VisionOutput:
         if key not in ALLOWED_KEYS:
             rejected.append(f"unexpected_field:{key}")
 
-    description = _truncate(payload.get("image_description", ""), MAX_DESCRIPTION_CHARS)
+    description = filter_model_text(payload.get("image_description", ""), rejected, MAX_DESCRIPTION_CHARS)
+
     observations: list[Observation] = []
     raw_observations = payload.get("posture_observations", [])
     if isinstance(raw_observations, dict):
@@ -118,17 +150,12 @@ def parse_vision_payload(payload: object, model: str) -> VisionOutput:
         if not isinstance(item, dict):
             rejected.append("invalid_observation_item")
             continue
-        text = _truncate(item.get("observation", ""))
+        text = filter_model_text(item.get("observation", ""), rejected)
         if not text:
-            continue
-        if NUMERIC_CLAIM_PATTERN.search(text) or NUMERIC_RATIO_PATTERN.search(text):
-            rejected.append("numeric_claim_rejected")
-            continue
-        if DISEASE_CLAIM_PATTERN.search(text):
-            rejected.append("disease_claim_rejected")
             continue
         region = str(item.get("region", "general")).strip().lower()
         if region not in ALLOWED_REGIONS:
+            rejected.append(f"invalid_region:{region[:24]}")
             region = "general"
         confidence = str(item.get("confidence", "")).strip().lower()
         observations.append(
@@ -140,19 +167,29 @@ def parse_vision_payload(payload: object, model: str) -> VisionOutput:
             )
         )
 
-    if NUMERIC_CLAIM_PATTERN.search(description):
-        rejected.append("numeric_claim_in_description")
-
     return VisionOutput(
         model=model,
         image_description=description,
         observations=tuple(observations),
-        not_visible=_clean_list(payload.get("not_visible", [])),
-        capture_issues=_clean_list(payload.get("capture_issues", [])),
-        limits=_clean_list(payload.get("limits", [])),
+        not_visible=_clean_list(payload.get("not_visible", []), rejected),
+        capture_issues=_clean_list(payload.get("capture_issues", []), rejected),
+        limits=_clean_list(payload.get("limits", []), rejected),
         rejected_claims=tuple(dict.fromkeys(rejected)),
         status="ok",
     )
+
+
+def model_matches(requested: str, available: str) -> bool:
+    """Compare model tags exactly: ``qwen3-vl:4b`` must not accept ``:8b``."""
+    if requested.strip() == available.strip():
+        return True
+
+
+    requested_name, _, requested_tag = requested.strip().partition(":")
+    available_name, _, available_tag = available.strip().partition(":")
+    if requested_name != available_name:
+        return False
+    return (requested_tag or "latest") == (available_tag or "latest")
 
 
 class QwenVisionClient:
@@ -179,7 +216,7 @@ class QwenVisionClient:
         names = [str(item.get("name", "")) for item in tags.get("models", []) if isinstance(item, dict)]
         if not names:
             return False, "ollama_has_no_models"
-        if not any(name == self.model or name.split(":")[0] == self.model.split(":")[0] for name in names):
+        if not any(model_matches(self.model, name) for name in names):
             return False, f"model_not_pulled:{self.model}"
         return True, None
 
@@ -215,7 +252,12 @@ class QwenVisionClient:
         try:
             response = self._transport(f"{self.host}/api/chat", payload, self.timeout)
         except Exception as exc:
-            return VisionOutput(model=self.model, image_description="", status="unavailable", reason=f"ollama_request_failed:{type(exc).__name__}")
+            return VisionOutput(
+                model=self.model,
+                image_description="",
+                status="unavailable",
+                reason=f"ollama_request_failed:{type(exc).__name__}",
+            )
         content = ""
         message = response.get("message")
         if isinstance(message, dict):

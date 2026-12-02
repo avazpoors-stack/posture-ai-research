@@ -1,6 +1,7 @@
 """Render a lab report as machine-readable JSON and as Persian Markdown."""
 from __future__ import annotations
 
+from html import escape
 from typing import Any
 
 from posture_ai.lab import LAB_NOTICE_FA
@@ -92,6 +93,20 @@ def report_to_dict(report: LabReport) -> dict[str, Any]:
             "capture_issues": list(report.vision.capture_issues),
             "rejected_claims": list(report.vision.rejected_claims),
         },
+        "silhouette": None
+        if report.silhouette is None
+        else {
+            "status": report.silhouette.status,
+            "reason": report.silhouette.reason,
+            "backend": report.silhouette.backend,
+            "coverage": report.silhouette.coverage,
+            "bbox": list(report.silhouette.bbox) if report.silhouette.bbox else None,
+            "shoulder_width_ratio": report.silhouette.shoulder_width_ratio,
+            "hip_width_ratio": report.silhouette.hip_width_ratio,
+            "symmetry_score": report.silhouette.symmetry_score,
+            "centroid_offset_ratio": report.silhouette.centroid_offset_ratio,
+            "band_profile": list(report.silhouette.band_profile),
+        },
         "pose": None
         if report.pose is None
         else {
@@ -142,7 +157,7 @@ def render_markdown_fa(report: LabReport) -> str:
         lines.append("|---|---|---|---|---|---|")
         for item in report.measurements:
             value = _fmt(item.value) if item.is_valid and item.value is not None else "—"
-            state = "معتبر" if item.is_valid else "ارزیابی نشد"
+            state = "محاسبه شد (پراکسی غیرتشخیصی)" if item.is_valid else "ارزیابی نشد"
             registry = REGISTRY_LABEL_FA.get(item.registry_status, item.registry_status)
             lines.append(f"| `{item.measurement_id}` | {item.name_fa} | {value} | {item.unit} | {state} | {registry} |")
     else:
@@ -179,6 +194,28 @@ def render_markdown_fa(report: LabReport) -> str:
         lines.append("موارد ردشده از خروجی مدل: " + "، ".join(f"`{item}`" for item in report.vision.rejected_claims))
         lines.append("")
 
+    if report.silhouette is not None:
+        silhouette = report.silhouette
+        lines.append("## ۳.۱ سیلوئت بدن (نمایشی)")
+        lines.append("")
+        if silhouette.available:
+            lines.append("| سنجه | مقدار |")
+            lines.append("|---|---|")
+            lines.append(f"| پوشش بدن در کادر | {_fmt(silhouette.coverage or 0)} |")
+            lines.append(f"| عرض شانه / ارتفاع بدن | {_fmt(silhouette.shoulder_width_ratio or 0)} |")
+            lines.append(f"| عرض لگن / ارتفاع بدن | {_fmt(silhouette.hip_width_ratio or 0)} |")
+            lines.append(f"| امتیاز تقارن | {_fmt(silhouette.symmetry_score or 0)} |")
+            lines.append(f"| انحراف مرکز از محور کادر | {_fmt(silhouette.centroid_offset_ratio or 0)} |")
+            lines.append("")
+        else:
+            from posture_ai.lab.silhouette_engine import REASON_FA as SILHOUETTE_REASON_FA
+
+            reason = SILHOUETTE_REASON_FA.get(silhouette.reason or "", silhouette.reason or "نامشخص")
+            lines.append(f"سیلوئت قابل استفاده نبود: {reason} (`{silhouette.reason}`)")
+            lines.append("")
+        lines.append("این سنجه‌ها از ماسک بدن محاسبه شده‌اند، نه از مکان آناتومیک استخوان؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شوند.")
+        lines.append("")
+
     lines.append("## ۴. موارد غیرقابل ارزیابی")
     lines.append("")
     for item in report.not_assessable:
@@ -201,3 +238,146 @@ def render_markdown_fa(report: LabReport) -> str:
     lines.append("موتور هندسه تنها منبع اعداد است؛ خروجی مدل بینایی فقط توصیفی است.")
     lines.append("")
     return "\n".join(lines)
+
+
+def render_html_fa(report: LabReport, overlay_svg: str = "") -> str:
+    """Self-contained, print-ready report.
+
+    PDF is produced by the browser's print engine (``window.print()`` or
+    "Save as PDF"): Persian shaping and RTL layout stay correct and no extra
+    dependency is added to the project.
+    """
+    quality = report.quality
+    likelihood = str(quality.details.get("view_likelihood", "not_determinable"))
+    rows = []
+    for item in report.measurements:
+        value = _fmt(item.value) if item.is_valid and item.value is not None else "—"
+        status = "محاسبه شد (پراکسی غیرتشخیصی)" if item.is_valid else "ارزیابی نشد"
+        rows.append(
+            "<tr>"
+            f"<td><code>{escape(item.measurement_id)}</code></td>"
+            f"<td>{escape(item.name_fa)}</td>"
+            f"<td>{escape(value)}</td>"
+            f"<td>{escape(item.unit)}</td>"
+            f"<td>{escape(status)}</td>"
+            f"<td>{escape(REGISTRY_LABEL_FA.get(item.registry_status, item.registry_status))}</td>"
+            "</tr>"
+        )
+    observations = "".join(
+        f"<li><span class='src'>{escape(SOURCE_LABEL_FA.get(item.source, item.source.value))}</span> "
+        f"{escape(item.text)}</li>"
+        for item in report.observations
+    )
+    not_assessable = "".join(f"<li>{escape(item)}</li>" for item in report.not_assessable)
+    limitations = "".join(f"<li>{escape(item)}</li>" for item in report.limitations)
+    reasons = "".join(
+        f"<li>{escape(REASON_LABEL_FA.get(code, code))} <code>{escape(code)}</code></li>"
+        for code in quality.reasons
+    )
+    provenance = "".join(
+        f"<tr><td><code>{escape(str(key))}</code></td><td>{escape(str(value))}</td></tr>"
+        for key, value in report.provenance.items()
+    )
+    description = ""
+    if report.vision is not None and report.vision.image_description:
+        description = f"<h3>توصیف تصویری مدل</h3><p class='quote'>{escape(report.vision.image_description)}</p>"
+    silhouette_html = ""
+    if report.silhouette is not None:
+        silhouette = report.silhouette
+        if silhouette.available:
+            silhouette_html = (
+                "<h2>۳.۱ سیلوئت بدن (نمایشی)</h2><table>"
+                "<tr><th>پوشش</th><th>عرض شانه/ارتفاع</th><th>عرض لگن/ارتفاع</th><th>تقارن</th><th>انحراف مرکز</th></tr>"
+                f"<tr><td>{_fmt(silhouette.coverage or 0)}</td><td>{_fmt(silhouette.shoulder_width_ratio or 0)}</td>"
+                f"<td>{_fmt(silhouette.hip_width_ratio or 0)}</td><td>{_fmt(silhouette.symmetry_score or 0)}</td>"
+                f"<td>{_fmt(silhouette.centroid_offset_ratio or 0)}</td></tr></table>"
+                "<p class='muted'>محاسبه‌شده از ماسک بدن، نه از مکان آناتومیک استخوان.</p>"
+            )
+        else:
+            silhouette_html = (
+                "<h2>۳.۱ سیلوئت بدن</h2><p class='muted'>سیلوئت قابل استفاده نبود: "
+                f"<code>{escape(str(silhouette.reason))}</code></p>"
+            )
+    rejected = ""
+    if report.vision is not None and report.vision.rejected_claims:
+        rejected = (
+            "<p class='muted'>موارد ردشده از خروجی مدل: "
+            + "، ".join(f"<code>{escape(item)}</code>" for item in report.vision.rejected_claims)
+            + "</p>"
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>گزارش تحلیل پاسچر — {escape(report.version)}</title>
+<style>
+  @page {{ size: A4; margin: 14mm; }}
+  body {{ font-family: "Vazirmatn","Segoe UI",Tahoma,sans-serif; line-height: 1.85; color:#111827; background:#fff; }}
+  header {{ border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 16px; }}
+  h1 {{ font-size: 20px; margin: 0 0 6px; }}
+  h2 {{ font-size: 15px; margin: 20px 0 6px; border-right: 3px solid #0ea5e9; padding-right: 8px; }}
+  h3 {{ font-size: 13px; margin: 12px 0 4px; color:#374151; }}
+  .disclaimer {{ background:#fff7ed; border:1px solid #fdba74; padding:8px 12px; border-radius:8px; font-size:12px; }}
+  table {{ width:100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }}
+  th, td {{ border:1px solid #d1d5db; padding:5px 7px; text-align:right; vertical-align:top; }}
+  th {{ background:#f3f4f6; }}
+  code {{ background:#f3f4f6; padding:0 4px; border-radius:4px; font-size:11px; }}
+  .muted {{ color:#6b7280; font-size:12px; }}
+  .quote {{ background:#f9fafb; border-right:3px solid #9ca3af; padding:6px 10px; }}
+  .src {{ color:#0ea5e9; font-size:11px; }}
+  .meta {{ display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:#374151; }}
+  .overlay {{ max-width:220px; }}
+  footer {{ margin-top:22px; border-top:1px solid #d1d5db; padding-top:8px; font-size:11px; color:#6b7280; }}
+  @media print {{ .no-print {{ display:none; }} }}
+</style>
+</head>
+<body>
+<header>
+  <h1>گزارش تحلیل پاسچر — تک‌عکس، نمای روبه‌رو</h1>
+  <div class="meta">
+    <span>وضعیت: <b>{escape(STATUS_LABEL_FA[report.status])}</b></span>
+    <span>نسخه: <code>{escape(report.version)}</code></span>
+    <span>زمان: {escape(report.generated_at)}</span>
+    <span>تصویر: {escape(str(report.image_meta.get('width')))}×{escape(str(report.image_meta.get('height')))} — ذخیره نشد</span>
+  </div>
+  <p class="disclaimer">{escape(LAB_NOTICE_FA)}</p>
+</header>
+
+<h2>۱. کیفیت تصویر</h2>
+<p>سطح کیفیت: <b>{escape(QUALITY_LABEL_FA[quality.status])}</b> <code>{escape(quality.status.value)}</code></p>
+<table>
+  <tr><th>وضوح</th><th>روشنایی</th><th>تضاد</th><th>تخمین نما</th></tr>
+  <tr><td>{_fmt(quality.sharpness)}</td><td>{_fmt(quality.brightness)}</td><td>{_fmt(quality.contrast)}</td>
+      <td>{escape(str(VIEW_LABEL_FA.get(likelihood, likelihood)))}</td></tr>
+</table>
+{('<h3>دلایل کاهش کیفیت</h3><ul>' + reasons + '</ul>') if reasons else '<p class="muted">دلیلی برای کاهش کیفیت ثبت نشد.</p>'}
+
+<h2>۲. نقاط بدن و شاخص‌های هندسی</h2>
+{("<div class='overlay'>" + overlay_svg + "</div>") if overlay_svg else ""}
+<table>
+  <tr><th>شناسه</th><th>شاخص</th><th>مقدار</th><th>واحد</th><th>وضعیت</th><th>منبع در رجیستری</th></tr>
+  {''.join(rows) if rows else '<tr><td colspan="6">شاخصی محاسبه نشد.</td></tr>'}
+</table>
+<p class="muted">همهٔ اعداد از موتور هندسه می‌آیند؛ مدل بینایی هیچ عددی تولید نمی‌کند.</p>
+
+<h2>۳. مشاهدات</h2>
+{('<ul>' + observations + '</ul>') if observations else '<p class="muted">مشاهده‌ای ثبت نشد.</p>'}
+{description}
+{rejected}
+
+{silhouette_html}
+
+<h2>۴. موارد غیرقابل ارزیابی</h2>
+<ul>{not_assessable}</ul>
+
+<h2>۵. محدودیت‌ها و ردیابی فنی</h2>
+<ul>{limitations}</ul>
+<table>{provenance}</table>
+
+<footer>
+  این خروجی نمونهٔ پژوهشی است؛ ابزار پزشکی نیست. تصویر خام در سرور ذخیره نشده و تنها هش SHA-256 آن برای ردیابی نگه داشته می‌شود.
+</footer>
+</body>
+</html>
+"""

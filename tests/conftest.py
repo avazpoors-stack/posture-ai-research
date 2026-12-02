@@ -57,13 +57,15 @@ class FixturePoseBackend:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self.last_bytes: bytes | None = None
 
     def available(self) -> tuple[bool, str | None]:
         return True, None
 
-    def extract(self, image_bytes: bytes):  # noqa: ARG002 - protocol signature
+    def extract(self, image_bytes: bytes):
         from posture_ai.lab.pose_engine import JsonLandmarkBackend
 
+        self.last_bytes = image_bytes
         return JsonLandmarkBackend(self.path).extract(b"")
 
 

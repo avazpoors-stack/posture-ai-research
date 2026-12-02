@@ -27,9 +27,17 @@ from posture_ai.lab.contracts import (
     VisionOutput,
 )
 from posture_ai.lab.geometry_engine import compute_measurements, framing_reasons, view_likelihood
-from posture_ai.lab.image_service import ImageRejected, assess_quality, load_image, load_policy
+from posture_ai.lab.image_service import (
+    ImageRejected,
+    assess_quality,
+    image_sha256,
+    load_image,
+    load_policy,
+    sanitize_image,
+)
 from posture_ai.lab.pose_engine import PoseBackend, create_pose_engine
 from posture_ai.lab.qwen_service import PROMPT_VERSION, QwenVisionClient
+from posture_ai.lab.silhouette_engine import SilhouetteResult, analyze_silhouette
 
 QUALITY_LABEL_FA = {
     QualityStatus.Q0_UNUSABLE: "غیرقابل استفاده",
@@ -106,10 +114,13 @@ def analyze_image(
     pose_backend: Optional[PoseBackend] = None,
     vision_client: Optional[QwenVisionClient] = None,
     use_vision: bool = True,
+    use_silhouette: bool = True,
+    segmenter=None,
     policy: Optional[dict] = None,
 ) -> LabReport:
     """Run one complete analysis and always return an explicit report."""
     loaded = load_image(image_bytes)
+    sample_sha256 = image_sha256(image_bytes)
     policy = policy or load_policy()
     quality = assess_quality(loaded.image, policy)
     reasons = list(quality.reasons)
@@ -118,11 +129,15 @@ def analyze_image(
     framing_policy = policy["pose_framing"]
     min_visibility = float(framing_policy["landmark_visibility_min"])
 
+    # One sanitized copy is the only image that reaches pose extraction or the
+    # vision model; original bytes (with any EXIF block) never leave this scope.
+    clean_bytes = sanitize_image(loaded.image) if quality.status is not QualityStatus.Q0_UNUSABLE else b""
+
     if quality.status is QualityStatus.Q0_UNUSABLE:
         pose = PoseEstimate(backend=pose_engine.name, status="skipped", reason="capture_unusable")
     else:
         try:
-            pose = pose_engine.extract(image_bytes)
+            pose = pose_engine.extract(clean_bytes)
         except Exception as exc:  # a failing backend must never abort the report
             pose = PoseEstimate(
                 backend=pose_engine.name,
@@ -156,6 +171,20 @@ def analyze_image(
         min_visibility=min_visibility,
         measurement_allowed=measurement_allowed,
     )
+
+    # Silhouette is an independent, display-level view of the body outline. Its
+    # numbers are reported separately and never replace landmark geometry.
+    silhouette: Optional[SilhouetteResult] = None
+    if use_silhouette:
+        if quality_status in {QualityStatus.Q2_ACCEPTABLE, QualityStatus.Q3_PROTOCOL_COMPLIANT} and clean_bytes:
+            try:
+                silhouette, _mask = analyze_silhouette(clean_bytes, segmenter)
+            except Exception as exc:  # segmentation must never break a report
+                silhouette = SilhouetteResult(
+                    status="not_assessable", reason=f"silhouette_error:{type(exc).__name__}"
+                )
+        else:
+            silhouette = SilhouetteResult(status="not_assessable", reason="capture_quality_below_q2")
 
     observations: list[Observation] = []
     likelihood = view_likelihood(pose.landmarks, min_visibility)
@@ -195,14 +224,18 @@ def analyze_image(
         )
 
     vision: Optional[VisionOutput] = None
-    if use_vision:
+    if use_vision and quality_status is QualityStatus.Q0_UNUSABLE:
+        client = vision_client or QwenVisionClient()
+        # An unusable capture must not be sent to the vision model at all.
+        vision = VisionOutput(model=client.model, image_description="", status="skipped", reason="capture_unusable")
+    elif use_vision:
         client = vision_client or QwenVisionClient()
         context_lines = [
             f"وضعیت کیفیت عکس: {quality_status.value}",
             f"تخمین نما: {likelihood}",
             "مقادیر هندسی جداگانه محاسبه شده‌اند و نباید در پاسخ تکرار شوند.",
         ]
-        vision = client.analyze(image_bytes, context_lines)
+        vision = client.analyze(clean_bytes, context_lines)
         observations.extend(vision.observations)
 
     if quality_status is QualityStatus.Q0_UNUSABLE:
@@ -239,6 +272,10 @@ def analyze_image(
         "vision_status": vision.status if vision else "not_requested",
         "vision_prompt_version": PROMPT_VERSION,
         "measurement_source": "geometry_engine_only",
+        "image_sha256": sample_sha256,
+        "image_transmitted_to_model": "sanitized_jpeg" if (use_vision and clean_bytes) else "none",
+        "silhouette_backend": silhouette.backend if silhouette else "disabled",
+        "silhouette_status": silhouette.status if silhouette else "disabled",
     }
 
     return LabReport(
@@ -260,6 +297,7 @@ def analyze_image(
         provenance=provenance,
         vision=vision,
         pose=pose,
+        silhouette=silhouette,
         generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         version=LAB_VERSION,
         image_meta={
@@ -267,6 +305,7 @@ def analyze_image(
             "height": loaded.height,
             "format": loaded.image_format.lower(),
             "exif_orientation_applied": loaded.exif_orientation_applied,
+            "sha256": sample_sha256,
             "stored": False,
         },
     )

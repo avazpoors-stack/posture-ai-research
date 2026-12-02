@@ -1,0 +1,353 @@
+"""SQLite repository for lab analyses.
+
+The repository is intentionally boring: explicit SQL, explicit transactions and
+no ORM. It stores derived data and provenance only — never image bytes.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterator, Optional
+
+from posture_ai.lab.contracts import LabReport
+from posture_ai.lab.database.migrations import SCHEMA_VERSION, migrate
+from posture_ai.lab.database.models import (
+    RunRecord,
+    StoredLandmark,
+    StoredMeasurement,
+    StoredObservation,
+    StoredRun,
+)
+
+DEFAULT_DB_PATH = Path(
+    os.environ.get("POSTURE_AI_LAB_DB", "data/lab/posture_lab.sqlite")
+)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class LabRepository:
+    """Thin, testable wrapper around a SQLite file."""
+
+    def __init__(self, path: Optional[str | Path] = None) -> None:
+        self.path = Path(path) if path is not None else DEFAULT_DB_PATH
+        if str(self.path) != ":memory:":
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.connection = sqlite3.connect(str(self.path))
+        self.connection.row_factory = sqlite3.Row
+        self.connection.execute("PRAGMA foreign_keys = ON")
+        migrate(self.connection)
+
+    # -- lifecycle ---------------------------------------------------------
+    def close(self) -> None:
+        self.connection.close()
+
+    def __enter__(self) -> "LabRepository":
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        self.close()
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        try:
+            yield self.connection
+            self.connection.commit()
+        except Exception:
+            self.connection.rollback()
+            raise
+
+    # -- writes ------------------------------------------------------------
+    def save_report(
+        self,
+        report: LabReport,
+        *,
+        run_id: Optional[str] = None,
+        dataset_sample_id: Optional[str] = None,
+        notes: Optional[str] = None,
+    ) -> str:
+        run_id = run_id or f"run_{uuid.uuid4().hex[:16]}"
+        created_at = report.generated_at or _now()
+        image_sha = str(report.image_meta.get("sha256") or report.provenance.get("image_sha256") or "unknown")
+        quality = {
+            "status": report.quality.status.value,
+            "width": report.quality.width,
+            "height": report.quality.height,
+            "sharpness": report.quality.sharpness,
+            "brightness": report.quality.brightness,
+            "contrast": report.quality.contrast,
+            "reasons": list(report.quality.reasons),
+        }
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO analysis_runs(run_id, created_at, lab_version, status, quality_status, quality_json,"
+                " pose_backend, pose_status, vision_model, vision_status, image_sha256, dataset_sample_id, notes)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    run_id,
+                    created_at,
+                    report.version,
+                    report.status.value,
+                    report.quality.status.value,
+                    json.dumps(quality, ensure_ascii=False),
+                    report.pose.backend if report.pose else None,
+                    report.pose.status if report.pose else None,
+                    report.vision.model if report.vision else None,
+                    report.vision.status if report.vision else None,
+                    image_sha,
+                    dataset_sample_id,
+                    notes,
+                ),
+            )
+            connection.execute(
+                "INSERT INTO image_metadata(run_id, width, height, image_format, sharpness, brightness, contrast,"
+                " exif_orientation_applied, stored) VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    run_id,
+                    report.quality.width,
+                    report.quality.height,
+                    str(report.image_meta.get("format", "unknown")),
+                    report.quality.sharpness,
+                    report.quality.brightness,
+                    report.quality.contrast,
+                    1 if report.image_meta.get("exif_orientation_applied") else 0,
+                    0,
+                ),
+            )
+            if report.pose is not None and report.pose.landmarks is not None:
+                connection.executemany(
+                    "INSERT INTO pose_landmarks(run_id, name, x, y, z, visibility, presence) VALUES(?,?,?,?,?,?,?)",
+                    [
+                        (run_id, item.name, item.x, item.y, item.z, item.visibility, item.presence)
+                        for item in report.pose.landmarks.landmarks
+                    ],
+                )
+            connection.executemany(
+                "INSERT INTO measurements(run_id, measurement_id, name_fa, unit, status, value, reason,"
+                " registry_id, registry_status, provenance) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                [
+                    (
+                        run_id,
+                        item.measurement_id,
+                        item.name_fa,
+                        item.unit,
+                        item.status.value,
+                        item.value,
+                        item.reason,
+                        item.registry_id,
+                        item.registry_status,
+                        item.provenance.value,
+                    )
+                    for item in report.measurements
+                ],
+            )
+
+            rows: list[tuple] = []
+            for sequence, observation in enumerate(report.observations):
+                rows.append((run_id, sequence, "observation", observation.source.value, observation.region,
+                             observation.text, observation.confidence))
+            if report.vision is not None:
+                for claim in report.vision.rejected_claims:
+                    rows.append((run_id, 0, "rejected_claim", "vision_model", None, claim, None))
+                for text in report.vision.not_visible:
+                    rows.append((run_id, 0, "not_visible", "vision_model", None, text, None))
+                for text in report.vision.limits:
+                    rows.append((run_id, 0, "limit", "vision_model", None, text, None))
+                for text in report.vision.capture_issues:
+                    rows.append((run_id, 0, "capture_issue", "vision_model", None, text, None))
+            if rows:
+                connection.executemany(
+                    "INSERT INTO vision_observations(run_id, seq, kind, source, region, text, confidence)"
+                    " VALUES(?,?,?,?,?,?,?)",
+                    rows,
+                )
+
+            for component, name, version in (
+                ("quality_policy", "lab_quality_policy", str(report.provenance.get("quality_policy_version", ""))),
+                ("pose", str(report.provenance.get("pose_backend", "")), str(report.provenance.get("pose_status", ""))),
+                ("vision", str(report.provenance.get("vision_model", "")), str(report.provenance.get("vision_status", ""))),
+                ("vision_prompt", "lab-vision-prompt", str(report.provenance.get("vision_prompt_version", ""))),
+                ("lab", "posture_ai_lab", report.version),
+            ):
+                connection.execute(
+                    "INSERT INTO model_versions(component, name, version, run_id, created_at) VALUES(?,?,?,?,?)",
+                    (component, name, version, run_id, created_at),
+                )
+
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (
+                    created_at,
+                    "analysis_recorded",
+                    "analysis_run",
+                    run_id,
+                    json.dumps(
+                        {
+                            "status": report.status.value,
+                            "quality": report.quality.status.value,
+                            "image_sha256": image_sha,
+                            "image_stored": False,
+                        },
+                        ensure_ascii=False,
+                    ),
+                ),
+            )
+        return run_id
+
+    def record_dataset_sample(
+        self,
+        sample_id: str,
+        source: str,
+        *,
+        source_url: Optional[str] = None,
+        license: Optional[str] = None,
+        image_sha256: Optional[str] = None,
+        split: Optional[str] = None,
+        notes: Optional[str] = None,
+    ) -> None:
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO dataset_samples(sample_id, source, source_url, license, image_sha256, split, created_at, notes)"
+                " VALUES(?,?,?,?,?,?,?,?)"
+                " ON CONFLICT(sample_id) DO UPDATE SET source=excluded.source, license=excluded.license,"
+                " image_sha256=excluded.image_sha256, split=excluded.split, notes=excluded.notes",
+                (sample_id, source, source_url, license, image_sha256, split, _now(), notes),
+            )
+
+    def record_test_result(
+        self,
+        test_name: str,
+        *,
+        passed: bool,
+        expected: object = None,
+        observed: object = None,
+        sample_id: Optional[str] = None,
+        run_id: Optional[str] = None,
+    ) -> None:
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO test_results(created_at, test_name, sample_id, run_id, expected_json, observed_json, passed)"
+                " VALUES(?,?,?,?,?,?,?)",
+                (
+                    _now(),
+                    test_name,
+                    sample_id,
+                    run_id,
+                    json.dumps(expected, ensure_ascii=False) if expected is not None else None,
+                    json.dumps(observed, ensure_ascii=False) if observed is not None else None,
+                    1 if passed else 0,
+                ),
+            )
+
+    def audit(self, event: str, entity: str = "", entity_id: str = "", details: Optional[dict] = None) -> None:
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (_now(), event, entity, entity_id, json.dumps(details or {}, ensure_ascii=False)),
+            )
+
+    # -- reads -------------------------------------------------------------
+    def get_run(self, run_id: str) -> Optional[StoredRun]:
+        run_row = self.connection.execute(
+            "SELECT * FROM analysis_runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        if run_row is None:
+            return None
+        metadata_row = self.connection.execute(
+            "SELECT * FROM image_metadata WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        landmark_rows = self.connection.execute(
+            "SELECT * FROM pose_landmarks WHERE run_id = ? ORDER BY name", (run_id,)
+        ).fetchall()
+        measurement_rows = self.connection.execute(
+            "SELECT * FROM measurements WHERE run_id = ? ORDER BY measurement_id", (run_id,)
+        ).fetchall()
+        observation_rows = self.connection.execute(
+            "SELECT * FROM vision_observations WHERE run_id = ? ORDER BY id", (run_id,)
+        ).fetchall()
+
+        run = RunRecord(
+            run_id=run_row["run_id"],
+            created_at=run_row["created_at"],
+            lab_version=run_row["lab_version"],
+            status=run_row["status"],
+            quality_status=run_row["quality_status"],
+            image_sha256=run_row["image_sha256"],
+            pose_backend=run_row["pose_backend"],
+            pose_status=run_row["pose_status"],
+            vision_model=run_row["vision_model"],
+            vision_status=run_row["vision_status"],
+            dataset_sample_id=run_row["dataset_sample_id"],
+            notes=run_row["notes"],
+            quality=json.loads(run_row["quality_json"]),
+        )
+        return StoredRun(
+            run=run,
+            image_metadata=dict(metadata_row) if metadata_row is not None else {},
+            landmarks=tuple(
+                StoredLandmark(row["name"], row["x"], row["y"], row["z"], row["visibility"], row["presence"])
+                for row in landmark_rows
+            ),
+            measurements=tuple(
+                StoredMeasurement(
+                    row["measurement_id"], row["name_fa"], row["unit"], row["status"], row["value"],
+                    row["reason"], row["registry_id"], row["registry_status"], row["provenance"],
+                )
+                for row in measurement_rows
+            ),
+            observations=tuple(
+                StoredObservation(row["kind"], row["source"], row["region"], row["text"], row["confidence"])
+                for row in observation_rows
+            ),
+        )
+
+    def list_runs(self, limit: int = 20) -> list[RunRecord]:
+        rows = self.connection.execute(
+            "SELECT * FROM analysis_runs ORDER BY created_at DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [
+            RunRecord(
+                run_id=row["run_id"],
+                created_at=row["created_at"],
+                lab_version=row["lab_version"],
+                status=row["status"],
+                quality_status=row["quality_status"],
+                image_sha256=row["image_sha256"],
+                pose_backend=row["pose_backend"],
+                pose_status=row["pose_status"],
+                vision_model=row["vision_model"],
+                vision_status=row["vision_status"],
+                dataset_sample_id=row["dataset_sample_id"],
+                notes=row["notes"],
+            )
+            for row in rows
+        ]
+
+    def find_run_by_image_sha(self, image_sha256: str) -> Optional[str]:
+        row = self.connection.execute(
+            "SELECT run_id FROM analysis_runs WHERE image_sha256 = ? ORDER BY created_at DESC LIMIT 1",
+            (image_sha256,),
+        ).fetchone()
+        return row["run_id"] if row else None
+
+    def count(self, table: str) -> int:
+        if table not in {
+            "analysis_runs", "image_metadata", "pose_landmarks", "measurements",
+            "vision_observations", "model_versions", "dataset_samples", "test_results", "audit_events",
+        }:
+            raise ValueError(f"unknown table: {table}")
+        return int(self.connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+
+    def schema_version(self) -> str:
+        row = self.connection.execute("SELECT value FROM schema_meta WHERE key = 'schema_version'").fetchone()
+        return row[0] if row else "unknown"
+
+
+__all__ = ["LabRepository", "DEFAULT_DB_PATH", "SCHEMA_VERSION", "StoredRun", "RunRecord"]

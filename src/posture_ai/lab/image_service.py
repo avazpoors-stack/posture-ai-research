@@ -5,6 +5,7 @@ Pillow only, so it works without any pose model or network access.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 from dataclasses import dataclass
@@ -151,3 +152,28 @@ def assess_quality(image: Image.Image, policy: Optional[dict] = None) -> ImageQu
 
 def describe_format(loaded: LoadedImage) -> str:
     return f"{loaded.image_format.lower()}_{loaded.width}x{loaded.height}"
+
+
+def image_sha256(data: bytes) -> str:
+    """Stable sample identity without keeping the image."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def sanitize_image(image: Image.Image, max_dim: int = 1600, quality: int = 92) -> bytes:
+    """Return a metadata-free JPEG copy for pose extraction and the vision model.
+
+    Only pixels are carried over: EXIF, GPS, ICC profiles and comments are gone,
+    and oversized images are downscaled so nothing unexpected is transmitted.
+    """
+    working = image
+    if max(working.size) > max_dim:
+        ratio = max_dim / max(working.size)
+        working = working.resize(
+            (max(1, int(working.width * ratio)), max(1, int(working.height * ratio))),
+            Image.Resampling.LANCZOS,
+        )
+    clean = Image.new("RGB", working.size)
+    clean.paste(working.convert("RGB"))
+    buffer = io.BytesIO()
+    clean.save(buffer, format="JPEG", quality=quality, optimize=True)
+    return buffer.getvalue()

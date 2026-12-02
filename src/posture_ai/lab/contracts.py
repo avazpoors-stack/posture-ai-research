@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:  # pragma: no cover - typing only, avoids an import cycle
+    from posture_ai.lab.silhouette_engine import SilhouetteResult
 
 
 class LabStatus(str, Enum):
@@ -175,6 +178,7 @@ class LabReport:
     provenance: dict[str, str] = field(default_factory=dict)
     vision: Optional[VisionOutput] = None
     pose: Optional[PoseEstimate] = None
+    silhouette: Optional["SilhouetteResult"] = None
     generated_at: str = ""
     version: str = ""
     image_meta: dict[str, object] = field(default_factory=dict)

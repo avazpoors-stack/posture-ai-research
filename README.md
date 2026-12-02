@@ -71,25 +71,29 @@ python -m posture_ai.ui.capture_intake
 
 اپ عکس‌ها و metadata را فقط در فضای محلی کاربر نگه می‌دارد و هیچ AI یا assessment اجرا نمی‌کند.
 
-## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله)
+## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله) — نسخهٔ ۰.۲
 
-در کنار مسیر پژوهشی، یک نمونهٔ عملی کوچک ساخته شده است: یک عکس تمام‌قد نمای روبه‌رو ← کنترل کیفیت ← MediaPipe ← شاخص‌های هندسی ← گزارش فارسی و JSON.
+یک مسیر عملی و آزمون‌پذیر در کنار پروتکل پژوهشی: عکس تمام‌قد نمای روبه‌رو ← پاک‌سازی ← کنترل کیفیت ← MediaPipe ← شاخص هندسی ← سیلوئت ← گزارش فارسی (JSON/Markdown/HTML + PDF چاپی) ← ثبت اختیاری در SQLite.
 
 ```bash
-python -m pip install -e ".[dev,lab]"
-python -m posture_ai.lab.web_ui        # رابط وب
-python tools/run_lab_mvp.py photo.jpg  # یا از خط فرمان
+python -m pip install -e ".[dev,lab]"          # mediapipe==0.10.14 مدل‌ها را همراه دارد
+python -m posture_ai.lab.web_ui                # رابط وب روی 127.0.0.1
+python tools/run_lab_mvp.py photo.jpg --out ~/lab_reports
+python tools/generate_synthetic_data.py        # داده مصنوعی + مقدار مرجع مستقل
+python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpose --limit 40
 ```
 
 قواعد این مسیر:
 
 - هیچ Feature رجیستری فعال نمی‌شود و `enabled: false` باقی می‌ماند؛
 - هیچ ماژول P0/P1 از `posture_ai.lab` استفاده نمی‌کند (`tools/check_lab_isolation.py`)؛
-- همهٔ اعداد از موتور هندسه می‌آیند؛ مدل بینایی (Qwen3-VL روی Ollama) فقط توصیف می‌دهد و عدد یا نام بیماری از آن پذیرفته نمی‌شود؛
-- عکس ذخیره نمی‌شود و در حافظه پردازش می‌شود؛
+- فقط نسخهٔ پاک‌سازی‌شدهٔ تصویر (بدون EXIF/GPS) به MediaPipe و Qwen می‌رسد؛
+- همهٔ اعداد از موتور هندسه می‌آیند؛ متن مدل — در همهٔ فیلدها — از فیلتر عدد و ادعای بیماری عبور می‌کند؛
+- عکس ذخیره نمی‌شود؛ در دیتابیس فقط هش SHA-256 و داده‌های مشتق‌شده می‌نشیند؛
+- تست فنی با داده مصنوعی و دیتاست عمومی دارای مجوز انجام می‌شود، بدون عکس شخصی؛
 - خروجی، گزارش پژوهشی است و ابزار پزشکی نیست.
 
-جزئیات کامل: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md)
+مستندات: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) · [`docs/LAB_DATASETS_FA.md`](docs/LAB_DATASETS_FA.md)
 
 ## وضعیت فعلی و گام بعدی
 

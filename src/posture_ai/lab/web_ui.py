@@ -23,7 +23,7 @@ from posture_ai.lab.image_service import ImageRejected
 from posture_ai.lab.overlay import render_overlay_svg
 from posture_ai.lab.pose_engine import create_pose_engine, export_landmarks
 from posture_ai.lab.qwen_service import QwenVisionClient
-from posture_ai.lab.report_generator import render_markdown_fa, report_to_dict
+from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 PAGE = ""  # assigned below
@@ -64,12 +64,23 @@ def analyze_payload(payload: dict) -> dict:
     use_vision = bool(payload.get("use_vision", True))
     report = analyze_image(raw, use_vision=use_vision)
     landmarks = report.pose.landmarks if report.pose is not None else None
-    return {
+    overlay = render_overlay_svg(landmarks)
+    response = {
         "report": report_to_dict(report),
         "markdown": render_markdown_fa(report),
-        "overlay_svg": render_overlay_svg(landmarks),
+        "html": render_html_fa(report, render_overlay_svg(landmarks, transparent=False)),
+        "overlay_svg": overlay,
         "landmarks": export_landmarks(landmarks) if landmarks is not None else None,
+        "run_id": None,
     }
+
+    # Persistence is opt-in: the DB is used only when the operator configured it.
+    if os.environ.get("POSTURE_AI_LAB_DB"):
+        from posture_ai.lab.database import LabRepository
+
+        with LabRepository() as repository:
+            response["run_id"] = repository.save_report(report)
+    return response
 
 
 class LabRequestHandler(BaseHTTPRequestHandler):
@@ -143,7 +154,13 @@ def _image_error_fa(code: str) -> str:
     return _IMAGE_ERRORS_FA.get(code, "تصویر پذیرفته نشد.")
 
 
-def make_server(host: str = "0.0.0.0", port: Optional[int] = None) -> ThreadingHTTPServer:
+def default_host() -> str:
+    """Loopback unless the operator explicitly opts into a network binding."""
+    return os.environ.get("POSTURE_AI_LAB_HOST", "127.0.0.1")
+
+
+def make_server(host: Optional[str] = None, port: Optional[int] = None) -> ThreadingHTTPServer:
+    host = host or default_host()
     resolved_port = port if port is not None else int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer((host, resolved_port), LabRequestHandler)
     server.daemon_threads = True
@@ -151,10 +168,12 @@ def make_server(host: str = "0.0.0.0", port: Optional[int] = None) -> ThreadingH
 
 
 def main() -> int:
-    host = os.environ.get("POSTURE_AI_LAB_HOST", "0.0.0.0")
+    host = default_host()
     server = make_server(host)
     actual_port = server.server_address[1]
     print(f"Posture AI lab listening on http://{host}:{actual_port}")
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        print("warning: bound to a non-loopback address; the analysis endpoint is reachable from the network.")
     print(LAB_NOTICE_FA)
     try:
         server.serve_forever()
@@ -339,7 +358,7 @@ function render(data) {
     const value = (m.status === 'valid') ? (m.value + ' ' + m.unit) : '—';
     html += '<tr><td>' + esc(m.name_fa) + '<div class="muted" style="font-size:12px"><code>' + esc(m.id) + '</code> ' +
             esc(m.registry_status) + '</div></td><td>' + esc(value) + '</td><td>' +
-            (m.status === 'valid' ? badge('معتبر', 'good') : badge('ارزیابی نشد', 'warn')) + '</td></tr>';
+            (m.status === 'valid' ? badge('محاسبه شد — پراکسی غیرتشخیصی', 'good') : badge('ارزیابی نشد', 'warn')) + '</td></tr>';
   }
   html += '</tbody></table></div>';
 
@@ -370,8 +389,11 @@ function render(data) {
 
   html += '<div class="row">' +
           '<button id="dlJson">دانلود JSON</button>' +
-          '<button id="dlMd">دانلود گزارش Markdown</button>' +
+          '<button id="dlMd">دانلود Markdown</button>' +
+          '<button id="dlHtml">دانلود HTML</button>' +
+          '<button id="printPdf">چاپ / ذخیره PDF</button>' +
           '<button id="dlLandmarks">دانلود نقاط بدن</button></div>';
+  if (data.run_id) { html += '<div class="hint">این تحلیل در دیتابیس محلی ثبت شد: <code>' + esc(data.run_id) + '</code></div>'; }
   html += '<div class="notice">' + esc(r.disclaimer_fa) + '</div>';
   html += '</div>';
 
@@ -405,6 +427,18 @@ function render(data) {
   $('dlMd').onclick = () => download('posture-lab-report.md', data.markdown, 'text/markdown');
   $('dlLandmarks').onclick = () => download('posture-lab-landmarks.json',
     JSON.stringify(data.landmarks || { note: 'no landmarks' }, null, 2), 'application/json');
+  $('dlHtml').onclick = () => download('posture-lab-report.html', data.html, 'text/html');
+  $('printPdf').onclick = () => {
+    // PDF is produced by the browser print engine, which shapes Persian correctly.
+    const frame = document.createElement('iframe');
+    frame.style.position = 'fixed';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    frame.srcdoc = data.html;
+    frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) {} };
+    document.body.appendChild(frame);
+  };
 }
 
 fetch('/api/health').then((r) => r.json()).then((h) => {

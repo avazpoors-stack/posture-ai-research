@@ -25,7 +25,7 @@ from posture_ai.lab.assessment_engine import analyze_image  # noqa: E402
 from posture_ai.lab.image_service import ImageRejected  # noqa: E402
 from posture_ai.lab.overlay import render_overlay_svg  # noqa: E402
 from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine, export_landmarks  # noqa: E402
-from posture_ai.lab.report_generator import render_markdown_fa, report_to_dict  # noqa: E402
+from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +35,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", type=Path, default=None, help="directory for report.md/report.json/landmarks.json")
     parser.add_argument("--landmarks", type=Path, default=None, help="replay landmarks from a JSON export")
     parser.add_argument("--json", action="store_true", help="print the JSON report instead of Markdown")
+    parser.add_argument("--save", action="store_true", help="record the run in the local SQLite database")
+    parser.add_argument("--db", type=Path, default=None, help="database path (default: POSTURE_AI_LAB_DB or data/lab)")
     return parser
 
 
@@ -55,6 +57,13 @@ def main(argv: list[str] | None = None) -> int:
     markdown = render_markdown_fa(report)
     print(json.dumps(payload, ensure_ascii=False, indent=2) if args.json else markdown)
 
+    if args.save or args.db is not None:
+        from posture_ai.lab.database import LabRepository
+
+        with LabRepository(args.db) as repository:
+            run_id = repository.save_report(report)
+        print(f"\nrecorded run {run_id} in {repository.path}", file=sys.stderr)
+
     if args.out is not None:
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / "report.md").write_text(markdown, encoding="utf-8")
@@ -64,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
                 json.dumps(export_landmarks(report.pose.landmarks), ensure_ascii=False, indent=2), encoding="utf-8"
             )
             (args.out / "overlay.svg").write_text(render_overlay_svg(report.pose.landmarks, transparent=False), encoding="utf-8")
+            (args.out / "report.html").write_text(
+                render_html_fa(report, render_overlay_svg(report.pose.landmarks, transparent=False)), encoding="utf-8"
+            )
         print(f"\nwrote report files to {args.out}", file=sys.stderr)
     return 0
 

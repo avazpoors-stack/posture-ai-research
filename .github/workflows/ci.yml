@@ -40,5 +40,7 @@ jobs:
         run: python tools/check_p1_specification_gate.py
       - name: Enforce lab isolation gate
         run: python tools/check_lab_isolation.py
+      - name: Validate dataset manifest and licences
+        run: python tools/validate_dataset.py
       - name: Run tests
         run: python -m pytest -q

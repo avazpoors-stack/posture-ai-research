@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from posture_ai.features.registry import FeatureRegistryError, load_registry  # noqa: E402
 
 CORE_PACKAGES = ("domain", "features", "screening", "storage", "ui", "pilot")
-REQUIRED_LAB_DOCS = ("docs/LAB_MVP_FA.md",)
+REQUIRED_LAB_DOCS = ("docs/LAB_MVP_FA.md", "docs/LAB_DATASETS_FA.md")
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 
 
@@ -56,18 +56,42 @@ def check_artifacts() -> list[str]:
     problems = [f"missing lab documentation: {name}" for name in REQUIRED_LAB_DOCS if not (ROOT / name).is_file()]
     if not LAB_PACKAGE.is_dir():
         problems.append("missing lab package: src/posture_ai/lab")
-    for module in ("image_service", "pose_engine", "geometry_engine", "qwen_service", "assessment_engine", "report_generator", "web_ui"):
+    for module in (
+        "image_service", "pose_engine", "geometry_engine", "silhouette_engine", "qwen_service",
+        "synthetic", "assessment_engine", "report_generator", "web_ui",
+    ):
         if not (LAB_PACKAGE / f"{module}.py").is_file():
             problems.append(f"missing lab module: {module}.py")
+    for artefact in ("database/schema.sql", "database/repository.py", "database/migrations.py"):
+        if not (LAB_PACKAGE / artefact).is_file():
+            problems.append(f"missing lab database artefact: {artefact}")
+    return problems
+
+
+def check_no_dataset_payload() -> list[str]:
+    """Raw dataset files and generated lab artefacts must never be committed."""
+    dataset_root = ROOT / "datasets"
+    if not dataset_root.is_dir():
+        return ["missing datasets/ directory"]
+    forbidden = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".mp4", ".zip", ".tar", ".gz"}
+    problems: list[str] = []
+    for path in dataset_root.rglob("*"):
+        if path.is_file() and path.suffix.lower() in forbidden:
+            problems.append(f"raw dataset payload committed: {path.relative_to(ROOT)}")
+    if not (dataset_root / "manifest.json").is_file():
+        problems.append("missing datasets/manifest.json")
     return problems
 
 
 def main() -> int:
-    problems = check_registry() + check_core_imports() + check_artifacts()
+    problems = check_registry() + check_core_imports() + check_artifacts() + check_no_dataset_payload()
     if problems:
         print("Lab isolation check failed:", *problems, sep="\n- ")
         return 1
-    print("Lab isolation check passed: no feature enabled, no core module imports the lab, artefacts present.")
+    print(
+        "Lab isolation check passed: no feature enabled, no core module imports the lab, "
+        "artefacts present, no raw dataset payload committed."
+    )
     return 0
 
 

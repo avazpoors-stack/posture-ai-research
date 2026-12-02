@@ -89,6 +89,8 @@ python tools/import_dataset.py --dataset-root ~/posture-ai-datasets/selfmadehuma
     --out ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json --db data/lab/posture_lab.sqlite
 python tools/check_dataset_files.py --list     # بررسی فایل‌های دانلودشدهٔ COCO/MPII/Mendeley
 python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert   # ساختار دیتاست متخصص
+python tools/compare_landmark_geometry.py --dataset ~/…/evaluation_dataset.json \
+    --images ~/…/images --out /tmp/geometry_agreement/geometry_agreement.json
 ```
 
 قواعد این مسیر:
@@ -107,6 +109,7 @@ python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert   # سا
 - خروجی، گزارش پژوهشی است و ابزار پزشکی نیست؛
 - فهرست قطعی دادهٔ قابل استفاده و غیرقابل‌استفاده در [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) آمده و با `tools/audit_datasets.py` بازتولید می‌شود؛
 - واردسازی داده فقط برای **ارزیابی** است ([`docs/LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md)) و برنامهٔ تهیهٔ دادهٔ COCO/MPII/Mendeley در [`docs/LAB_DATA_ACQUISITION_FA.md`](docs/LAB_DATA_ACQUISITION_FA.md) است؛
+- توافق هندسهٔ نقاط مرجع و استخراج‌شده اندازه‌گیری می‌شود ([`docs/LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md)) — گزارش عددی است، نه ادعای درستی وضعیت بدن؛
 - هیچ آموزش مدل بینایی در این مسیر انجام نمی‌شود.
 
 مستندات: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) · [`docs/LAB_DATASETS_FA.md`](docs/LAB_DATASETS_FA.md)

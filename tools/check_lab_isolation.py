@@ -20,7 +20,11 @@ sys.path.insert(0, str(ROOT / "src"))
 from posture_ai.features.registry import FeatureRegistryError, load_registry  # noqa: E402
 
 CORE_PACKAGES = ("domain", "features", "screening", "storage", "ui", "pilot")
-REQUIRED_LAB_DOCS = ("docs/LAB_MVP_FA.md", "docs/LAB_DATASETS_FA.md")
+REQUIRED_LAB_DOCS = (
+    "docs/LAB_MVP_FA.md",
+    "docs/LAB_DATASETS_FA.md",
+    "docs/LAB_DATASETS_AUDIT_FA.md",
+)
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 
 
@@ -66,10 +70,11 @@ def check_artifacts() -> list[str]:
         "tools/benchmark_segmentation.py",
         "tools/compare_segmentation_protocol.py",
         "tools/verify_qwen.py",
+        "tools/audit_datasets.py",
     ):
         if not (ROOT / tool).is_file():
             problems.append(f"missing lab tool: {tool}")
-    for test in ("tests/test_lab_views.py",):
+    for test in ("tests/test_lab_views.py", "tests/test_dataset_audit.py"):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")
     for artefact in ("database/schema.sql", "database/repository.py", "database/migrations.py"):
@@ -93,14 +98,46 @@ def check_no_dataset_payload() -> list[str]:
     return problems
 
 
+def check_audit_consistency() -> list[str]:
+    """The committed audit report must describe exactly the audited candidates."""
+    import json
+
+    candidates_path = ROOT / "datasets" / "candidates.json"
+    report_path = ROOT / "datasets" / "audit_report.json"
+    if not candidates_path.is_file() or not report_path.is_file():
+        return ["missing datasets/candidates.json or datasets/audit_report.json"]
+    try:
+        candidates = json.loads(candidates_path.read_text(encoding="utf-8"))
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f"dataset audit JSON invalid: {exc}"]
+    problems: list[str] = []
+    candidate_ids = [item.get("id") for item in candidates.get("candidates", [])]
+    report_ids = [item.get("id") for item in report.get("candidates", [])]
+    if candidate_ids != report_ids:
+        problems.append("dataset audit report is stale: ids differ from candidates.json")
+    if not report.get("generated_at"):
+        problems.append("dataset audit report has no generated_at")
+    for item in report.get("candidates", []):
+        if not (item.get("audit") or {}).get("decision"):
+            problems.append(f"dataset audit missing decision for {item.get('id')}")
+    return problems
+
+
 def main() -> int:
-    problems = check_registry() + check_core_imports() + check_artifacts() + check_no_dataset_payload()
+    problems = (
+        check_registry()
+        + check_core_imports()
+        + check_artifacts()
+        + check_no_dataset_payload()
+        + check_audit_consistency()
+    )
     if problems:
         print("Lab isolation check failed:", *problems, sep="\n- ")
         return 1
     print(
         "Lab isolation check passed: no feature enabled, no core module imports the lab, "
-        "artefacts present, no raw dataset payload committed."
+        "artefacts present, no raw dataset payload committed, dataset audit consistent."
     )
     return 0
 

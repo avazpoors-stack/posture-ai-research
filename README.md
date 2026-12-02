@@ -84,6 +84,7 @@ python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpo
 python tools/benchmark_segmentation.py --out /tmp/seg_bench    # مقایسهٔ بک‌اندهای جداسازی
 python tools/verify_qwen.py --model qwen3-vl:4b --image photo.jpg   # بررسی واقعی Ollama
 python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /tmp/seg_compare
+python tools/audit_datasets.py                 # ممیزی دیتاست‌ها: دسترسی، مجوز، تناسب دامنه
 ```
 
 قواعد این مسیر:
@@ -99,7 +100,8 @@ python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /t
 - دو روش جداسازی بدن (`mediapipe_selfie_segmentation` و `landmark_hull`) مستقل اجرا می‌شوند، نام روش روی هر خروجی ثبت می‌شود و هیچ‌کدام هنوز «پیش‌فرض قطعی» نیست؛
 - چهار فایل خروجی فقط با درخواست صریح (دکمه در UI یا endpoint) روی دیسک نوشته می‌شوند؛
 - تست فنی با داده مصنوعی و دیتاست عمومی دارای مجوز انجام می‌شود، بدون عکس شخصی؛
-- خروجی، گزارش پژوهشی است و ابزار پزشکی نیست.
+- خروجی، گزارش پژوهشی است و ابزار پزشکی نیست؛
+- فهرست قطعی دادهٔ قابل استفاده و غیرقابل‌استفاده در [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) آمده و با `tools/audit_datasets.py` بازتولید می‌شود.
 
 مستندات: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) · [`docs/LAB_DATASETS_FA.md`](docs/LAB_DATASETS_FA.md)
 

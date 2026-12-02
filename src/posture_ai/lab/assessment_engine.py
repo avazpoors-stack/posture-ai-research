@@ -38,7 +38,12 @@ from posture_ai.lab.image_service import (
 )
 from posture_ai.lab.pose_engine import PoseBackend, create_pose_engine
 from posture_ai.lab.qwen_service import PROMPT_VERSION, QwenVisionClient
-from posture_ai.lab.silhouette_engine import SilhouetteResult, analyze_silhouette, select_segmenter
+from posture_ai.lab.silhouette_engine import (
+    SEGMENTATION_BACKENDS,
+    SilhouetteResult,
+    analyze_silhouette,
+    select_segmenter,
+)
 
 QUALITY_LABEL_FA = {
     QualityStatus.Q0_UNUSABLE: "غیرقابل استفاده",
@@ -260,6 +265,7 @@ def analyze_image(
     vision_client: Optional[QwenVisionClient] = None,
     use_vision: bool = True,
     use_silhouette: bool = True,
+    segmentation_backend: Optional[str] = None,
     segmenter=None,
     policy: Optional[dict] = None,
 ) -> LabReport:
@@ -324,8 +330,12 @@ def analyze_image(
     if use_silhouette:
         if quality_status in {QualityStatus.Q2_ACCEPTABLE, QualityStatus.Q3_PROTOCOL_COMPLIANT} and clean_bytes:
             chosen_segmenter = segmenter
+            backend_name = segmentation_backend or str(
+                policy.get("segmentation", {}).get("backend", "mediapipe_selfie_segmentation")
+            )
+            if backend_name not in SEGMENTATION_BACKENDS:
+                raise ValueError(f"unknown segmentation backend: {backend_name}")
             if chosen_segmenter is None:
-                backend_name = str(policy.get("segmentation", {}).get("backend", "mediapipe_selfie_segmentation"))
                 chosen_segmenter = select_segmenter(backend_name, pose.landmarks)
             try:
                 silhouette, silhouette_mask = analyze_silhouette(clean_bytes, chosen_segmenter)

@@ -142,22 +142,49 @@ def mask_from_landmarks(landmarks, *, margin_ratio: float = 0.06, min_visibility
     return mask
 
 
+SEGMENTATION_BACKENDS = ("mediapipe_selfie_segmentation", "landmark_hull")
+HULL_MIN_VISIBLE_POINTS = 3
+
+
 def hull_segmenter(landmarks) -> Segmenter:
-    """Wrap the hull backend in the same callable signature as MediaPipe."""
+    """Wrap the hull backend in the same callable signature as MediaPipe.
+
+    The two backends are alternatives, never combined: each run reports exactly
+    one ``backend`` and the hull refuses to guess when landmarks are missing.
+    """
 
     def _segment(_image_bytes: bytes) -> tuple[Optional[Image.Image], str, Optional[str]]:
         if landmarks is None:
-            return None, "unavailable", "landmark_hull_requires_landmarks"
+            return None, "landmark_hull", "landmark_hull_requires_landmarks"
+        visible = [item for item in landmarks.landmarks if item.visibility >= 0.3]
+        if len(visible) < HULL_MIN_VISIBLE_POINTS:
+            return None, "landmark_hull", "landmark_hull_too_few_visible_points"
         return mask_from_landmarks(landmarks), "landmark_hull", None
 
     return _segment
 
 
 def select_segmenter(name: str, landmarks=None) -> Segmenter:
-    """Choose a segmentation backend by name, falling back to MediaPipe."""
+    """Choose one segmentation backend by name; unknown names fall back to MediaPipe."""
     if name == "landmark_hull":
         return hull_segmenter(landmarks)
     return _mask_from_mediapipe
+
+
+def describe_backends() -> dict[str, dict[str, str]]:
+    """The two candidates, kept independent until the protocol comparison is run."""
+    return {
+        "mediapipe_selfie_segmentation": {
+            "label_fa": "جداسازی selfie مدل MediaPipe",
+            "requires_landmarks": "no",
+            "note_fa": "همیشه تلاش می‌کند؛ مرز پیکسلی واقعی می‌دهد و ممکن است زمینه را هم بگیرد.",
+        },
+        "landmark_hull": {
+            "label_fa": "پوستهٔ محدب نقاط بدن",
+            "requires_landmarks": "yes",
+            "note_fa": "بدون نقاط کافی خروجی not_assessable است؛ مرز تقریبی و بازتر.",
+        },
+    }
 
 
 def mask_iou(predicted: Image.Image, reference: Image.Image, threshold: int = DEFAULT_THRESHOLD) -> float:
@@ -302,13 +329,33 @@ def analyze_silhouette(image_bytes: bytes, segmenter: Optional[Segmenter] = None
     return compute_metrics(mask, backend=backend), mask
 
 
-def save_artifacts(directory, *, original_clean: bytes, mask: Optional[Image.Image], landmarks_json: Optional[str]) -> list[str]:
-    """Write the four research artefacts to an explicit, operator-chosen folder."""
+def save_artifacts(
+    directory,
+    *,
+    original_clean: bytes,
+    mask: Optional[Image.Image],
+    landmarks_json: Optional[str],
+    backend: str = "unknown",
+    run_id: Optional[str] = None,
+    extra_metadata: Optional[dict] = None,
+) -> list[str]:
+    """Write the four research artefacts to an explicit, operator-chosen folder.
+
+    Every folder records which backend produced the mask, so two runs can never be
+    confused with each other.
+    """
+    import json
     from pathlib import Path
 
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
+    metadata = {"segmentation_backend": backend, "run_id": run_id}
+    metadata.update(extra_metadata or {})
+    (folder / "run_metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    written.append("run_metadata.json")
     (folder / "original_clean.jpg").write_bytes(original_clean)
     written.append("original_clean.jpg")
     if mask is not None:

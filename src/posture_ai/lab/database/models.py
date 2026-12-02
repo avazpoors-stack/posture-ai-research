@@ -20,6 +20,9 @@ class RunRecord:
     dataset_sample_id: Optional[str] = None
     notes: Optional[str] = None
     quality: dict = field(default_factory=dict)
+    silhouette_backend: Optional[str] = None
+    silhouette_status: Optional[str] = None
+    stage_quality: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)

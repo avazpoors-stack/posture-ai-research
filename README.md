@@ -71,7 +71,7 @@ python -m posture_ai.ui.capture_intake
 
 اپ عکس‌ها و metadata را فقط در فضای محلی کاربر نگه می‌دارد و هیچ AI یا assessment اجرا نمی‌کند.
 
-## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله) — نسخهٔ ۰.۳
+## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله) — نسخهٔ ۰.۴
 
 یک مسیر عملی و آزمون‌پذیر در کنار پروتکل پژوهشی: عکس تمام‌قد نمای روبه‌رو ← پاک‌سازی ← کنترل کیفیت ← MediaPipe ← شاخص هندسی ← سیلوئت ← گزارش فارسی (JSON/Markdown/HTML + PDF چاپی) ← ثبت اختیاری در SQLite.
 
@@ -83,6 +83,7 @@ python tools/generate_synthetic_data.py        # داده مصنوعی + مقد�
 python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpose --limit 40
 python tools/benchmark_segmentation.py --out /tmp/seg_bench    # مقایسهٔ بک‌اندهای جداسازی
 python tools/verify_qwen.py --model qwen3-vl:4b --image photo.jpg   # بررسی واقعی Ollama
+python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /tmp/seg_compare
 ```
 
 قواعد این مسیر:
@@ -95,6 +96,8 @@ python tools/verify_qwen.py --model qwen3-vl:4b --image photo.jpg   # بررسی
 - سیلوئت (بدن سیاه روی زمینهٔ سفید) کنار عکس پاک‌شده نمایش داده می‌شود، ولی هندسه فقط از نقاط بدن می‌آید؛
 - عکس `q1` برای مدل بینایی فرستاده نمی‌شود و اول درخواست عکس تازه می‌شود؛
 - هر مرحله (کیفیت، نقاط، هندسه، سیلوئت، بینایی) وضعیت و سطح اطمینان خودش را در گزارش دارد؛
+- دو روش جداسازی بدن (`mediapipe_selfie_segmentation` و `landmark_hull`) مستقل اجرا می‌شوند، نام روش روی هر خروجی ثبت می‌شود و هیچ‌کدام هنوز «پیش‌فرض قطعی» نیست؛
+- چهار فایل خروجی فقط با درخواست صریح (دکمه در UI یا endpoint) روی دیسک نوشته می‌شوند؛
 - تست فنی با داده مصنوعی و دیتاست عمومی دارای مجوز انجام می‌شود، بدون عکس شخصی؛
 - خروجی، گزارش پژوهشی است و ابزار پزشکی نیست.
 

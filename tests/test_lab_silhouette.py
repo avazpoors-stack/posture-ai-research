@@ -149,7 +149,13 @@ def test_artifacts_are_written_only_on_request(tmp_path):
         mask=mask,
         landmarks_json=json.dumps({"landmarks": []}),
     )
-    assert set(written) == {"original_clean.jpg", "person_mask.png", "silhouette.png", "pose_landmarks.json"}
+    assert set(written) == {
+        "run_metadata.json",
+        "original_clean.jpg",
+        "person_mask.png",
+        "silhouette.png",
+        "pose_landmarks.json",
+    }
     silhouette = Image.open(tmp_path / "artifacts" / "silhouette.png").convert("L")
     # Body is black, background white, and geometry is preserved.
     assert silhouette.getpixel((WIDTH // 2, HEIGHT // 2)) < 20

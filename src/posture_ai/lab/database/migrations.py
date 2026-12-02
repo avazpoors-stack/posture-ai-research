@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -16,9 +16,29 @@ def _current_version(connection: sqlite3.Connection) -> str | None:
     return row[0] if row else None
 
 
+V2_COLUMNS = {
+    "silhouette_backend": "TEXT",
+    "silhouette_status": "TEXT",
+    "stage_quality_json": "TEXT",
+}
+
+
+def _columns(connection: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def _upgrade_to_v2(connection: sqlite3.Connection) -> None:
+    """Add the per-stage columns without touching existing rows or image data."""
+    existing = _columns(connection, "analysis_runs")
+    for name, kind in V2_COLUMNS.items():
+        if name not in existing:
+            connection.execute(f"ALTER TABLE analysis_runs ADD COLUMN {name} {kind}")
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    _upgrade_to_v2(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

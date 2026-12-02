@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS schema_meta (
     value TEXT NOT NULL
 );
 
+-- v2 adds silhouette/stage columns to analysis_runs (see migrations.migrate).
 CREATE TABLE IF NOT EXISTS analysis_runs (
     run_id          TEXT PRIMARY KEY,
     created_at      TEXT NOT NULL,

@@ -14,19 +14,27 @@ import base64
 import binascii
 import io
 import json
+import uuid
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Optional
 
 from PIL import Image
 
 from posture_ai.lab import LAB_NOTICE_FA, LAB_VERSION
 from posture_ai.lab.assessment_engine import analyze_image
-from posture_ai.lab.image_service import ImageRejected
+from posture_ai.lab.image_service import ImageRejected, load_image, sanitize_image
 from posture_ai.lab.overlay import render_overlay_svg
 from posture_ai.lab.pose_engine import create_pose_engine, export_landmarks
 from posture_ai.lab.qwen_service import QwenVisionClient
-from posture_ai.lab.silhouette_engine import binarize, silhouette_image
+from posture_ai.lab.silhouette_engine import (
+    SEGMENTATION_BACKENDS,
+    binarize,
+    describe_backends,
+    save_artifacts,
+    silhouette_image,
+)
 from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -66,6 +74,69 @@ def _mask_to_data_uri(image, max_size: int = 720) -> Optional[str]:  # noqa: ANN
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+ARTIFACT_ERRORS_FA = {
+    "unknown_segmentation_backend": "روش جداسازی انتخاب‌شده شناخته نمی‌شود.",
+}
+
+
+def store_artifacts(payload: dict, *, pose_backend=None, root: Optional[Path] = None) -> dict:  # noqa: ANN001
+    """Write the four research artefacts for one explicit operator request.
+
+    Nothing is written during a normal analysis; this runs only when the operator
+    presses the save button or calls the endpoint directly.
+    """
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    data_url = payload.get("image_base64")
+    if not isinstance(data_url, str) or not data_url:
+        raise ImageRejected("missing_image")
+    encoded = data_url.split(",", 1)[1] if data_url.startswith("data:") else data_url
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ImageRejected("invalid_base64") from exc
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise ImageRejected("image_too_large")
+
+    backend = payload.get("segmentation_backend")
+    if backend is not None and backend not in SEGMENTATION_BACKENDS:
+        raise ImageRejected("unknown_segmentation_backend")
+
+    report = analyze_image(
+        raw, pose_backend=pose_backend, use_vision=False, segmentation_backend=backend
+    )
+    run_id = f"run_{uuid.uuid4().hex[:16]}"
+    backend_name = report.silhouette.backend if report.silhouette else "none"
+    base = root or Path(os.environ.get("POSTURE_AI_LAB_ARTIFACTS", "lab_artifacts"))
+    folder = base / f"{run_id}__{backend_name}"
+    written = save_artifacts(
+        folder,
+        original_clean=sanitize_image(load_image(raw).image),
+        mask=report.silhouette_mask,
+        landmarks_json=(
+            json.dumps(export_landmarks(report.pose.landmarks), ensure_ascii=False, indent=2)
+            if report.pose.landmarks
+            else None
+        ),
+        backend=backend_name,
+        run_id=run_id,
+        extra_metadata={
+            "lab_version": LAB_VERSION,
+            "status": report.status.value,
+            "quality_status": report.quality.status.value,
+            "pose_backend": report.pose.backend,
+            "silhouette_status": report.silhouette.status if report.silhouette else "disabled",
+        },
+    )
+    return {
+        "run_id": run_id,
+        "segmentation_backend": backend_name if report.silhouette else None,
+        "folder": str(folder),
+        "files": written,
+        "silhouette_status": report.silhouette.status if report.silhouette else "disabled",
+    }
+
+
 def history(limit: int = 10) -> dict:
     """Recent runs from the local database, when persistence is configured."""
     if not os.environ.get("POSTURE_AI_LAB_DB"):
@@ -85,6 +156,8 @@ def history(limit: int = 10) -> dict:
                         "quality": item.quality_status,
                         "pose_backend": item.pose_backend,
                         "vision_model": item.vision_model,
+                        "silhouette_backend": item.silhouette_backend,
+                        "silhouette_status": item.silhouette_status,
                     }
                     for item in runs
                 ],
@@ -113,7 +186,16 @@ def analyze_payload(payload: dict, *, pose_backend=None, vision_client=None) -> 
         raise ImageRejected("image_too_large")
 
     use_vision = bool(payload.get("use_vision", True))
-    report = analyze_image(raw, pose_backend=pose_backend, vision_client=vision_client, use_vision=use_vision)
+    requested_backend = payload.get("segmentation_backend")
+    if requested_backend is not None and requested_backend not in SEGMENTATION_BACKENDS:
+        raise ImageRejected("unknown_segmentation_backend")
+    report = analyze_image(
+        raw,
+        pose_backend=pose_backend,
+        vision_client=vision_client,
+        use_vision=use_vision,
+        segmentation_backend=requested_backend,
+    )
     landmarks = report.pose.landmarks if report.pose is not None else None
     overlay = render_overlay_svg(landmarks)
     silhouette_png = _mask_to_data_uri(
@@ -122,6 +204,7 @@ def analyze_payload(payload: dict, *, pose_backend=None, vision_client=None) -> 
     response = {
         "report": report_to_dict(report),
         "silhouette_png": silhouette_png,
+        "segmentation_backend": report.silhouette.backend if report.silhouette is not None else None,
         "markdown": render_markdown_fa(report),
         "html": render_html_fa(report, render_overlay_svg(landmarks, transparent=False)),
         "overlay_svg": overlay,
@@ -159,6 +242,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
         elif path == "/api/health":
             self._json(200, _health())
+        elif path == "/api/segmentation_backends":
+            self._json(200, {"backends": describe_backends(), "default_from_policy": _policy_backend()})
         elif path == "/api/history":
             limit = 10
             query = self.path.split("?", 1)[1] if "?" in self.path else ""
@@ -176,7 +261,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
-        if path != "/api/analyze":
+        if path not in {"/api/analyze", "/api/artifacts"}:
             self._json(404, {"error": "not_found"})
             return
         try:
@@ -193,7 +278,10 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._json(400, {"error": "invalid_json"})
             return
         try:
-            self._json(200, analyze_payload(payload))
+            if path == "/api/artifacts":
+                self._json(200, store_artifacts(payload))
+            else:
+                self._json(200, analyze_payload(payload))
         except ImageRejected as exc:
             self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
         except Exception as exc:  # keep the UI alive; never echo image data
@@ -217,6 +305,15 @@ def _image_error_fa(code: str) -> str:
     if code.startswith("unsupported_format:"):
         return "قالب تصویر پشتیبانی نمی‌شود؛ JPEG، PNG یا WEBP بفرست."
     return _IMAGE_ERRORS_FA.get(code, "تصویر پذیرفته نشد.")
+
+
+def _policy_backend() -> str:
+    from posture_ai.lab.image_service import load_policy
+
+    try:
+        return str(load_policy().get("segmentation", {}).get("backend", "mediapipe_selfie_segmentation"))
+    except Exception:  # a broken policy must not break the selector
+        return "mediapipe_selfie_segmentation"
 
 
 def default_host() -> str:
@@ -286,6 +383,7 @@ PAGE = r"""<!DOCTYPE html>
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   .tab { padding:6px 12px; font-size:13px; border-radius:999px; background:#16233a; border:1px solid var(--line); color:var(--muted); }
   .tab.active { background:#0c2130; border-color:#1d4b63; color:var(--accent); }
+  select { background:#16233a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font: inherit; }
   .stages { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:10px 0 4px; }
   .stage { border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:#0f1a2d; font-size:12.5px; }
   .stage b { display:block; font-size:13px; margin-bottom:2px; }
@@ -331,9 +429,16 @@ PAGE = r"""<!DOCTYPE html>
         <label class="switch"><input type="checkbox" id="useVision" checked> استفاده از مدل بینایی محلی (در صورت نصب)</label>
       </div>
       <div class="row">
+        <label class="switch" style="gap:8px">روش جداسازی بدن:
+          <select id="backend"><option value="">پیش‌فرض تنظیمات</option></select>
+        </label>
+      </div>
+      <div class="row">
         <button class="primary" id="run" disabled>تحلیل عکس</button>
+        <button id="saveArtifacts" disabled>ذخیرهٔ فایل‌ها روی سرور</button>
         <span class="hint" id="state"></span>
       </div>
+      <div class="hint" id="artifactResult"></div>
       <div class="tabs" id="tabs" hidden>
         <button class="tab active" data-view="photo">عکس + اسکلت</button>
         <button class="tab" data-view="silhouette">سیلوئت</button>
@@ -361,7 +466,7 @@ PAGE = r"""<!DOCTYPE html>
 </div>
 
 <script>
-const state = { file: null, dataUrl: null, view: 'photo', result: null };
+const state = { file: null, dataUrl: null, view: 'photo', result: null, backends: {} };
 const $ = (id) => document.getElementById(id);
 
 function setState(text, spinning) {
@@ -437,7 +542,11 @@ $('run').addEventListener('click', async () => {
     const response = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: state.dataUrl, use_vision: $('useVision').checked })
+      body: JSON.stringify({
+        image_base64: state.dataUrl,
+        use_vision: $('useVision').checked,
+        segmentation_backend: $('backend').value || null
+      })
     });
     const data = await response.json();
     if (!response.ok) { setState(data.message_fa || data.error || 'خطا در تحلیل'); return; }
@@ -481,6 +590,12 @@ function render(data) {
   html += '<div><b>کیفیت تصویر:</b> ' + badge(q.label_fa + ' (' + q.status + ')', qualityKind(q.status)) + '</div>';
   html += '<div class="hint">وضوح: ' + q.sharpness + ' · روشنایی: ' + q.brightness + ' · تضاد: ' + q.contrast +
           ' · ' + esc(q.width) + '×' + esc(q.height) + ' · نما: ' + esc(q.view_likelihood) + '</div>';
+  if (r.silhouette) {
+    const backendInfo = state.backends[r.silhouette.backend] || {};
+    html += '<div class="hint">روش جداسازی این اجرا: <b>' + esc(r.silhouette.backend) + '</b>' +
+            (backendInfo.label_fa ? ' — ' + esc(backendInfo.label_fa) : '') +
+            ' · وضعیت: ' + esc(r.silhouette.status) + (r.silhouette.reason ? ' (' + esc(r.silhouette.reason) + ')' : '') + '</div>';
+  }
   if (q.reasons.length) {
     html += '<div class="hint">دلایل کیفیت: ' + q.reasons.map((x) => esc(x.label_fa)).join(' · ') + '</div>';
   }
@@ -546,6 +661,27 @@ function render(data) {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+  $('saveArtifacts').disabled = false;
+  $('saveArtifacts').onclick = async () => {
+    $('saveArtifacts').disabled = true;
+    $('artifactResult').textContent = 'در حال نوشتن فایل‌ها…';
+    try {
+      const response = await fetch('/api/artifacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_base64: state.dataUrl, segmentation_backend: $('backend').value || null })
+      });
+      const saved = await response.json();
+      if (!response.ok) { $('artifactResult').textContent = saved.message_fa || 'ذخیره انجام نشد.'; return; }
+      $('artifactResult').innerHTML = 'ذخیره شد در <code>' + esc(saved.folder) + '</code><br>روش: ' +
+        esc(saved.segmentation_backend || '—') + ' · فایل‌ها: ' + saved.files.map(esc).join('، ');
+    } catch (err) {
+      $('artifactResult').textContent = 'ارتباط با سرور برقرار نشد.';
+    } finally {
+      $('saveArtifacts').disabled = false;
+    }
+  };
+
   $('dlJson').onclick = () => download('posture-lab-report.json', JSON.stringify(r, null, 2), 'application/json');
   $('dlMd').onclick = () => download('posture-lab-report.md', data.markdown, 'text/markdown');
   $('dlLandmarks').onclick = () => download('posture-lab-landmarks.json',
@@ -574,6 +710,20 @@ function render(data) {
     document.body.appendChild(frame);
   };
 }
+
+function loadBackends() {
+  fetch('/api/segmentation_backends').then((r) => r.json()).then((data) => {
+    state.backends = data.backends || {};
+    const select = $('backend');
+    for (const [name, info] of Object.entries(state.backends)) {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = info.label_fa + (info.requires_landmarks === 'yes' ? ' (نیازمند نقاط بدن)' : '');
+      select.appendChild(option);
+    }
+  }).catch(() => {});
+}
+loadBackends();
 
 function loadHistory() {
   fetch('/api/history?limit=8').then((r) => r.json()).then((h) => {

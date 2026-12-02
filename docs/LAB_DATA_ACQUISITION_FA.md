@@ -140,6 +140,8 @@ python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert --valida
 
 ## ۹. گام بعدی
 
+> **به‌روزرسانی:** `tools/import_coco.py` ساخته شد (فیلتر مجوز هر تصویر + فیلتر نمای heuristic + `--max-persons`). جزئیات: [`LAB_COCO_IMPORT_FA.md`](LAB_COCO_IMPORT_FA.md). برای اجرا فقط دانلود داده لازم است.
+
 ۱. تو COCO `val2017` + annotation را دانلود کن و `check_dataset_files.py` را اجرا کن؛
-۲. من `tools/import_coco.py` را بر پایهٔ همان مبدل می‌سازم (فیلتر مجوز تصویر + فیلتر نما)؛
+۲. `tools/import_coco.py --dry-run --limit 200` بگیر تا شمارش‌ها را با هم چک کنیم؛
 ۳. سپس `tools/compare_landmark_geometry.py` برای مقایسهٔ F01–F03/L01/L02 از نقاط مرجع و استخراج‌شده.

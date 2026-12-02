@@ -1,0 +1,298 @@
+{
+  "schema_version": "1",
+  "generated_on": "2026-12-01",
+  "purpose_fa": "برنامهٔ عملیاتی تهیهٔ داده: چه چیزی دانلود شود، با چه مجوزی، با چه حجمی، و چطور به قالب داخلی نگاشت می‌شود.",
+  "verification_note_fa": "در محیط توسعهٔ فعلی فقط GitHub قابل دسترسی است. بنابراین هیچ‌کدام از این سه منبع از اینجا دانلود یا تأیید نشده‌اند؛ شماره‌ها «مستندشده» هستند و پس از دانلود توسط tools/check_dataset_files.py تأیید می‌شوند.",
+  "policy": {
+    "raw_files": "outside_git",
+    "never_commit": ["images", "annotations", "archives", "per-person files", "overlays with people"],
+    "training_now": false,
+    "vision_finetune_now": false,
+    "feature_registry_changes": false,
+    "allowed_use_here_fa": [
+      "سنجش دقت استخراج نقاط بدن",
+      "سنجش توافق هندسهٔ محاسبه‌شده از نقاط مرجع با نقاط استخراج‌شده",
+      "بررسی پایداری مسیر پردازش"
+    ]
+  },
+  "sources": [
+    {
+      "id": "coco_keypoints_2017",
+      "priority": 1,
+      "title": "COCO Keypoints 2017 (person_keypoints)",
+      "official_page": "https://cocodataset.org/#keypoints-2017",
+      "download_page": "https://cocodataset.org/#download",
+      "access": "open",
+      "downloads": [
+        {
+          "file": "annotations_trainval2017.zip",
+          "url": "http://images.cocodataset.org/annotations/annotations_trainval2017.zip",
+          "bytes_estimate": 241000000,
+          "contains": ["annotations/person_keypoints_train2017.json", "annotations/person_keypoints_val2017.json"],
+          "sha256": null
+        },
+        {
+          "file": "train2017.zip",
+          "url": "http://images.cocodataset.org/zips/train2017.zip",
+          "bytes_estimate": 19336800000,
+          "contains": ["train2017/*.jpg"],
+          "sha256": null
+        },
+        {
+          "file": "val2017.zip",
+          "url": "http://images.cocodataset.org/zips/val2017.zip",
+          "bytes_estimate": 815000000,
+          "contains": ["val2017/*.jpg"],
+          "sha256": null
+        }
+      ],
+      "storage_estimate_gb": {"annotations_only": 0.25, "images_train_val": 20.2, "recommended_free_space_gb": 45},
+      "licence": {
+        "annotations": "CC BY 4.0",
+        "images": "هر تصویر مجوز خودش را دارد؛ فیلد license در فایل annotation به یکی از هشت مجوز Flickr/CC اشاره می‌کند (شامل نسخه‌های NonCommercial و NoDerivs).",
+        "code": "pycocotools با مجوز BSD-2/3؛ کد در این پروژه استفاده نمی‌شود.",
+        "conditions_fa": [
+          "پیش از هر استفادهٔ تصویری، فیلد license هر تصویر باید فیلتر شود؛ CC BY-NC و ND برای این پروژه پذیرفته نمی‌شوند.",
+          "انتساب (attribution) برای annotationها الزامی است.",
+          "بازتوزیع تصاویر ممنوع است؛ فقط دانلود از منبع رسمی."
+        ],
+        "verification": "documented_unverified"
+      },
+      "annotation_structure": {
+        "format": "COCO JSON",
+        "top_level_keys": ["info", "licenses", "images", "annotations", "categories"],
+        "image_fields": ["id", "width", "height", "file_name", "license", "coco_url", "date_captured"],
+        "annotation_fields": ["id", "image_id", "category_id", "keypoints", "num_keypoints", "bbox", "area", "iscrowd"],
+        "keypoints": "۱۷ سه‌گانهٔ x,y,visibility؛ ترتیب استاندارد COCO",
+        "counts_documented": {"images_train2017": 118287, "images_val2017": 5000, "person_instances_with_keypoints": 250000}
+      },
+      "keypoint_mapping": {
+        "source_order": [
+          "nose", "left_eye", "right_eye", "left_ear", "right_ear",
+          "left_shoulder", "right_shoulder", "left_elbow", "right_elbow",
+          "left_wrist", "right_wrist", "left_hip", "right_hip",
+          "left_knee", "right_knee", "left_ankle", "right_ankle"
+        ],
+        "mapped_to_internal": 17,
+        "unmapped_source": [],
+        "unmapped_internal": [
+          "left_eye_inner", "left_eye_outer", "right_eye_inner", "right_eye_outer",
+          "mouth_left", "mouth_right", "left_pinky", "right_pinky", "left_index",
+          "right_index", "left_thumb", "right_thumb", "left_heel", "right_heel",
+          "left_foot_index", "right_foot_index"
+        ],
+        "geometry_features_possible": ["F01", "F02", "F03", "L01", "L02"],
+        "note_fa": "این دیتاست تنها منبعی از سه منبع است که هر پنج شاخص قابل محاسبه را پوشش می‌دهد (برای L01 به nose نیاز است و COCO آن را دارد)."
+      },
+      "views": {
+        "front": "قابل استخراج با فیلتر: هر ۱۱ نقطهٔ هندسی با visibility=2 و تقارن افقی شانه/لگن",
+        "side": "با فیلتر هندسی قابل تفکیک است (شانه‌ها روی هم می‌افتند) ولی شاخص‌های F01–F03 برای نمای پهلو معنا ندارند",
+        "back": "قابل استفاده برای استخراج نقاط؛ تشخیص جلو/پشت از keypoint تنها قابل اتکا نیست",
+        "caveat_fa": "این تصاویر پروتکل تمام‌قد نیستند؛ سهم نماهای قابل استفاده پس از دانلود اندازه‌گیری می‌شود، نه حدس."
+      },
+      "split": {
+        "unit": "image_id",
+        "person_ids_available": false,
+        "policy_fa": "تقسیم با hash پایدار روی image_id (۷۰/۱۵/۱۵). چون شناسهٔ شخص وجود ندارد، نشتِ آزمودنی قابل رد نیست و در گزارش قید می‌شود.",
+        "note": "COCO هیچ‌گاه شناسهٔ فرد را منتشر نمی‌کند؛ عکس‌های یک فرد می‌توانند در چند split بیفتند."
+      },
+      "download_commands": [
+        "mkdir -p ~/posture-ai-datasets/coco && cd ~/posture-ai-datasets/coco",
+        "curl -L -O http://images.cocodataset.org/annotations/annotations_trainval2017.zip",
+        "unzip -q annotations_trainval2017.zip",
+        "curl -L -O http://images.cocodataset.org/zips/val2017.zip && unzip -q val2017.zip",
+        "# train2017.zip فقط اگر فضای دیسک و نیاز واقعی وجود دارد (۱۹ گیگابایت)"
+      ],
+      "post_download_checks": {
+        "files": ["annotations/person_keypoints_val2017.json"],
+        "min_annotations": 1000,
+        "min_images": 1000,
+        "tool": "python tools/check_dataset_files.py --source coco_keypoints_2017 --root ~/posture-ai-datasets/coco"
+      }
+    },
+    {
+      "id": "mpii_human_pose",
+      "priority": 2,
+      "title": "MPII Human Pose",
+      "official_page": "https://www.mpi-inf.mpg.de/departments/computer-vision-and-machine-learning/computer-vision/human-pose-estimation-and-tracking/mpii-human-pose-dataset",
+      "download_page": "https://www.mpi-inf.mpg.de/departments/computer-vision-and-machine-learning/computer-vision/human-pose-estimation-and-tracking/mpii-human-pose-dataset/download",
+      "access": "open_with_research_terms",
+      "downloads": [
+        {
+          "file": "mpii_human_pose_v1.tar.gz",
+          "url": "https://www.mpi-inf.mpg.de/departments/computer-vision-and-machine-learning/computer-vision/human-pose-estimation-and-tracking/mpii-human-pose-dataset/download",
+          "bytes_estimate": 12900000000,
+          "contains": ["images/*.jpg"],
+          "sha256": null,
+          "note_fa": "لینک رسمی صفحهٔ دانلود؛ نام فایل ممکن است تغییر کند."
+        },
+        {
+          "file": "mpii_human_pose_v1_u12_1.tar.gz",
+          "url": "https://www.mpi-inf.mpg.de/departments/computer-vision-and-machine-learning/computer-vision/human-pose-estimation-and-tracking/mpii-human-pose-dataset/download",
+          "bytes_estimate": 90000000,
+          "contains": ["mpii_human_pose_v1_u12_1.mat"],
+          "sha256": null
+        }
+      ],
+      "storage_estimate_gb": {"images": 12.9, "annotations": 0.09, "recommended_free_space_gb": 28},
+      "licence": {
+        "annotations": "پژوهشی/غیرتجاری بر اساس شرایط سایت رسمی",
+        "images": "از YouTube گرفته شده‌اند؛ بازتوزیع ممنوع، استفادهٔ تجاری ممنوع",
+        "code": "کد رسمی MATLAB/Python جدا و با شرایط خودش",
+        "conditions_fa": [
+          "استفاده فقط پژوهشی و غیرتجاری؛ برای این پروژه قابل قبول است.",
+          "تصاویر را نمی‌توان بازتوزیع کرد؛ فقط از منبع رسمی دانلود شود.",
+          "هیچ بخشی از داده نباید در Git یا خروجی عمومی منتشر شود."
+        ],
+        "verification": "documented_unverified"
+      },
+      "annotation_structure": {
+        "format": "MATLAB .mat (struct array)",
+        "fields": ["RELEASE.annolist (image.name, annorect.annopoints.point x/y, objpos, scale)", "img_train (train/test flag per image)", "single_person"],
+        "keypoints": "۱۶ نقطه؛ نام‌ها در کد خواننده لازم است",
+        "counts_documented": {"images": 24920, "person_instances": 40000}
+      },
+      "keypoint_mapping": {
+        "source_order": [
+          "right_ankle", "right_knee", "right_hip", "left_hip", "left_knee", "left_ankle",
+          "pelvis", "thorax", "upper_neck", "head_top",
+          "right_wrist", "right_elbow", "right_shoulder",
+          "left_shoulder", "left_elbow", "left_wrist"
+        ],
+        "pairs": {
+          "right_ankle": "right_ankle",
+          "right_knee": "right_knee",
+          "right_hip": "right_hip",
+          "left_hip": "left_hip",
+          "left_knee": "left_knee",
+          "left_ankle": "left_ankle",
+          "right_wrist": "right_wrist",
+          "right_elbow": "right_elbow",
+          "right_shoulder": "right_shoulder",
+          "left_shoulder": "left_shoulder",
+          "left_elbow": "left_elbow",
+          "left_wrist": "left_wrist"
+        },
+        "mapped_to_internal": 12,
+        "unmapped_source": ["pelvis", "thorax", "upper_neck", "head_top"],
+        "geometry_features_possible": ["F01", "F02", "F03", "L02"],
+        "blocked_features": {"L01": "به nose نیاز دارد و MPII فقط head_top دارد؛ جایگزینی انجام نمی‌شود."},
+        "note_fa": "نقاط unmapped با هیچ مقدار ساختگی پر نمی‌شوند؛ شاخصی که به آن‌ها نیاز دارد، ارزیابی نمی‌شود."
+      },
+      "views": {
+        "front": "قابل استفاده پس از فیلتر هندسی؛ ولی neck/thorax نیز برای کنترل کیفیت مفیدند",
+        "side": "فراوان؛ برای تست مقاومت مسیر مناسب، برای F01–F03 نه",
+        "back": "قابل استفاده برای استخراج نقاط؛ تشخیص نما از keypoint قابل اتکا نیست",
+        "caveat_fa": "تصاویر YouTube و فعالیت‌های متنوع‌اند؛ نمای تمام‌قد ایستادهٔ روبه‌رو در آن‌ها کم است."
+      },
+      "split": {
+        "unit": "image (با احترام به img_train موجود)",
+        "person_ids_available": false,
+        "policy_fa": "ابتدا فایل‌های train/test رسمی حفظ می‌شوند؛ اگر زیرمجموعه برداشته شد، تقسیم داخلی روی image_id با hash پایدار انجام می‌شود.",
+        "note": "شناسهٔ فرد منتشر نمی‌شود؛ نشت آزمودنی قابل رد نیست."
+      },
+      "download_commands": [
+        "mkdir -p ~/posture-ai-datasets/mpii && cd ~/posture-ai-datasets/mpii",
+        "# لینک‌ها را از صفحهٔ رسمی دانلود بردار (شرایط پژوهشی را بپذیر)",
+        "curl -L -o mpii_human_pose_v1_u12_1.tar.gz '<annotation-link-from-official-page>'",
+        "curl -L -o mpii_human_pose_v1.tar.gz '<images-link-from-official-page>'",
+        "tar -xzf mpii_human_pose_v1_u12_1.tar.gz"
+      ],
+      "post_download_checks": {
+        "files": ["mpii_human_pose_v1_u12_1.mat"],
+        "tool": "python tools/check_dataset_files.py --source mpii_human_pose --root ~/posture-ai-datasets/mpii"
+      }
+    },
+    {
+      "id": "mendeley_posture_reference",
+      "priority": 3,
+      "title": "Posture data from people aged 10 to 69 (Mendeley)",
+      "official_page": "https://data.mendeley.com/datasets/5tv354mhs3/2",
+      "download_page": "https://data.mendeley.com/datasets/5tv354mhs3/2",
+      "access": "external_download",
+      "downloads": [
+        {
+          "file": "dataset zip/CSV (نام دقیق پس از باز کردن صفحه)",
+          "url": "https://data.mendeley.com/datasets/5tv354mhs3/2",
+          "bytes_estimate": null,
+          "contains": ["CSV با شاخص‌های وضعیت بدن"],
+          "sha256": null
+        }
+      ],
+      "storage_estimate_gb": {"total": 0.1, "recommended_free_space_gb": 1},
+      "licence": {
+        "annotations": "ادعای CC BY 4.0 در صفحهٔ منبع",
+        "images": "ندارد (داده CSV است)",
+        "code": "ندارد",
+        "conditions_fa": [
+          "مجوز از این محیط تأیید نشده؛ پیش از استفاده باید متن مجوز روی صفحه ذخیره و بررسی شود.",
+          "هیچ نگاشت تصویری ندارد؛ فقط مرجع عددی است."
+        ],
+        "verification": "documented_unverified"
+      },
+      "annotation_structure": {
+        "format": "CSV",
+        "fields_documented": ["سن", "جنس", "شاخص‌های ستون فقرات (کیفوز/لوردوز)", "پارامترهای اندازه‌گیری‌شده"],
+        "keypoints": "ندارد"
+      },
+      "keypoint_mapping": {
+        "source_order": [],
+        "mapped_to_internal": 0,
+        "note_fa": "این منبع keypoint ندارد؛ برای آموزش یا ارزیابی استخراج نقاط استفاده نمی‌شود."
+      },
+      "views": {
+        "front": "بی‌معنا (داده اندازه‌گیری است، نه تصویر)",
+        "side": "بی‌معنا",
+        "back": "بی‌معنا"
+      },
+      "split": {
+        "unit": "not_applicable",
+        "person_ids_available": false,
+        "policy_fa": "تقسیم train/test برای مرجع عددی معنا ندارد؛ فقط توزیع برای مقایسهٔ توصیفی استفاده می‌شود."
+      },
+      "download_commands": [
+        "mkdir -p ~/posture-ai-datasets/mendeley_posture && cd ~/posture-ai-datasets/mendeley_posture",
+        "# فایل را از صفحهٔ رسمی Mendeley دستی دانلود کن، سپس:",
+        "sha256sum * > SHA256SUMS.txt",
+        "# متن مجوز صفحه را در LICENSE-from-source.txt ذخیره کن"
+      ],
+      "post_download_checks": {
+        "files": ["SHA256SUMS.txt", "LICENSE-from-source.txt"],
+        "tool": "python tools/check_dataset_files.py --source mendeley_posture_reference --root ~/posture-ai-datasets/mendeley_posture"
+      }
+    }
+  ],
+  "expert_dataset": {
+    "status": "designed_not_collected",
+    "purpose_fa": "مجموعهٔ کوچک با برچسب متخصص، برای سنجش دقت واقعی — نه آموزش.",
+    "structure": {
+      "root_example": "~/posture-ai-datasets/expert",
+      "folders": ["consent/", "captures/<subject_code>/<view>/", "labels.csv", "README_FA.md"],
+      "views": ["front", "side", "back"],
+      "min_subjects": 10,
+      "min_outfits_per_subject": 2,
+      "min_images_per_subject_view": 2
+    },
+    "label_fields": [
+      "sample_id",
+      "subject_code",
+      "view",
+      "outfit_id",
+      "capture_date",
+      "image_file",
+      "image_sha256",
+      "expert_id",
+      "expert_label",
+      "expert_confidence",
+      "expert_limitations",
+      "consent_reference"
+    ],
+    "rules_fa": [
+      "کد آزمودنی شبه‌نام است؛ هیچ نام، تاریخ تولد یا تماس در مخزن نمی‌نشیند.",
+      "فرم رضایت خارج از Git نگه‌داری می‌شود و فقط شناسهٔ ارجاع ثبت می‌شود.",
+      "تصاویر هرگز در Git نمی‌آیند؛ فقط هش و برچسب.",
+      "برچسب متخصص باید شامل محدودیت‌ها و سطح اطمینان باشد، نه فقط یک کلمه."
+    ],
+    "tool": "python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert"
+  }
+}

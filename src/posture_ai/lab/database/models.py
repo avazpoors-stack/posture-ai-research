@@ -6,6 +6,21 @@ from typing import Optional
 
 
 @dataclass(frozen=True)
+class DatasetSampleRecord:
+    sample_id: str
+    source: str
+    source_url: Optional[str] = None
+    license: Optional[str] = None
+    image_sha256: Optional[str] = None
+    split: Optional[str] = None
+    created_at: Optional[str] = None
+    notes: Optional[str] = None
+    annotation_sha256: Optional[str] = None
+    status: Optional[str] = None
+    provenance: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class RunRecord:
     run_id: str
     created_at: str

@@ -17,6 +17,7 @@ from typing import Iterator, Optional
 from posture_ai.lab.contracts import LabReport
 from posture_ai.lab.database.migrations import SCHEMA_VERSION, migrate
 from posture_ai.lab.database.models import (
+    DatasetSampleRecord,
     RunRecord,
     StoredLandmark,
     StoredMeasurement,
@@ -227,15 +228,64 @@ class LabRepository:
         image_sha256: Optional[str] = None,
         split: Optional[str] = None,
         notes: Optional[str] = None,
+        annotation_sha256: Optional[str] = None,
+        status: Optional[str] = None,
+        provenance: Optional[dict | str] = None,
     ) -> None:
+        provenance_json = (
+            provenance
+            if isinstance(provenance, str) or provenance is None
+            else json.dumps(provenance, ensure_ascii=False, sort_keys=True)
+        )
         with self.transaction() as connection:
             connection.execute(
-                "INSERT INTO dataset_samples(sample_id, source, source_url, license, image_sha256, split, created_at, notes)"
-                " VALUES(?,?,?,?,?,?,?,?)"
+                "INSERT INTO dataset_samples(sample_id, source, source_url, license, image_sha256, split, created_at,"
+                " notes, annotation_sha256, status, provenance_json)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?)"
                 " ON CONFLICT(sample_id) DO UPDATE SET source=excluded.source, license=excluded.license,"
-                " image_sha256=excluded.image_sha256, split=excluded.split, notes=excluded.notes",
-                (sample_id, source, source_url, license, image_sha256, split, _now(), notes),
+                " image_sha256=excluded.image_sha256, split=excluded.split, notes=excluded.notes,"
+                " annotation_sha256=excluded.annotation_sha256, status=excluded.status,"
+                " provenance_json=excluded.provenance_json",
+                (
+                    sample_id,
+                    source,
+                    source_url,
+                    license,
+                    image_sha256,
+                    split,
+                    _now(),
+                    notes,
+                    annotation_sha256,
+                    status,
+                    provenance_json,
+                ),
             )
+
+    def list_dataset_samples(self, limit: int = 50) -> list[DatasetSampleRecord]:
+        rows = self.connection.execute(
+            "SELECT * FROM dataset_samples ORDER BY sample_id LIMIT ?", (limit,)
+        ).fetchall()
+        return [
+            DatasetSampleRecord(
+                sample_id=row["sample_id"],
+                source=row["source"],
+                source_url=row["source_url"],
+                license=row["license"],
+                image_sha256=row["image_sha256"],
+                split=row["split"],
+                created_at=row["created_at"],
+                notes=row["notes"],
+                annotation_sha256=row["annotation_sha256"] if "annotation_sha256" in row.keys() else None,
+                status=row["status"] if "status" in row.keys() else None,
+                provenance=json.loads(row["provenance_json"] or "{}")
+                if "provenance_json" in row.keys()
+                else {},
+            )
+            for row in rows
+        ]
+
+    def count_dataset_samples(self) -> int:
+        return int(self.connection.execute("SELECT COUNT(*) FROM dataset_samples").fetchone()[0])
 
     def record_test_result(
         self,
@@ -374,4 +424,11 @@ class LabRepository:
         return row[0] if row else "unknown"
 
 
-__all__ = ["LabRepository", "DEFAULT_DB_PATH", "SCHEMA_VERSION", "StoredRun", "RunRecord"]
+__all__ = [
+    "LabRepository",
+    "DEFAULT_DB_PATH",
+    "SCHEMA_VERSION",
+    "DatasetSampleRecord",
+    "StoredRun",
+    "RunRecord",
+]

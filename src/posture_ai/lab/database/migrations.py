@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -22,6 +22,12 @@ V2_COLUMNS = {
     "stage_quality_json": "TEXT",
 }
 
+V3_COLUMNS = {
+    "annotation_sha256": "TEXT",
+    "status": "TEXT",
+    "provenance_json": "TEXT",
+}
+
 
 def _columns(connection: sqlite3.Connection, table: str) -> set[str]:
     return {row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
@@ -35,10 +41,19 @@ def _upgrade_to_v2(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE analysis_runs ADD COLUMN {name} {kind}")
 
 
+def _upgrade_to_v3(connection: sqlite3.Connection) -> None:
+    """dataset_samples gains annotation hash, status and provenance (v3)."""
+    existing = _columns(connection, "dataset_samples")
+    for name, kind in V3_COLUMNS.items():
+        if name not in existing:
+            connection.execute(f"ALTER TABLE dataset_samples ADD COLUMN {name} {kind}")
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
     _upgrade_to_v2(connection)
+    _upgrade_to_v3(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

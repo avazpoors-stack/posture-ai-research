@@ -232,7 +232,7 @@ def test_artifacts_endpoint_names_the_producing_method(tmp_path, fixture_pose_ba
 # --- database records the producing method (schema v2) -------------------------
 
 def test_database_records_silhouette_backend_and_stage_quality(tmp_path, fixture_pose_backend):
-    from posture_ai.lab.database import LabRepository
+    from posture_ai.lab.database import SCHEMA_VERSION, LabRepository
 
     database = tmp_path / "v2.sqlite"
     report = analyze_image(
@@ -242,7 +242,7 @@ def test_database_records_silhouette_backend_and_stage_quality(tmp_path, fixture
     with LabRepository(database) as repository:
         repository.save_report(report)
         stored = repository.list_runs(limit=1)[0]
-        assert repository.schema_version() == "2"
+        assert repository.schema_version() == SCHEMA_VERSION
     assert stored.silhouette_backend == "landmark_hull"
     assert stored.silhouette_status == report.silhouette.status
     assert [item["stage"] for item in stored.stage_quality] == [
@@ -253,7 +253,7 @@ def test_database_records_silhouette_backend_and_stage_quality(tmp_path, fixture
 def test_migration_upgrades_a_v1_database_in_place(tmp_path):
     import sqlite3
 
-    from posture_ai.lab.database import LabRepository
+    from posture_ai.lab.database import SCHEMA_VERSION, LabRepository
 
     path = tmp_path / "v1.sqlite"
     connection = sqlite3.connect(str(path))
@@ -280,4 +280,4 @@ def test_migration_upgrades_a_v1_database_in_place(tmp_path):
         old = repository.list_runs(limit=5)
         assert old[0].run_id == "run_old"
         assert old[0].silhouette_backend is None
-        assert repository.schema_version() == "2"
+        assert repository.schema_version() == SCHEMA_VERSION

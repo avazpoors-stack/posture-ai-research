@@ -24,6 +24,8 @@ REQUIRED_LAB_DOCS = (
     "docs/LAB_MVP_FA.md",
     "docs/LAB_DATASETS_FA.md",
     "docs/LAB_DATASETS_AUDIT_FA.md",
+    "docs/LAB_DATASET_IMPORT_FA.md",
+    "docs/LAB_DATA_ACQUISITION_FA.md",
 )
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 
@@ -71,10 +73,18 @@ def check_artifacts() -> list[str]:
         "tools/compare_segmentation_protocol.py",
         "tools/verify_qwen.py",
         "tools/audit_datasets.py",
+        "tools/import_dataset.py",
+        "tools/check_dataset_files.py",
+        "tools/init_expert_dataset.py",
     ):
         if not (ROOT / tool).is_file():
             problems.append(f"missing lab tool: {tool}")
-    for test in ("tests/test_lab_views.py", "tests/test_dataset_audit.py"):
+    for test in (
+        "tests/test_lab_views.py",
+        "tests/test_dataset_audit.py",
+        "tests/test_import_dataset.py",
+        "tests/test_data_plan.py",
+    ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")
     for artefact in ("database/schema.sql", "database/repository.py", "database/migrations.py"):
@@ -95,6 +105,9 @@ def check_no_dataset_payload() -> list[str]:
             problems.append(f"raw dataset payload committed: {path.relative_to(ROOT)}")
     if not (dataset_root / "manifest.json").is_file():
         problems.append("missing datasets/manifest.json")
+    for required in ("acquisition_plan.json", "expert/schema.json"):
+        if not (dataset_root / required).is_file():
+            problems.append(f"missing datasets/{required}")
     return problems
 
 

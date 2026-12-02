@@ -83,4 +83,6 @@ python tools/validate_dataset.py               # Manifest موجود باید پ
 
 ## ۷. گام بعدی (پس از تأیید تو)
 
+> **به‌روزرسانی:** گام ۲ انجام شد؛ گزارش اجرای واقعی در [`LAB_DATASET_IMPORT_FA.md`](LAB_DATASET_IMPORT_FA.md) است و برنامهٔ COCO/MPII/Mendeley در [`LAB_DATA_ACQUISITION_FA.md`](LAB_DATA_ACQUISITION_FA.md).
+
 گام ۲ پیشنهادی: **مبدل داده** (`tools/import_dataset.py`) برای قالب واحد Posture AI — فقط برای SelfMadeHumanPose و فقط در مسیر ارزیابی: خواندن keypointها به قالب داخلی، ثبت hash و مجوز در `dataset_samples`، بدون نوشتن تصویر در Git. پس از آن، گام ۳: آماده‌سازی درخواست‌های MusDis/UCO و بازبینی دستی میزبان‌های بیرونی.

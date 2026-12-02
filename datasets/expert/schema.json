@@ -1,0 +1,35 @@
+{
+  "schema_version": "1",
+  "dataset_id": "expert_posture_protocol",
+  "status": "designed_not_collected",
+  "purpose_fa": "مجموعهٔ کوچک با برچسب متخصص برای سنجش دقت واقعی مسیر تک‌عکس؛ نه آموزش مدل.",
+  "views": ["front", "side", "back"],
+  "expert_confidence_levels": ["low", "medium", "high"],
+  "label_fields": [
+    {"name": "sample_id", "type": "string", "required": true, "pattern": "^expert:[a-z0-9_-]+$", "note_fa": "شناسهٔ یکتا و شبه‌نام"},
+    {"name": "subject_code", "type": "string", "required": true, "pattern": "^S[0-9]{3}$", "note_fa": "کد شبه‌نام؛ هرگز نام واقعی"},
+    {"name": "view", "type": "enum", "required": true, "values": ["front", "side", "back"]},
+    {"name": "outfit_id", "type": "string", "required": true, "note_fa": "برای سنجش پایداری در لباس‌های مختلف"},
+    {"name": "capture_date", "type": "string", "required": true, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    {"name": "image_file", "type": "string", "required": true, "note_fa": "مسیر نسبی داخل پوشهٔ captures/"},
+    {"name": "image_sha256", "type": "string", "required": true, "pattern": "^[0-9a-f]{64}$"},
+    {"name": "expert_id", "type": "string", "required": true},
+    {"name": "expert_label", "type": "string", "required": true, "note_fa": "توصیف قابل‌مشاهده؛ نه تشخیص بیماری"},
+    {"name": "expert_confidence", "type": "enum", "required": true, "values": ["low", "medium", "high"]},
+    {"name": "expert_limitations", "type": "string", "required": true, "note_fa": "چه چیزی از این عکس قابل ارزیابی نیست"},
+    {"name": "consent_reference", "type": "string", "required": true, "note_fa": "شناسهٔ فرم رضایت که خارج از Git نگه‌داری می‌شود"}
+  ],
+  "capture_protocol_fa": [
+    "نمای روبه‌رو، پهلو و پشت؛ هر نما حداقل دو عکس",
+    "دوربین در ارتفاع نیم‌تنه، فاصلهٔ ثابت، پس‌زمینهٔ ساده",
+    "بدون فیلتر، بدون برش، بدون کراپ بعدی",
+    "هر آزمودنی با حداقل دو دست لباس",
+    "نور ثابت و بدون سایهٔ سخت روی بدن"
+  ],
+  "rules_fa": [
+    "تصویر در Git نمی‌آید؛ فقط هش، برچسب و شناسهٔ رضایت.",
+    "برچسب متخصص باید محدودیت و اطمینان داشته باشد.",
+    "این مجموعه برای آموزش مدل پزشکی استفاده نمی‌شود.",
+    "هیچ Feature رجیستری با این داده فعال نمی‌شود."
+  ]
+}

@@ -85,6 +85,10 @@ python tools/benchmark_segmentation.py --out /tmp/seg_bench    # مقایسهٔ 
 python tools/verify_qwen.py --model qwen3-vl:4b --image photo.jpg   # بررسی واقعی Ollama
 python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /tmp/seg_compare
 python tools/audit_datasets.py                 # ممیزی دیتاست‌ها: دسترسی، مجوز، تناسب دامنه
+python tools/import_dataset.py --dataset-root ~/posture-ai-datasets/selfmadehumanpose \
+    --out ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json --db data/lab/posture_lab.sqlite
+python tools/check_dataset_files.py --list     # بررسی فایل‌های دانلودشدهٔ COCO/MPII/Mendeley
+python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert   # ساختار دیتاست متخصص
 ```
 
 قواعد این مسیر:
@@ -101,7 +105,9 @@ python tools/audit_datasets.py                 # ممیزی دیتاست‌ها:
 - چهار فایل خروجی فقط با درخواست صریح (دکمه در UI یا endpoint) روی دیسک نوشته می‌شوند؛
 - تست فنی با داده مصنوعی و دیتاست عمومی دارای مجوز انجام می‌شود، بدون عکس شخصی؛
 - خروجی، گزارش پژوهشی است و ابزار پزشکی نیست؛
-- فهرست قطعی دادهٔ قابل استفاده و غیرقابل‌استفاده در [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) آمده و با `tools/audit_datasets.py` بازتولید می‌شود.
+- فهرست قطعی دادهٔ قابل استفاده و غیرقابل‌استفاده در [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) آمده و با `tools/audit_datasets.py` بازتولید می‌شود؛
+- واردسازی داده فقط برای **ارزیابی** است ([`docs/LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md)) و برنامهٔ تهیهٔ دادهٔ COCO/MPII/Mendeley در [`docs/LAB_DATA_ACQUISITION_FA.md`](docs/LAB_DATA_ACQUISITION_FA.md) است؛
+- هیچ آموزش مدل بینایی در این مسیر انجام نمی‌شود.
 
 مستندات: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) · [`docs/LAB_DATASETS_FA.md`](docs/LAB_DATASETS_FA.md)
 

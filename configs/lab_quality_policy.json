@@ -36,10 +36,12 @@
     "note": "q1 (retake required) is not sent to the vision model; ask for a new photo first."
   },
   "segmentation": {
-    "backend": "mediapipe_selfie_segmentation",
-    "alternatives": [
+    "policy_status": "undecided_pending_protocol_comparison",
+    "fallback_backend": "mediapipe_selfie_segmentation",
+    "backends": [
+      "mediapipe_selfie_segmentation",
       "landmark_hull"
     ],
-    "policy_status": "candidate_not_validated"
+    "note": "No default backend is decided. fallback_backend is used only when a request names none, so that every request still runs exactly one method. The decision waits for tools/compare_segmentation_protocol.py on our own protocol photos."
   }
 }

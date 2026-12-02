@@ -330,8 +330,11 @@ def analyze_image(
     if use_silhouette:
         if quality_status in {QualityStatus.Q2_ACCEPTABLE, QualityStatus.Q3_PROTOCOL_COMPLIANT} and clean_bytes:
             chosen_segmenter = segmenter
+            segmentation_policy = policy.get("segmentation", {})
             backend_name = segmentation_backend or str(
-                policy.get("segmentation", {}).get("backend", "mediapipe_selfie_segmentation")
+                segmentation_policy.get("fallback_backend")
+                or segmentation_policy.get("backend")
+                or "mediapipe_selfie_segmentation"
             )
             if backend_name not in SEGMENTATION_BACKENDS:
                 raise ValueError(f"unknown segmentation backend: {backend_name}")

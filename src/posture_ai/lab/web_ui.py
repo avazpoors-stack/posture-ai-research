@@ -243,7 +243,14 @@ class LabRequestHandler(BaseHTTPRequestHandler):
         elif path == "/api/health":
             self._json(200, _health())
         elif path == "/api/segmentation_backends":
-            self._json(200, {"backends": describe_backends(), "default_from_policy": _policy_backend()})
+            self._json(
+                200,
+                {
+                    "backends": describe_backends(),
+                    "fallback_backend": _policy_backend(),
+                    "policy_status": "undecided_pending_protocol_comparison",
+                },
+            )
         elif path == "/api/history":
             limit = 10
             query = self.path.split("?", 1)[1] if "?" in self.path else ""
@@ -308,10 +315,16 @@ def _image_error_fa(code: str) -> str:
 
 
 def _policy_backend() -> str:
+    """The fallback used when a request names no backend; not a decision."""
     from posture_ai.lab.image_service import load_policy
 
     try:
-        return str(load_policy().get("segmentation", {}).get("backend", "mediapipe_selfie_segmentation"))
+        segmentation = load_policy().get("segmentation", {})
+        return str(
+            segmentation.get("fallback_backend")
+            or segmentation.get("backend")
+            or "mediapipe_selfie_segmentation"
+        )
     except Exception:  # a broken policy must not break the selector
         return "mediapipe_selfie_segmentation"
 

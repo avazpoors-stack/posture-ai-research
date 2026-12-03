@@ -1,0 +1,574 @@
+{
+  "generated_at": "2026-12-02T14:55:42+00:00",
+  "source": "datasets/candidates.json",
+  "offline": false,
+  "environment_note_fa": "دسترسی شبکه در این محیط فقط به GitHub است؛ Mendeley، Zenodo، Roboflow و mskdatabase بررسی نشده‌اند و به‌عنوان تأییدنشده ثبت شده‌اند.",
+  "candidates": [
+    {
+      "id": "selfmade_human_pose",
+      "title": "SelfMadeHumanPose-Dataset",
+      "group": "A_pose_geometry",
+      "host": {
+        "type": "github",
+        "repo": "Super-Zuo-Tian/SelfMadeHumanPose-Dataset",
+        "branch": "main"
+      },
+      "url": "https://github.com/Super-Zuo-Tian/SelfMadeHumanPose-Dataset",
+      "access": "open",
+      "claimed_fa": "۷۷۴ عکس JPEG، ۹۱۳ جعبه، ۴۵۰ نمونه با ۱۷ keypoint، قالب COCO؛ ادعای مجوز CC BY 4.0",
+      "fit_for": [
+        "pose_extraction_evaluation",
+        "segmentation_bbox_check",
+        "lab_pipeline_robustness"
+      ],
+      "not_for_fa": "برچسب پاسچر یا مرجع بالینی ندارد؛ عکس‌ها پروتکل تمام‌قد روبه‌رو نیستند.",
+      "intended_use_here_fa": "ارزیابی نرخ تشخیص و خطای MediaPipe؛ همان کاری که `run_dataset_eval.py` می‌کند.",
+      "snapshot": {
+        "reachable": true,
+        "error": null,
+        "host": "github",
+        "repo": "Super-Zuo-Tian/SelfMadeHumanPose-Dataset",
+        "size_kb": 177808,
+        "default_branch": "main",
+        "license_spdx": "NOASSERTION",
+        "archived": false,
+        "updated_at": "2026-10-29",
+        "stars": 0,
+        "description": "SelfMadeHumanPose: a self-collected 2D human pose & detection dataset in COCO format (774 images, bbox + 17-keypoint pose annotations).",
+        "file_count": 782,
+        "truncated": false,
+        "payload_files": 774,
+        "payload_examples": [
+          "images/2019-11-18_083904.jpg",
+          "images/2019-11-18_083911.jpg",
+          "images/2019-11-18_083917.jpg",
+          "images/2019-11-18_083919.jpg",
+          "images/2019-11-18_083925.jpg"
+        ],
+        "annotation_files": [
+          "annotations/combined_annotations.json",
+          "annotations/instances_bbox.json",
+          "annotations/person_keypoints.json",
+          "dataset_manifest.json"
+        ],
+        "has_license_file": true,
+        "has_readme": true,
+        "licence_path": "LICENSE",
+        "licence_text_head": "Creative Commons Attribution 4.0 International Public License (CC BY 4.0)\n\nThe SelfMadeHumanPose Dataset (all images and annotation files in this\nrepository) is licensed under the Creative Commons Attribution 4.0\nInternational License.\n\nYou are free to:\n  - Share: copy and redistribute the material in any medium or format.\n  - Adapt: remix, transform, and build upon the material for any purpose,\n    even commercially.\n\nUnder the following terms:\n  - Attribution: You must give appropriate credit, provide a link to the\n    license, and indicate if changes were made. You may do so in any\n    reasonable manner, but not in any way that suggests the licensor\n    endorses you or your use.\n\nFull license text:\n  https://creativecommons.org/licenses/by/4.0/legalcode\n\nHuman-readable summary:\n  https:",
+        "licence_declared": "CC BY 4.0"
+      },
+      "audit": {
+        "decision": "usable_now",
+        "label_fa": "قابل استفادهٔ فوری",
+        "reason_fa": "محتوا در دسترس و مجوز قابل‌خواندن است.",
+        "availability": "payload_in_repo",
+        "licence_state": "verified",
+        "licence_declared": "CC BY 4.0",
+        "fit_for": [
+          "pose_extraction_evaluation",
+          "segmentation_bbox_check",
+          "lab_pipeline_robustness"
+        ],
+        "evidence_gaps_fa": []
+      }
+    },
+    {
+      "id": "musdis_sports",
+      "title": "MusDis-Sports Dataset",
+      "group": "A_pose_geometry",
+      "host": {
+        "type": "github",
+        "repo": "mak-raiaan/MusDis-Sports_Dataset",
+        "branch": "main"
+      },
+      "url": "https://github.com/mak-raiaan/MusDis-Sports_Dataset",
+      "access": "request_by_email",
+      "access_note_fa": "درخواست با ایمیل دانشگاهی به نویسنده؛ داده در Google Drive است، نه در مخزن.",
+      "claimed_fa": "۸٬۹۸۹ نمونه، ۶۶ مختصات اسکلتی، برچسب REBA کلاس ۱ تا ۸",
+      "fit_for": [
+        "pose_geometry_research",
+        "ergonomic_risk_reference"
+      ],
+      "not_for_fa": "ارزیابی پاسچر ایستادهٔ بالینی نیست؛ دادهٔ ورزشی/ارگونومیک است و برچسب REBA با شاخص‌های ما یکی نیست.",
+      "intended_use_here_fa": "فقط پژوهش دربارهٔ رابطهٔ هندسه با ریسک؛ نه آموزش مدل تشخیص و نه تغییر آستانه‌ها.",
+      "snapshot": {
+        "reachable": true,
+        "error": null,
+        "host": "github",
+        "repo": "mak-raiaan/MusDis-Sports_Dataset",
+        "size_kb": 4039,
+        "default_branch": "main",
+        "license_spdx": null,
+        "archived": false,
+        "updated_at": "2025-06-14",
+        "stars": 1,
+        "description": "",
+        "file_count": 3,
+        "truncated": false,
+        "payload_files": 1,
+        "payload_examples": [
+          "Pictures/OverallModel.png"
+        ],
+        "annotation_files": [],
+        "has_license_file": false,
+        "has_readme": true
+      },
+      "audit": {
+        "decision": "usable_after_request",
+        "label_fa": "نیازمند درخواست/قرارداد",
+        "reason_fa": "محتوا در مخزن نیست؛ پس از دریافت کتبی و تأیید مجوز، قابل بررسی است.",
+        "availability": "payload_in_repo",
+        "licence_state": "unverified",
+        "licence_declared": null,
+        "fit_for": [
+          "pose_geometry_research",
+          "ergonomic_risk_reference"
+        ],
+        "evidence_gaps_fa": [
+          "فایل مجوز قابل‌خواندن پیدا نشد یا متن آن مجوز شناخته‌شده‌ای نیست؛ ادعای README مجوز نیست.",
+          "داده فقط با درخواست/قرارداد در اختیار قرار می‌گیرد؛ شرایط استفاده باید کتبی روشن شود."
+        ]
+      }
+    },
+    {
+      "id": "mendeley_posture_10_69",
+      "title": "Posture data from people aged 10 to 69 (Mendeley)",
+      "group": "A_posture_reference",
+      "host": {
+        "type": "external",
+        "url": "https://data.mendeley.com/datasets/5tv354mhs3/2"
+      },
+      "url": "https://data.mendeley.com/datasets/5tv354mhs3/2",
+      "access": "external_download",
+      "claimed_fa": "۱٬۱۴۹ نفر، اندازه‌گیری stereophotogrammetry، شاخص‌های کیفوز/لوردوز، ادعای CC BY 4.0",
+      "fit_for": [
+        "biomechanical_reference_values"
+      ],
+      "not_for_fa": "داده CSV است نه عکس؛ چیزی به مدل بینایی یاد نمی‌دهد.",
+      "intended_use_here_fa": "فقط به‌عنوان مرجع عددی برای مقایسهٔ توزیع شاخص‌ها؛ نه برای آموزش و نه برای کالیبراسیون خودکار.",
+      "snapshot": {
+        "reachable": false,
+        "host": "external",
+        "url": "https://data.mendeley.com/datasets/5tv354mhs3/2",
+        "error": "external_host_not_allowed_in_this_environment"
+      },
+      "audit": {
+        "decision": "external_manual_check",
+        "label_fa": "خارج از دسترس این محیط — بازبینی دستی",
+        "reason_fa": "از این محیط قابل بازبینی نیست؛ باید دستی بررسی شود.",
+        "availability": "unknown",
+        "licence_state": "unknown",
+        "licence_declared": null,
+        "fit_for": [
+          "biomechanical_reference_values"
+        ],
+        "evidence_gaps_fa": [
+          "دسترسی به میزبان از این محیط ممکن نیست؛ وجود و حجم داده تأیید نشد."
+        ]
+      }
+    },
+    {
+      "id": "vogtareuth_human_pose",
+      "title": "Vogtareuth Human Pose Dataset",
+      "group": "B_motion",
+      "host": {
+        "type": "github",
+        "repo": "tum-i6/Vogtareuth-Human-Pose-Dataset",
+        "branch": "main"
+      },
+      "url": "https://github.com/tum-i6/Vogtareuth-Human-Pose-Dataset",
+      "access": "external_download",
+      "access_note_fa": "داده در Zenodo (DOI 10.5281/zenodo.17382222) است؛ مخزن فقط README و نوت‌بوک دارد.",
+      "claimed_fa": "۳۰ ضبط، ۱۲ کودک، ۲۵ مفصل، تصاویر depth + CSV دوبعدی/سه‌بعدی",
+      "fit_for": [
+        "motion_analysis_future"
+      ],
+      "not_for_fa": "depth است نه RGB معمولی؛ کودک و حرکت توان‌بخشی؛ برای پاسچر ایستادهٔ بزرگسال مناسب نیست.",
+      "intended_use_here_fa": "فقط برای مرحلهٔ آیندهٔ تحلیل حرکت.",
+      "snapshot": {
+        "reachable": true,
+        "error": null,
+        "host": "github",
+        "repo": "tum-i6/Vogtareuth-Human-Pose-Dataset",
+        "size_kb": 12,
+        "default_branch": "main",
+        "license_spdx": "MIT",
+        "archived": false,
+        "updated_at": "2025-10-21",
+        "stars": 1,
+        "description": "",
+        "file_count": 3,
+        "truncated": false,
+        "payload_files": 0,
+        "payload_examples": [],
+        "annotation_files": [],
+        "has_license_file": true,
+        "has_readme": true,
+        "licence_path": "LICENSE",
+        "licence_text_head": "MIT License\n\nCopyright (c) 2025 TUM - Robotics, Artificial Intelligence and Real-time Systems\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABIL",
+        "licence_declared": "MIT"
+      },
+      "audit": {
+        "decision": "reference_only",
+        "label_fa": "فقط مرجع مفهومی",
+        "reason_fa": "مخزن فقط مستندات دارد؛ دادهٔ واقعی در دسترس نیست.",
+        "availability": "documentation_only",
+        "licence_state": "verified",
+        "licence_declared": "MIT",
+        "fit_for": [
+          "motion_analysis_future"
+        ],
+        "evidence_gaps_fa": [
+          "این مجوز متنِ مخزن کد است؛ مجوز دادهٔ میزبانی‌شده جداگانه باید بررسی شود.",
+          "برای این مرحله از پروژه استفاده نمی‌شود؛ فقط برای مرحلهٔ آینده ثبت شده است."
+        ]
+      }
+    },
+    {
+      "id": "uco_physical_rehabilitation",
+      "title": "UCO Physical Rehabilitation",
+      "group": "B_motion",
+      "host": {
+        "type": "github",
+        "repo": "AVAuco/ucophyrehab",
+        "branch": "main"
+      },
+      "url": "https://github.com/AVAuco/ucophyrehab",
+      "access": "request_by_email",
+      "access_note_fa": "درخواست با ایمیل به inforeha@uco.es؛ مخزن فقط مستندات دارد.",
+      "claimed_fa": "۲۷ نفر، ۲٬۱۶۰ ویدئو، ۱۶ حرکت توان‌بخشی، ۵ دوربین RGB",
+      "fit_for": [
+        "motion_analysis_future"
+      ],
+      "not_for_fa": "ویدئوی تمرین توان‌بخشی است، نه عکس تمام‌قد ایستاده.",
+      "intended_use_here_fa": "فقط مرحلهٔ آیندهٔ تحلیل حرکت و مقاومت به تغییر زاویهٔ دوربین.",
+      "snapshot": {
+        "reachable": true,
+        "error": null,
+        "host": "github",
+        "repo": "AVAuco/ucophyrehab",
+        "size_kb": 2022,
+        "default_branch": "main",
+        "license_spdx": null,
+        "archived": false,
+        "updated_at": "2026-10-19",
+        "stars": 16,
+        "description": "Physical Rehabilitation dataset from the AVA group at the University of Cordoba",
+        "file_count": 8,
+        "truncated": false,
+        "payload_files": 4,
+        "payload_examples": [
+          "img/dataset_web_pixel.png",
+          "img/plano_lab_v2_3d.png",
+          "img/ucophyrehab_2d.png",
+          "img/ucophyrehab_3d.png"
+        ],
+        "annotation_files": [],
+        "has_license_file": false,
+        "has_readme": true
+      },
+      "audit": {
+        "decision": "usable_after_request",
+        "label_fa": "نیازمند درخواست/قرارداد",
+        "reason_fa": "محتوا در مخزن نیست؛ پس از دریافت کتبی و تأیید مجوز، قابل بررسی است.",
+        "availability": "payload_in_repo",
+        "licence_state": "unverified",
+        "licence_declared": null,
+        "fit_for": [
+          "motion_analysis_future"
+        ],
+        "evidence_gaps_fa": [
+          "فایل مجوز قابل‌خواندن پیدا نشد یا متن آن مجوز شناخته‌شده‌ای نیست؛ ادعای README مجوز نیست.",
+          "داده فقط با درخواست/قرارداد در اختیار قرار می‌گیرد؛ شرایط استفاده باید کتبی روشن شود.",
+          "برای این مرحله از پروژه استفاده نمی‌شود؛ فقط برای مرحلهٔ آینده ثبت شده است."
+        ]
+      }
+    },
+    {
+      "id": "rehab26_viewangles",
+      "title": "REHAB26-ViewAngles",
+      "group": "B_motion",
+      "host": {
+        "type": "external",
+        "url": "https://zenodo.org/records/23018128"
+      },
+      "url": "https://zenodo.org/records/23018128",
+      "access": "external_download",
+      "access_note_fa": "شمارهٔ رکورد در منبع اولیه مشکوک است؛ پیش از استناد باید دستی بازبینی شود.",
+      "claimed_fa": "۱٬۶۶۵ تکرار تمرین، ۵ نفر، ۳ زاویهٔ دوربین، برچسب صحیح/غلط، مختصات MediaPipe",
+      "fit_for": [
+        "motion_analysis_future"
+      ],
+      "not_for_fa": "تمرین‌محور است؛ برای پاسچر ایستاده کاربرد ندارد.",
+      "intended_use_here_fa": "فقط مرحلهٔ آینده؛ فعلاً حتی وجود و مجوزش تأیید نشده.",
+      "snapshot": {
+        "reachable": false,
+        "host": "external",
+        "url": "https://zenodo.org/records/23018128",
+        "error": "external_host_not_allowed_in_this_environment"
+      },
+      "audit": {
+        "decision": "external_manual_check",
+        "label_fa": "خارج از دسترس این محیط — بازبینی دستی",
+        "reason_fa": "از این محیط قابل بازبینی نیست؛ باید دستی بررسی شود.",
+        "availability": "unknown",
+        "licence_state": "unknown",
+        "licence_declared": null,
+        "fit_for": [
+          "motion_analysis_future"
+        ],
+        "evidence_gaps_fa": [
+          "دسترسی به میزبان از این محیط ممکن نیست؛ وجود و حجم داده تأیید نشد.",
+          "برای این مرحله از پروژه استفاده نمی‌شود؛ فقط برای مرحلهٔ آینده ثبت شده است."
+        ]
+      }
+    },
+    {
+      "id": "kyphosis_eos_msk",
+      "title": "Kyphosis Dataset — EOS Imaging (mskdatabase)",
+      "group": "A_posture_reference",
+      "host": {
+        "type": "external",
+        "url": "https://mskdatabase.com/kyphosis"
+      },
+      "url": "https://mskdatabase.com/kyphosis",
+      "access": "request_contract",
+      "access_note_fa": "دسترسی پژوهشی غیرتجاری با قرارداد؛ نمونهٔ پنج بیمار بدون قرارداد.",
+      "claimed_fa": "۱۰۰ تصویر تمام‌بدن EOS با اندازه‌گیری متخصص (Cobb، پارامترهای لگن، SVA)",
+      "fit_for": [
+        "radiology_reference_only"
+      ],
+      "not_for_fa": "رادیوگرافی است، ورودی برنامهٔ ما عکس معمولی موبایل است؛ آموزش روی آن مدل ما را به ورودی اشتباه عادت می‌دهد.",
+      "intended_use_here_fa": "فقط مرجع مفهومی برای تعریف شاخص‌ها؛ در کد استفاده نمی‌شود.",
+      "snapshot": {
+        "reachable": false,
+        "host": "external",
+        "url": "https://mskdatabase.com/kyphosis",
+        "error": "external_host_not_allowed_in_this_environment"
+      },
+      "audit": {
+        "decision": "usable_after_request",
+        "label_fa": "نیازمند درخواست/قرارداد",
+        "reason_fa": "محتوا در مخزن نیست؛ پس از دریافت کتبی و تأیید مجوز، قابل بررسی است.",
+        "availability": "unknown",
+        "licence_state": "unknown",
+        "licence_declared": null,
+        "fit_for": [
+          "radiology_reference_only"
+        ],
+        "evidence_gaps_fa": [
+          "دسترسی به میزبان از این محیط ممکن نیست؛ وجود و حجم داده تأیید نشد.",
+          "داده فقط با درخواست/قرارداد در اختیار قرار می‌گیرد؛ شرایط استفاده باید کتبی روشن شود."
+        ]
+      }
+    },
+    {
+      "id": "ikorn_sitting",
+      "title": "Sitting Posture — IKORN (Roboflow Universe)",
+      "group": "C_narrow",
+      "host": {
+        "type": "external",
+        "url": "https://universe.roboflow.com/"
+      },
+      "url": "https://universe.roboflow.com/",
+      "access": "external_download",
+      "access_note_fa": "روی Roboflow؛ از این محیط قابل بازبینی نیست.",
+      "claimed_fa": "۶۵۵ تصویر نشسته",
+      "fit_for": [
+        "seated_only"
+      ],
+      "not_for_fa": "کاملاً نشسته است؛ با پروتکل ایستادهٔ ما ناسازگار.",
+      "intended_use_here_fa": "استفاده نمی‌شود.",
+      "snapshot": {
+        "reachable": false,
+        "host": "external",
+        "url": "https://universe.roboflow.com/",
+        "error": "external_host_not_allowed_in_this_environment"
+      },
+      "audit": {
+        "decision": "rejected",
+        "label_fa": "کنار گذاشته شد",
+        "reason_fa": "خارج از دامنه: دادهٔ نشسته/طبقه‌بندی است، نه پوشش تمام‌قد ایستاده.",
+        "availability": "unknown",
+        "licence_state": "unknown",
+        "licence_declared": null,
+        "fit_for": [
+          "seated_only"
+        ],
+        "evidence_gaps_fa": [
+          "دسترسی به میزبان از این محیط ممکن نیست؛ وجود و حجم داده تأیید نشد."
+        ]
+      }
+    },
+    {
+      "id": "sitting_posture_classification",
+      "title": "Sitting Posture Classification (Roboflow Universe)",
+      "group": "C_narrow",
+      "host": {
+        "type": "external",
+        "url": "https://universe.roboflow.com/"
+      },
+      "url": "https://universe.roboflow.com/",
+      "access": "external_download",
+      "access_note_fa": "روی Roboflow؛ از این محیط قابل بازبینی نیست.",
+      "claimed_fa": "۹۳۸ تصویر، سه کلاس نشستن",
+      "fit_for": [
+        "seated_only"
+      ],
+      "not_for_fa": "نشسته و طبقه‌بندی سه‌کلاسی؛ برای هندسهٔ ایستاده بی‌فایده است.",
+      "intended_use_here_fa": "استفاده نمی‌شود.",
+      "snapshot": {
+        "reachable": false,
+        "host": "external",
+        "url": "https://universe.roboflow.com/",
+        "error": "external_host_not_allowed_in_this_environment"
+      },
+      "audit": {
+        "decision": "rejected",
+        "label_fa": "کنار گذاشته شد",
+        "reason_fa": "خارج از دامنه: دادهٔ نشسته/طبقه‌بندی است، نه پوشش تمام‌قد ایستاده.",
+        "availability": "unknown",
+        "licence_state": "unknown",
+        "licence_declared": null,
+        "fit_for": [
+          "seated_only"
+        ],
+        "evidence_gaps_fa": [
+          "دسترسی به میزبان از این محیط ممکن نیست؛ وجود و حجم داده تأیید نشد."
+        ]
+      }
+    },
+    {
+      "id": "ai_posture_monitor",
+      "title": "AI-Posture-Monitor",
+      "group": "C_narrow",
+      "host": {
+        "type": "github",
+        "repo": "pat2echo/AI-Posture-Monitor",
+        "branch": "master"
+      },
+      "url": "https://github.com/pat2echo/AI-Posture-Monitor",
+      "access": "open",
+      "claimed_fa": "۱۱۳ تصویر/ویدئوی کوتاه برای ایستادن، نشستن، خم‌شدن و افتادن",
+      "fit_for": [
+        "pipeline_smoke_test"
+      ],
+      "not_for_fa": "عمدتاً یک فرد؛ برای آموزش یا اعتبارسنجی آماری کافی نیست.",
+      "intended_use_here_fa": "حداکثر آزمایش دود مسیر پردازش، نه ارزیابی.",
+      "snapshot": {
+        "reachable": true,
+        "error": null,
+        "host": "github",
+        "repo": "pat2echo/AI-Posture-Monitor",
+        "size_kb": 2026,
+        "default_branch": "master",
+        "license_spdx": null,
+        "archived": false,
+        "updated_at": "2026-07-14",
+        "stars": 0,
+        "description": "Indoor AI Driven Posture Analysis Fall Detection System for the Elderly",
+        "file_count": 136,
+        "truncated": false,
+        "payload_files": 23,
+        "payload_examples": [
+          "ai_posture_monitor_package/tests/fall_results.csv",
+          "ai_posture_monitor_package/tests/stand-2.jpg",
+          "labels/fall_detection_10.csv",
+          "labels/fall_detection_4.csv",
+          "labels/fall_detection_5.csv"
+        ],
+        "annotation_files": [
+          "ai_posture_monitor_package/tests/fall_results.csv",
+          "labels/fall_detection_10.csv",
+          "labels/fall_detection_4.csv",
+          "labels/fall_detection_5.csv",
+          "labels/fall_detection_5_6_8.csv"
+        ],
+        "has_license_file": true,
+        "has_readme": true,
+        "licence_path": "ai_posture_monitor_package/LICENSE",
+        "licence_text_head": "",
+        "licence_declared": "unrecognised"
+      },
+      "audit": {
+        "decision": "usable_after_licence_check",
+        "label_fa": "محتوا هست، مجوز تأیید نشده",
+        "reason_fa": "محتوا هست ولی مجوز تأیید نشده؛ تا تأیید، در آموزش استفاده نمی‌شود.",
+        "availability": "payload_in_repo",
+        "licence_state": "declared_only",
+        "licence_declared": "unrecognised",
+        "fit_for": [
+          "pipeline_smoke_test"
+        ],
+        "evidence_gaps_fa": [
+          "فایل مجوز قابل‌خواندن پیدا نشد یا متن آن مجوز شناخته‌شده‌ای نیست؛ ادعای README مجوز نیست."
+        ]
+      }
+    },
+    {
+      "id": "easeur_exercise_kb",
+      "title": "Easeur Exercise Knowledge Base",
+      "group": "D_exercise_knowledge",
+      "host": {
+        "type": "github",
+        "repo": "founder-easeur/exercise-dataset",
+        "branch": "main"
+      },
+      "url": "https://github.com/founder-easeur/exercise-dataset",
+      "access": "open",
+      "claimed_fa": "۱۸۴ تمرین، ۱۲۱ ساختار آناتومیک، ۱۰ منبع ثبت‌شده، ادعای ثبت مجوز به‌ازای هر فیلد",
+      "fit_for": [
+        "exercise_knowledge_future"
+      ],
+      "not_for_fa": "منبع علمی مستقل نیست و مجوز مخزن مشخص نیست؛ تمرین‌ها باید تک‌به‌تک با متخصص بازبینی شوند.",
+      "intended_use_here_fa": "فعلاً هیچ؛ فقط برای مرحلهٔ آیندهٔ بانک دانش تمرین بررسی می‌شود.",
+      "snapshot": {
+        "reachable": true,
+        "error": null,
+        "host": "github",
+        "repo": "founder-easeur/exercise-dataset",
+        "size_kb": 13464,
+        "default_branch": "main",
+        "license_spdx": null,
+        "archived": false,
+        "updated_at": "2026-11-02",
+        "stars": 1,
+        "description": "",
+        "file_count": 185,
+        "truncated": false,
+        "payload_files": 13,
+        "payload_examples": [
+          "backend/media/exercises/ankle-foot.png",
+          "backend/media/exercises/chest.png",
+          "backend/media/exercises/elbow-forearm.png",
+          "backend/media/exercises/hip.png",
+          "backend/media/exercises/jaw.png"
+        ],
+        "annotation_files": [
+          "backend/corpus/manifest.json",
+          "exports/body-regions.json",
+          "exports/exercises.json",
+          "exports/muscles.json",
+          "frontend/package-lock.json"
+        ],
+        "has_license_file": false,
+        "has_readme": true
+      },
+      "audit": {
+        "decision": "reference_only",
+        "label_fa": "فقط مرجع مفهومی",
+        "reason_fa": "محتوا هست، ولی برای این مرحله از پروژه نیست؛ فقط برای مرحلهٔ آینده ثبت شده.",
+        "availability": "payload_in_repo",
+        "licence_state": "unverified",
+        "licence_declared": null,
+        "fit_for": [
+          "exercise_knowledge_future"
+        ],
+        "evidence_gaps_fa": [
+          "فایل مجوز قابل‌خواندن پیدا نشد یا متن آن مجوز شناخته‌شده‌ای نیست؛ ادعای README مجوز نیست.",
+          "برای این مرحله از پروژه استفاده نمی‌شود؛ فقط برای مرحلهٔ آینده ثبت شده است."
+        ]
+      }
+    }
+  ]
+}

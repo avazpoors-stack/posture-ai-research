@@ -1,0 +1,413 @@
+{
+  "generator": "posture_ai.lab.synthetic",
+  "generator_version": "lab-synthetic/0.2",
+  "scenario_count": 16,
+  "scenarios": {
+    "symmetric_baseline": {
+      "tags": [
+        "baseline"
+      ],
+      "note_fa": "وضعیت متقارن و بدون انحراف",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "symmetric_baseline.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    },
+    "shoulder_tilt_positive": {
+      "tags": [
+        "shoulder"
+      ],
+      "note_fa": "شانهٔ راست پایین‌تر",
+      "params": {
+        "shoulder_tilt_deg": 6.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "shoulder_tilt_positive.json",
+      "expected": {
+        "F01": 6.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    },
+    "shoulder_tilt_negative": {
+      "tags": [
+        "shoulder"
+      ],
+      "note_fa": "شانهٔ چپ پایین‌تر",
+      "params": {
+        "shoulder_tilt_deg": -6.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "shoulder_tilt_negative.json",
+      "expected": {
+        "F01": -6.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    },
+    "hip_tilt_positive": {
+      "tags": [
+        "hip"
+      ],
+      "note_fa": "لگن با شیب مثبت",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 4.5,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "hip_tilt_positive.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 4.5,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    },
+    "hip_tilt_negative": {
+      "tags": [
+        "hip"
+      ],
+      "note_fa": "لگن با شیب منفی",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": -4.5,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "hip_tilt_negative.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": -4.5,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    },
+    "shoulder_midpoint_shift_right": {
+      "tags": [
+        "trunk"
+      ],
+      "note_fa": "جابجایی افقی مرکز شانه به سمت راست",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.08,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "shoulder_midpoint_shift_right.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": 0.08,
+        "L01": 0.0,
+        "L02": 3.521
+      }
+    },
+    "shoulder_midpoint_shift_left": {
+      "tags": [
+        "trunk"
+      ],
+      "note_fa": "جابجایی افقی مرکز شانه به سمت چپ",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": -0.08,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "shoulder_midpoint_shift_left.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": -0.08,
+        "L01": 0.0,
+        "L02": -3.521
+      }
+    },
+    "head_offset": {
+      "tags": [
+        "head"
+      ],
+      "note_fa": "انحراف جانبی سر",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.18,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "head_offset.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": 0.18,
+        "L02": 0.0
+      }
+    },
+    "trunk_lean": {
+      "tags": [
+        "trunk"
+      ],
+      "note_fa": "تنهٔ متمایل با انحراف سر",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.2,
+        "head_offset_ratio": 0.2,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "trunk_lean.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": 0.2,
+        "L01": 0.2,
+        "L02": 8.746
+      }
+    },
+    "combined_asymmetry": {
+      "tags": [
+        "combined"
+      ],
+      "note_fa": "ترکیب عدم‌تقارن شانه، لگن و سر",
+      "params": {
+        "shoulder_tilt_deg": 5.0,
+        "hip_tilt_deg": -3.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.12,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "combined_asymmetry.json",
+      "expected": {
+        "F01": 5.0,
+        "F02": -3.0,
+        "F03": 0.0,
+        "L01": 0.12,
+        "L02": 0.0
+      }
+    },
+    "mirrored_capture": {
+      "tags": [
+        "mirror"
+      ],
+      "note_fa": "تصویر آینه‌ای: قدر مطلق حفظ، علامت برعکس",
+      "params": {
+        "shoulder_tilt_deg": 5.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": true,
+        "full_body": true
+      },
+      "landmarks_file": "mirrored_capture.json",
+      "expected": {
+        "F01": -5.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    },
+    "low_visibility": {
+      "tags": [
+        "visibility"
+      ],
+      "note_fa": "visibility پایین در همهٔ نقاط",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.35,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "low_visibility.json",
+      "expected": {
+        "F01": null,
+        "F02": null,
+        "F03": null,
+        "L01": null,
+        "L02": null
+      }
+    },
+    "hidden_nose": {
+      "tags": [
+        "missing"
+      ],
+      "note_fa": "نقطهٔ سر نامشهود",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [
+          "nose"
+        ],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "hidden_nose.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": null,
+        "L02": 0.0
+      }
+    },
+    "hidden_right_hip": {
+      "tags": [
+        "missing"
+      ],
+      "note_fa": "لگن راست نامشهود",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [
+          "right_hip"
+        ],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "hidden_right_hip.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": null,
+        "F03": null,
+        "L01": 0.0,
+        "L02": null
+      }
+    },
+    "out_of_frame_shoulder": {
+      "tags": [
+        "range"
+      ],
+      "note_fa": "مختصات خارج از محدودهٔ تصویر",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [
+          "left_shoulder"
+        ],
+        "mirror": false,
+        "full_body": true
+      },
+      "landmarks_file": "out_of_frame_shoulder.json",
+      "expected": {
+        "F01": null,
+        "F02": 0.0,
+        "F03": null,
+        "L01": null,
+        "L02": null
+      }
+    },
+    "cropped_legs": {
+      "tags": [
+        "framing"
+      ],
+      "note_fa": "فرد ناقص یا خارج از کادر",
+      "params": {
+        "shoulder_tilt_deg": 0.0,
+        "hip_tilt_deg": 0.0,
+        "shoulder_mid_offset": 0.0,
+        "head_offset_ratio": 0.0,
+        "visibility": 0.96,
+        "hidden": [],
+        "out_of_frame": [],
+        "mirror": false,
+        "full_body": false
+      },
+      "landmarks_file": "cropped_legs.json",
+      "expected": {
+        "F01": 0.0,
+        "F02": 0.0,
+        "F03": 0.0,
+        "L01": 0.0,
+        "L02": 0.0
+      }
+    }
+  }
+}

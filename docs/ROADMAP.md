@@ -13,6 +13,12 @@
 | P4 — reliability and evaluation | ⛔ Blocked | not started | P3 complete | quality-gated data required |
 | P5 — limited ML and API | ⛔ Blocked | not started | P4 evidence | independent evaluation required |
 | P6 — professional-use readiness | ⛔ Blocked | not started | P5 evidence | risk/privacy/usability work required |
+| Experimental track — single-image lab + evaluation data | 🧪 Active | `arena/fc89077d-posture-ai-research` (v0.4 lab, steps 1–5 of the data track) | COCO val2017 run on the operator's machine + expert-dataset capture protocol | COCO/MPII are not reachable from the development sandbox |
+
+> **Status snapshot (2026-12-01):** the lab track is at v0.4 for the single-image MVP, and the
+> evaluation-data track has reached "measurement ready": audit → importer → geometry agreement →
+> uncertainty. Nothing in that track has produced a clinically meaningful number yet, and nothing
+> has been merged into a phase gate. Feature Registry is unchanged (`enabled: false`).
 
 ## P0 — Safety, terminology, and data integrity
 
@@ -100,7 +106,43 @@ Only after P4. Planned deliverables: model card, view-aware serialized pipeline,
 
 Planned deliverables: privacy/DPIA work, security controls, risk management, usability study and regulatory assessment before any clinical-use claim.
 
+## Experimental track — single-image lab (outside phase gates)
+
+**Status:** 🧪 Built (v0.4) plus evaluation-data track steps 1–5, not part of P1 evidence.
+
+A dependency-light MVP analyses one full-body front-view photo end to end: sanitization → quality gate → MediaPipe landmarks → deterministic 2D geometry → silhouette metrics → optional Qwen3-VL description via Ollama → Persian report (JSON/Markdown/HTML, PDF via browser print) → optional SQLite persistence.
+
+Version 0.2 adds: metadata-free sanitized image path, loopback-by-default server, exact model-tag matching, global model-text filter, q0 short-circuit, synthetic data generator with an independent reference implementation, public-dataset evaluation tooling with licence manifest, silhouette engine with its own reliability gate, and the SQLite repository.
+
+Version 0.4 adds: the two segmentation candidates stay independent and clearly labelled (selfie model vs landmark hull, `not_assessable` when landmarks are insufficient), an explicit save-artifacts action with per-method folders and `run_metadata.json`, SQLite schema v2 records the silhouette backend/status and the per-stage confidence, and a ready-to-run comparison protocol for our own photos (failure rate, landmark-anchored boundary deviation, manual-outline IoU, limb coverage, clothing stability). No default backend is declared and no threshold was tuned.
+
+Evaluation-data track (2026-12-01, five steps): dataset audit of 11 candidates
+(`datasets/audit_report.json`); a licence-checked importer for SelfMadeHumanPose that feeds the
+evaluation path only (`tools/import_dataset.py`, `docs/LAB_DATASET_IMPORT_FA.md`); an acquisition
+plan for COCO/MPII/Mendeley with licence splits and a subject-safe split rule
+(`docs/LAB_DATA_ACQUISITION_FA.md`); a geometry-agreement measurement of reference vs extracted
+landmarks with bbox person matching (`tools/compare_landmark_geometry.py`,
+`docs/LAB_GEOMETRY_AGREEMENT_FA.md`); a COCO importer with per-image licence filtering and a
+geometry-only view heuristic (`tools/import_coco.py`, `docs/LAB_COCO_IMPORT_FA.md`); and a
+data-sufficiency layer with seeded bootstrap confidence intervals and an explicit
+`insufficient_n` verdict below 30 pairs (`tools/geometry_uncertainty.py`,
+`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`). The real five-pair run gives F01 median 9.89° with a 95%
+interval of [1.62°, 75.43°] — an observation, not an estimate. No threshold was tuned and no
+model was trained.
+
+Version 0.3 adds: the silhouette is actually visible (server returns the mask for that one analysis, UI has photo/skeleton and silhouette views, PDF prints both), q1 captures are no longer sent to the vision model, every stage reports status and confidence in JSON/Markdown/HTML and the DB, run history is readable from the web UI, segmentation backends are compared against pixel-exact synthetic masks and dataset bounding boxes (`tools/benchmark_segmentation.py`), and `tools/verify_qwen.py` documents that a real 4B/8B run must happen on the operator's machine.
+
+Guardrails:
+- `configs/feature_registry.yaml` stays untouched; all four candidates remain `enabled: false`;
+- no P0/P1 module imports `posture_ai.lab` (enforced by `tools/check_lab_isolation.py` in CI);
+- every number comes from `geometry_engine`; model output is allow-listed and numeric/disease claims are dropped and recorded;
+- images are processed in memory and never written to disk by the app.
+
+Documentation: `docs/LAB_MVP_FA.md`.
+
 ## Change Log
+- **2026-12-01:** Evaluation-data track steps 1–5: dataset audit, evaluation-only importer, acquisition plan, geometry agreement (5 comparable pairs, 20 `no_pose_detected` of 26), COCO importer with per-image licence + view filters, and the uncertainty/sufficiency layer. Verdict: measurement pipeline works; no accuracy claim is supported by five pairs.
+- **2026-12-01:** Lab v0.2–v0.4: sanitized-image path, independent segmentation backends with named outputs, explicit artifact export, DB schema v3, segmentation benchmark and the comparison protocol for our own photos.
 - **2026-08-06:** P0 completed and merged to `main`.
 - **2026-08-06:** P1 protocol, metadata schema, feature registry candidates and feasibility-pilot specification created on `phase/p1-capture-research`.
 - **2026-08-06:** CI and dependency-review workflows added; no release/SLSA publishing workflow is enabled.
@@ -114,3 +156,12 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 - **2026-08-07:** P1 local Capture Intake App added so operators can select photos in an app instead of manually arranging repository folders; no pose/AI/assessment feature is enabled.
 - **2026-08-07:** Windows local EXE build/launch scripts added; generated EXE remains local and ignored by Git.
 - **2026-08-07:** Windows EXE builder updated to explicitly bundle Tcl/Tk data; Python-mode fallback added for packaging/runtime troubleshooting.
+- **2026-12-01:** Single-image lab MVP added as an isolated experimental track (`src/posture_ai/lab`, CLI, local web UI, lab isolation gate). No registry feature was enabled and the P1 exit gate is unchanged.
+- **2026-12-01:** Uncertainty layer (step 5): seeded percentile bootstrap of the median per metric, per-metric pair counts separate from "n total", indicative required-pair estimates, extraction-failure and person-mismatch rates, explicit `insufficient_n` verdict below 30 pairs. Real run on the five step-3 pairs: F01 CI [1.62, 75.43] — the 9.89 median is an observation, not an estimate. No threshold tuned.
+- **2026-12-01:** COCO importer (step 4): per-image licence filtering (NonCommercial and NoDerivatives excluded, ShareAlike flagged), geometry-only view heuristic, single-person filtering, deterministic JSONL output with manifest, shared conversion module `lab/dataset_format.py`. Built and tested against fixtures; not yet run on real COCO because the host is unreachable from this environment.
+- **2026-12-01:** Geometry agreement (step 3): `tools/compare_landmark_geometry.py` compares F01–F03/L01/L02 from dataset reference landmarks with MediaPipe extraction, matches people by bbox overlap, reports keypoint error normalised by image diagonal, and never zero-fills a missing side. Real run: 26 complete samples → 20 no-pose, 1 person mismatch, 5 compared; keypoint error median 0.0042, F01 median delta 9.9°. Five pairs prove the measurement works, not that the geometry is accurate; no threshold was tuned.
+- **2026-12-01:** Dataset import (step 2): `tools/import_dataset.py` converts SelfMadeHumanPose COCO keypoints to the internal evaluation format with explicit missing/occluded/invalid states, image/annotation/licence hashes, provenance, deterministic image-level splits and idempotent SQLite rows (schema v3). Real run: 450 annotations → 26 complete, 413 partial, 11 rejected over 391 images. Data is technically imported; it is *not* a postural or clinical reference. Also added COCO/MPII/Mendeley acquisition plan, download checker and the expert-dataset skeleton.
+- **2026-12-01:** Dataset audit (step 1 of the training path): eleven candidates checked for payload, licence text and scope fit with `tools/audit_datasets.py`; only SelfMadeHumanPose is usable now and only for evaluation. No dataset was downloaded, no model trained, no registry feature enabled.
+- **2026-12-01:** Lab MVP v0.4: independent segmentation backends with method labels, explicit artifact export with per-method folders, protocol comparison experiment (designed, awaiting our own photos). No registry feature enabled; P1 exit gate unchanged.
+- **2026-12-01:** Lab MVP v0.3: silhouette returned to the UI/report and printable, q1 blocked from the vision model, per-stage status/confidence, run history endpoint, measured segmentation-backend comparison, real-Ollama verification tool. No registry feature enabled; P1 exit gate unchanged.
+- **2026-12-01:** Lab MVP v0.2: security/privacy hardening (sanitized-only transmission, loopback default, exact model tags, global text filter, q0 short-circuit), synthetic corpus with independent reference geometry, licensed-dataset evaluation, silhouette engine, SQLite persistence, HTML/PDF reports. No registry feature enabled; P1 exit gate unchanged.

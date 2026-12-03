@@ -1,0 +1,47 @@
+{
+  "policy_version": "lab-quality/0.1",
+  "policy_status": "candidate_heuristics_not_validated",
+  "note": "Thresholds are engineering starting points for the single-image lab MVP. They are not validated limits and must not be presented as such.",
+  "resolution": {
+    "q0_below_width": 480,
+    "q0_below_height": 640,
+    "q2_min_width": 720,
+    "q2_min_height": 960,
+    "q3_min_width": 1080,
+    "q3_min_height": 1440
+  },
+  "sharpness": {
+    "q0_below": 2.5,
+    "q1_below": 5.5,
+    "q3_min": 9.0
+  },
+  "brightness": {
+    "q1_below": 40.0,
+    "q1_above": 232.0,
+    "q3_min": 70.0,
+    "q3_max": 210.0
+  },
+  "contrast": {
+    "q1_below": 16.0,
+    "q3_min": 28.0
+  },
+  "pose_framing": {
+    "landmark_visibility_min": 0.6,
+    "head_margin_min": 0.02,
+    "foot_margin_min": 0.01,
+    "body_height_ratio_min": 0.55
+  },
+  "vision_gate": {
+    "min_quality": "q2_acceptable",
+    "note": "q1 (retake required) is not sent to the vision model; ask for a new photo first."
+  },
+  "segmentation": {
+    "policy_status": "undecided_pending_protocol_comparison",
+    "fallback_backend": "mediapipe_selfie_segmentation",
+    "backends": [
+      "mediapipe_selfie_segmentation",
+      "landmark_hull"
+    ],
+    "note": "No default backend is decided. fallback_backend is used only when a request names none, so that every request still runs exactly one method. The decision waits for tools/compare_segmentation_protocol.py on our own protocol photos."
+  }
+}

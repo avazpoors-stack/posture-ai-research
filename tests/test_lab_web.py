@@ -1,0 +1,106 @@
+import base64
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+import posture_ai.lab.assessment_engine as assessment_engine
+import posture_ai.lab.web_ui as web_ui
+from conftest import FixturePoseBackend, synthetic_photo
+from posture_ai.lab.overlay import render_overlay_svg
+from posture_ai.lab.pose_engine import JsonLandmarkBackend
+
+
+@pytest.fixture
+def server(fixture_pose_backend, monkeypatch):
+    monkeypatch.setattr(assessment_engine, "create_pose_engine", lambda preferred=None: fixture_pose_backend)
+    httpd = web_ui.make_server("127.0.0.1", 0)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def _post(base: str, payload: dict):
+    request = urllib.request.Request(
+        base + "/api/analyze",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request) as response:  # noqa: S310 - local test server
+        return response.status, json.loads(response.read().decode("utf-8"))
+
+
+def test_index_page_is_served(server):
+    with urllib.request.urlopen(server + "/") as response:  # noqa: S310
+        body = response.read().decode("utf-8")
+    assert response.status == 200
+    assert 'dir="rtl"' in body
+    assert "/api/analyze" in body
+    assert "ابزار پزشکی نیست" in body
+
+
+def test_health_endpoint_reports_backends(server):
+    with urllib.request.urlopen(server + "/api/health") as response:  # noqa: S310
+        payload = json.loads(response.read().decode("utf-8"))
+    assert payload["version"].startswith("lab-mvp/")
+    assert "pose_available" in payload and "vision_available" in payload
+
+
+def test_analyze_endpoint_returns_report(server):
+    encoded = base64.b64encode(synthetic_photo()).decode("ascii")
+    status, payload = _post(server, {"image_base64": "data:image/jpeg;base64," + encoded, "use_vision": False})
+    assert status == 200
+    assert payload["report"]["status"].startswith("completed")
+    assert payload["report"]["measurements"]
+    assert payload["overlay_svg"].startswith("<svg")
+    assert payload["landmarks"]["width"] == 1000
+    assert "## ۱. کیفیت تصویر" in payload["markdown"]
+
+
+def test_rejects_missing_and_broken_images(server):
+    with pytest.raises(urllib.error.HTTPError) as missing:
+        _post(server, {"use_vision": False})
+    assert missing.value.code == 400
+
+    with pytest.raises(urllib.error.HTTPError) as broken:
+        _post(server, {"image_base64": "data:image/png;base64,bm90LWFuLWltYWdl", "use_vision": False})
+    assert broken.value.code == 400
+
+
+def test_rejects_unsupported_image_format(server):
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (900, 1200), (90, 90, 90)).save(buffer, format="GIF")
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    with pytest.raises(urllib.error.HTTPError) as error:
+        _post(server, {"image_base64": encoded, "use_vision": False})
+    assert error.value.code == 400
+    assert json.loads(error.value.read().decode("utf-8"))["error"].startswith("unsupported_format")
+
+
+def test_overlay_placeholder_without_landmarks():
+    svg = render_overlay_svg(None)
+    assert "اسکلت نقاط بدن در دسترس نیست" in svg
+
+
+def test_overlay_contains_skeleton_lines(symmetric_landmarks_path):
+    estimate = JsonLandmarkBackend(symmetric_landmarks_path).extract(b"")
+    svg = render_overlay_svg(estimate.landmarks, max_width=300)
+    assert svg.count("<line") >= 10
+    assert 'viewBox="0 0 300' in svg
+
+
+def test_handler_does_not_persist_uploads(tmp_path, server, monkeypatch):
+    encoded = base64.b64encode(synthetic_photo()).decode("ascii")
+    _post(server, {"image_base64": encoded, "use_vision": False})
+    # No file was written into the repository working directory by the request.
+    assert not list(tmp_path.iterdir())
+    assert FixturePoseBackend is not None

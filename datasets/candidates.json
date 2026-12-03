@@ -1,0 +1,151 @@
+{
+  "audited_on": "2026-12-01",
+  "purpose_fa": "ممیزی دیتاست‌های کاندید برای مسیر آزمایشگاه پاسچر: چه چیزی قابل استفاده است، با چه مجوزی، و برای کدام هدف.",
+  "scope_rules_fa": [
+    "هیچ داده‌ای در Git نگه‌داری نمی‌شود؛ فقط همین فهرست، مجوز و هش.",
+    "هیچ Feature رجیستری با این داده‌ها فعال نمی‌شود.",
+    "هیچ مدل تشخیص پزشکی با این داده‌ها آموزش داده نمی‌شود.",
+    "داده‌ای که مجوزش تأیید نشده، «قابل استفاده» اعلام نمی‌شود — حداکثر «مرجع»."
+  ],
+  "candidates": [
+    {
+      "id": "selfmade_human_pose",
+      "title": "SelfMadeHumanPose-Dataset",
+      "group": "A_pose_geometry",
+      "host": {"type": "github", "repo": "Super-Zuo-Tian/SelfMadeHumanPose-Dataset", "branch": "main"},
+      "url": "https://github.com/Super-Zuo-Tian/SelfMadeHumanPose-Dataset",
+      "access": "open",
+      "claimed_fa": "۷۷۴ عکس JPEG، ۹۱۳ جعبه، ۴۵۰ نمونه با ۱۷ keypoint، قالب COCO؛ ادعای مجوز CC BY 4.0",
+      "fit_for": ["pose_extraction_evaluation", "segmentation_bbox_check", "lab_pipeline_robustness"],
+      "not_for_fa": "برچسب پاسچر یا مرجع بالینی ندارد؛ عکس‌ها پروتکل تمام‌قد روبه‌رو نیستند.",
+      "intended_use_here_fa": "ارزیابی نرخ تشخیص و خطای MediaPipe؛ همان کاری که `run_dataset_eval.py` می‌کند."
+    },
+    {
+      "id": "musdis_sports",
+      "title": "MusDis-Sports Dataset",
+      "group": "A_pose_geometry",
+      "host": {"type": "github", "repo": "mak-raiaan/MusDis-Sports_Dataset", "branch": "main"},
+      "url": "https://github.com/mak-raiaan/MusDis-Sports_Dataset",
+      "access": "request_by_email",
+      "access_note_fa": "درخواست با ایمیل دانشگاهی به نویسنده؛ داده در Google Drive است، نه در مخزن.",
+      "claimed_fa": "۸٬۹۸۹ نمونه، ۶۶ مختصات اسکلتی، برچسب REBA کلاس ۱ تا ۸",
+      "fit_for": ["pose_geometry_research", "ergonomic_risk_reference"],
+      "not_for_fa": "ارزیابی پاسچر ایستادهٔ بالینی نیست؛ دادهٔ ورزشی/ارگونومیک است و برچسب REBA با شاخص‌های ما یکی نیست.",
+      "intended_use_here_fa": "فقط پژوهش دربارهٔ رابطهٔ هندسه با ریسک؛ نه آموزش مدل تشخیص و نه تغییر آستانه‌ها."
+    },
+    {
+      "id": "mendeley_posture_10_69",
+      "title": "Posture data from people aged 10 to 69 (Mendeley)",
+      "group": "A_posture_reference",
+      "host": {"type": "external", "url": "https://data.mendeley.com/datasets/5tv354mhs3/2"},
+      "url": "https://data.mendeley.com/datasets/5tv354mhs3/2",
+      "access": "external_download",
+      "claimed_fa": "۱٬۱۴۹ نفر، اندازه‌گیری stereophotogrammetry، شاخص‌های کیفوز/لوردوز، ادعای CC BY 4.0",
+      "fit_for": ["biomechanical_reference_values"],
+      "not_for_fa": "داده CSV است نه عکس؛ چیزی به مدل بینایی یاد نمی‌دهد.",
+      "intended_use_here_fa": "فقط به‌عنوان مرجع عددی برای مقایسهٔ توزیع شاخص‌ها؛ نه برای آموزش و نه برای کالیبراسیون خودکار."
+    },
+    {
+      "id": "vogtareuth_human_pose",
+      "title": "Vogtareuth Human Pose Dataset",
+      "group": "B_motion",
+      "host": {"type": "github", "repo": "tum-i6/Vogtareuth-Human-Pose-Dataset", "branch": "main"},
+      "url": "https://github.com/tum-i6/Vogtareuth-Human-Pose-Dataset",
+      "access": "external_download",
+      "access_note_fa": "داده در Zenodo (DOI 10.5281/zenodo.17382222) است؛ مخزن فقط README و نوت‌بوک دارد.",
+      "claimed_fa": "۳۰ ضبط، ۱۲ کودک، ۲۵ مفصل، تصاویر depth + CSV دوبعدی/سه‌بعدی",
+      "fit_for": ["motion_analysis_future"],
+      "not_for_fa": "depth است نه RGB معمولی؛ کودک و حرکت توان‌بخشی؛ برای پاسچر ایستادهٔ بزرگسال مناسب نیست.",
+      "intended_use_here_fa": "فقط برای مرحلهٔ آیندهٔ تحلیل حرکت."
+    },
+    {
+      "id": "uco_physical_rehabilitation",
+      "title": "UCO Physical Rehabilitation",
+      "group": "B_motion",
+      "host": {"type": "github", "repo": "AVAuco/ucophyrehab", "branch": "main"},
+      "url": "https://github.com/AVAuco/ucophyrehab",
+      "access": "request_by_email",
+      "access_note_fa": "درخواست با ایمیل به inforeha@uco.es؛ مخزن فقط مستندات دارد.",
+      "claimed_fa": "۲۷ نفر، ۲٬۱۶۰ ویدئو، ۱۶ حرکت توان‌بخشی، ۵ دوربین RGB",
+      "fit_for": ["motion_analysis_future"],
+      "not_for_fa": "ویدئوی تمرین توان‌بخشی است، نه عکس تمام‌قد ایستاده.",
+      "intended_use_here_fa": "فقط مرحلهٔ آیندهٔ تحلیل حرکت و مقاومت به تغییر زاویهٔ دوربین."
+    },
+    {
+      "id": "rehab26_viewangles",
+      "title": "REHAB26-ViewAngles",
+      "group": "B_motion",
+      "host": {"type": "external", "url": "https://zenodo.org/records/23018128"},
+      "url": "https://zenodo.org/records/23018128",
+      "access": "external_download",
+      "access_note_fa": "شمارهٔ رکورد در منبع اولیه مشکوک است؛ پیش از استناد باید دستی بازبینی شود.",
+      "claimed_fa": "۱٬۶۶۵ تکرار تمرین، ۵ نفر، ۳ زاویهٔ دوربین، برچسب صحیح/غلط، مختصات MediaPipe",
+      "fit_for": ["motion_analysis_future"],
+      "not_for_fa": "تمرین‌محور است؛ برای پاسچر ایستاده کاربرد ندارد.",
+      "intended_use_here_fa": "فقط مرحلهٔ آینده؛ فعلاً حتی وجود و مجوزش تأیید نشده."
+    },
+    {
+      "id": "kyphosis_eos_msk",
+      "title": "Kyphosis Dataset — EOS Imaging (mskdatabase)",
+      "group": "A_posture_reference",
+      "host": {"type": "external", "url": "https://mskdatabase.com/kyphosis"},
+      "url": "https://mskdatabase.com/kyphosis",
+      "access": "request_contract",
+      "access_note_fa": "دسترسی پژوهشی غیرتجاری با قرارداد؛ نمونهٔ پنج بیمار بدون قرارداد.",
+      "claimed_fa": "۱۰۰ تصویر تمام‌بدن EOS با اندازه‌گیری متخصص (Cobb، پارامترهای لگن، SVA)",
+      "fit_for": ["radiology_reference_only"],
+      "not_for_fa": "رادیوگرافی است، ورودی برنامهٔ ما عکس معمولی موبایل است؛ آموزش روی آن مدل ما را به ورودی اشتباه عادت می‌دهد.",
+      "intended_use_here_fa": "فقط مرجع مفهومی برای تعریف شاخص‌ها؛ در کد استفاده نمی‌شود."
+    },
+    {
+      "id": "ikorn_sitting",
+      "title": "Sitting Posture — IKORN (Roboflow Universe)",
+      "group": "C_narrow",
+      "host": {"type": "external", "url": "https://universe.roboflow.com/"},
+      "url": "https://universe.roboflow.com/",
+      "access": "external_download",
+      "access_note_fa": "روی Roboflow؛ از این محیط قابل بازبینی نیست.",
+      "claimed_fa": "۶۵۵ تصویر نشسته",
+      "fit_for": ["seated_only"],
+      "not_for_fa": "کاملاً نشسته است؛ با پروتکل ایستادهٔ ما ناسازگار.",
+      "intended_use_here_fa": "استفاده نمی‌شود."
+    },
+    {
+      "id": "sitting_posture_classification",
+      "title": "Sitting Posture Classification (Roboflow Universe)",
+      "group": "C_narrow",
+      "host": {"type": "external", "url": "https://universe.roboflow.com/"},
+      "url": "https://universe.roboflow.com/",
+      "access": "external_download",
+      "access_note_fa": "روی Roboflow؛ از این محیط قابل بازبینی نیست.",
+      "claimed_fa": "۹۳۸ تصویر، سه کلاس نشستن",
+      "fit_for": ["seated_only"],
+      "not_for_fa": "نشسته و طبقه‌بندی سه‌کلاسی؛ برای هندسهٔ ایستاده بی‌فایده است.",
+      "intended_use_here_fa": "استفاده نمی‌شود."
+    },
+    {
+      "id": "ai_posture_monitor",
+      "title": "AI-Posture-Monitor",
+      "group": "C_narrow",
+      "host": {"type": "github", "repo": "pat2echo/AI-Posture-Monitor", "branch": "master"},
+      "url": "https://github.com/pat2echo/AI-Posture-Monitor",
+      "access": "open",
+      "claimed_fa": "۱۱۳ تصویر/ویدئوی کوتاه برای ایستادن، نشستن، خم‌شدن و افتادن",
+      "fit_for": ["pipeline_smoke_test"],
+      "not_for_fa": "عمدتاً یک فرد؛ برای آموزش یا اعتبارسنجی آماری کافی نیست.",
+      "intended_use_here_fa": "حداکثر آزمایش دود مسیر پردازش، نه ارزیابی."
+    },
+    {
+      "id": "easeur_exercise_kb",
+      "title": "Easeur Exercise Knowledge Base",
+      "group": "D_exercise_knowledge",
+      "host": {"type": "github", "repo": "founder-easeur/exercise-dataset", "branch": "main"},
+      "url": "https://github.com/founder-easeur/exercise-dataset",
+      "access": "open",
+      "claimed_fa": "۱۸۴ تمرین، ۱۲۱ ساختار آناتومیک، ۱۰ منبع ثبت‌شده، ادعای ثبت مجوز به‌ازای هر فیلد",
+      "fit_for": ["exercise_knowledge_future"],
+      "not_for_fa": "منبع علمی مستقل نیست و مجوز مخزن مشخص نیست؛ تمرین‌ها باید تک‌به‌تک با متخصص بازبینی شوند.",
+      "intended_use_here_fa": "فعلاً هیچ؛ فقط برای مرحلهٔ آیندهٔ بانک دانش تمرین بررسی می‌شود."
+    }
+  ]
+}

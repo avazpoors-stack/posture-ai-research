@@ -1,0 +1,21 @@
+{
+  "width": 1000,
+  "height": 1500,
+  "landmarks": [
+    {"name": "nose", "x": 0.5, "y": 0.16, "visibility": 0.99, "presence": 1.0},
+    {"name": "left_ear", "x": 0.465, "y": 0.15, "visibility": 0.9, "presence": 1.0},
+    {"name": "right_ear", "x": 0.535, "y": 0.15, "visibility": 0.9, "presence": 1.0},
+    {"name": "left_shoulder", "x": 0.4, "y": 0.30, "visibility": 0.97, "presence": 1.0},
+    {"name": "right_shoulder", "x": 0.6, "y": 0.30, "visibility": 0.97, "presence": 1.0},
+    {"name": "left_elbow", "x": 0.36, "y": 0.45, "visibility": 0.9, "presence": 1.0},
+    {"name": "right_elbow", "x": 0.64, "y": 0.45, "visibility": 0.9, "presence": 1.0},
+    {"name": "left_wrist", "x": 0.34, "y": 0.58, "visibility": 0.85, "presence": 1.0},
+    {"name": "right_wrist", "x": 0.66, "y": 0.58, "visibility": 0.85, "presence": 1.0},
+    {"name": "left_hip", "x": 0.43, "y": 0.55, "visibility": 0.95, "presence": 1.0},
+    {"name": "right_hip", "x": 0.57, "y": 0.55, "visibility": 0.95, "presence": 1.0},
+    {"name": "left_knee", "x": 0.43, "y": 0.75, "visibility": 0.9, "presence": 1.0},
+    {"name": "right_knee", "x": 0.57, "y": 0.75, "visibility": 0.9, "presence": 1.0},
+    {"name": "left_ankle", "x": 0.42, "y": 0.95, "visibility": 0.88, "presence": 1.0},
+    {"name": "right_ankle", "x": 0.58, "y": 0.95, "visibility": 0.88, "presence": 1.0}
+  ]
+}

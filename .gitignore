@@ -19,3 +19,18 @@ assistant_private_context/
 local_release/
 build/
 dist/
+# Lab MVP artefacts: demo images, generated reports, pose model bundles.
+image-search/
+lab_reports/
+data/lab_outputs/
+models/
+*.task
+
+*.egg-info/
+# Lab database and per-run artefacts (derived research data).
+data/lab/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+lab_artifacts/
+

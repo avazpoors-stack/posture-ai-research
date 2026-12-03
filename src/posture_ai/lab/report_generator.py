@@ -97,6 +97,7 @@ def report_to_dict(report: LabReport) -> dict[str, Any]:
             }
             for item in report.observations
         ],
+        "occlusion": dict(report.occlusion),
         "not_assessable": list(report.not_assessable),
         "limitations": list(report.limitations),
         "vision": None
@@ -265,6 +266,22 @@ def render_markdown_fa(report: LabReport) -> str:
         lines.append("این سنجه‌ها از ماسک بدن محاسبه شده‌اند، نه از مکان آناتومیک استخوان؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شوند.")
         lines.append("")
 
+    occlusion = report.occlusion or {}
+    if occlusion:
+        lines.append("## ۳.۲ پوشیدگی لباس و وضعیت مشاهدهٔ نقاط")
+        lines.append("")
+        lines.append(
+            f"- نقاط مشاهده‌شده: {len(occlusion.get('observed', []))} از ۱۱"
+            f" · تخمینی: {len(occlusion.get('estimated', []))}"
+            f" · ناموجود: {len(occlusion.get('missing', []))}"
+        )
+        if occlusion.get("estimated"):
+            lines.append("- تخمینی: " + "، ".join(occlusion["estimated"]))
+        if occlusion.get("missing"):
+            lines.append("- ناموجود: " + "، ".join(occlusion["missing"]))
+        lines.append(f"- {occlusion.get('note_fa', '')}")
+        lines.append("")
+
     lines.append("## ۴. موارد غیرقابل ارزیابی")
     lines.append("")
     for item in report.not_assessable:
@@ -317,6 +334,20 @@ def render_html_fa(report: LabReport, overlay_svg: str = "") -> str:
         f"{escape(item.text)}</li>"
         for item in report.observations
     )
+    occlusion = report.occlusion or {}
+    if occlusion:
+        estimated = "، ".join(occlusion.get("estimated", [])) or "—"
+        missing = "، ".join(occlusion.get("missing", [])) or "—"
+        occlusion_html = (
+            "<h2>۳.۲ پوشیدگی لباس و وضعیت مشاهدهٔ نقاط</h2>"
+            f"<p>نقاط مشاهده‌شده: {len(occlusion.get('observed', []))} از ۱۱"
+            f" · تخمینی: {len(occlusion.get('estimated', []))}"
+            f" · ناموجود: {len(occlusion.get('missing', []))}</p>"
+            f"<p class='muted'>تخمینی: {escape(estimated)} · ناموجود: {escape(missing)}</p>"
+            f"<p class='muted'>{escape(str(occlusion.get('note_fa', '')))}</p>"
+        )
+    else:
+        occlusion_html = ""
     not_assessable = "".join(f"<li>{escape(item)}</li>" for item in report.not_assessable)
     limitations = "".join(f"<li>{escape(item)}</li>" for item in report.limitations)
     reasons = "".join(
@@ -437,6 +468,7 @@ def render_html_fa(report: LabReport, overlay_svg: str = "") -> str:
 
 {silhouette_html}
 
+{occlusion_html}
 <h2>۴. موارد غیرقابل ارزیابی</h2>
 <ul>{not_assessable}</ul>
 

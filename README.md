@@ -38,6 +38,7 @@ Posture AI دیگر فقط یک پروتکل عکس‌برداری یا یک ب�
 | پروتکل Capture و ابزارهای P1 | 🟡 پیاده‌سازی آماده؛ خروج رسمی انجام نشده | پروتکل، schema، registry، Pilot toolkit، اپ محلی و بستهٔ ویندوز موجودند؛ هنوز capture پروتکلی و بازبینی پژوهشگر لازم است |
 | اجرای ویندوز | ✅ پیاده‌سازی و اسکریپت‌های build/run موجود | اجرای موفق روی سیستم کاربر در [`ROADMAP_FA.md`](docs/ROADMAP_FA.md) ثبت شده؛ این مدرک، خروج P1 نیست |
 | Lab تک‌عکس | 🧪 نسخهٔ `0.4` ساخته شده و از P0/P1 ایزوله است | [`LAB_MVP_FA.md`](docs/LAB_MVP_FA.md)؛ فقط نمای جلو، بدون اعتبارسنجی بالینی و بدون آموزش مدل |
+| پوشیدگی لباس | ✅ ثبت و مسدودسازی شاخص، بدون جعل نقطه | لباس معمولی مجاز؛ نقطهٔ تخمینی (visibility ۰٫۶–۰٫۷) شاخص وابسته را `not_assessable` می‌کند؛ [`LAB_CLOTHING_OCCLUSION_FA.md`](docs/LAB_CLOTHING_OCCLUSION_FA.md) |
 | گام ۱ — ممیزی دیتاست | ✅ انجام شده | ۱۱ کاندید؛ [`audit_report.json`](datasets/audit_report.json) |
 | گام ۲ — واردسازی SelfMadeHumanPose | ✅ ابزار و اجرای واقعی ثبت شده | ۴۵۰ annotation: ۲۶ کامل، ۴۱۳ ناقص، ۱۱ رد؛ فقط برای ارزیابی فنی |
 | گام ۳ — توافق هندسه | ✅ زنجیره اجرا شده | از ۲۶ نمونهٔ کامل: ۲۰ عدم تشخیص pose، ۱ ناسازگاری فرد، **۵ جفت قابل مقایسه** |
@@ -281,6 +282,7 @@ python -m pytest -q
 | چرا با پنج جفت نمی‌شود ادعای دقت کرد؟ | [`LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md) |
 | دادهٔ متخصص چطور جمع‌آوری شود؟ | [`LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md) |
 | چرا همین حالا آموزش نمی‌دهیم و چه چیزی لازم است؟ | [`LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md) |
+| لباس گشاد یا مانتو چه اثری دارد؟ | [`LAB_CLOTHING_OCCLUSION_FA.md`](docs/LAB_CLOTHING_OCCLUSION_FA.md) |
 | سیاست نگهداری و حذف داده چیست؟ | [`data_handling.md`](docs/data_handling.md) |
 | فهرست کامل اسناد | [`INDEX_FA.md`](docs/INDEX_FA.md) |
 

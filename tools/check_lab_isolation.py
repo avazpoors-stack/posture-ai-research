@@ -31,6 +31,7 @@ REQUIRED_LAB_DOCS = (
     "docs/LAB_GEOMETRY_UNCERTAINTY_FA.md",
     "docs/LAB_EXPERT_PROTOCOL_FA.md",
     "docs/LAB_TRAINING_READINESS_FA.md",
+    "docs/LAB_CLOTHING_OCCLUSION_FA.md",
 )
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 
@@ -99,6 +100,7 @@ def check_artifacts() -> list[str]:
         "tests/test_geometry_uncertainty.py",
         "tests/test_expert_protocol.py",
         "tests/test_prepare_training_export.py",
+        "tests/test_clothing_occlusion.py",
     ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")

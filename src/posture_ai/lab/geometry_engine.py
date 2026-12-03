@@ -21,6 +21,7 @@ from math import atan2, degrees, hypot
 from typing import Optional
 
 from posture_ai.lab.contracts import (
+    OBSERVED_VISIBILITY_MIN,
     Landmark,
     LandmarkSet,
     Measurement,
@@ -100,11 +101,41 @@ def _not_assessable(
     )
 
 
-def _require(landmarks: LandmarkSet, names: tuple[str, ...], min_visibility: float) -> Optional[str]:
-    """Return a reason when a landmark is invisible or outside the image frame."""
+def _require(
+    landmarks: LandmarkSet,
+    names: tuple[str, ...],
+    min_visibility: float,
+    observed_min: float = OBSERVED_VISIBILITY_MIN,
+) -> Optional[str]:
+    """Return a reason when a landmark cannot honestly support a measurement.
+
+    Three distinct failures are reported separately, because they mean different
+    things to the reader:
+
+    ``landmark_missing``
+        No coordinate at all.
+    ``landmark_visibility_below_threshold``
+        The model itself is not confident enough to use the point.
+    ``landmark_estimated_not_observed``
+        A coordinate exists and passes the floor, but the point was not
+        confidently seen — the usual signature of a limb hidden by loose
+        clothing, a coat, a manteau or a headscarf. The geometry is *not*
+        computed from this guess.
+    """
+    absent = [name for name in names if landmarks.get(name) is None]
+    if absent:
+        return "landmark_missing:" + ",".join(absent)
     missing = [name for name in names if landmarks.visible(name, min_visibility) is None]
     if missing:
         return "landmark_visibility_below_threshold:" + ",".join(missing)
+    guessed = [
+        name
+        for name in names
+        if landmarks.visible(name, min_visibility) is not None
+        and not landmarks.get(name).is_observed(observed_min)
+    ]
+    if guessed:
+        return "landmark_estimated_not_observed:" + ",".join(guessed)
     tolerance = OUT_OF_FRAME_TOLERANCE
     outside = [
         name
@@ -178,10 +209,22 @@ def trunk_lateral_lean_deg(landmarks: LandmarkSet) -> Optional[float]:
     return fold_line_angle(degrees(atan2(dx, -dy)))
 
 
+def geometry_observation_states(
+    landmarks: Optional[LandmarkSet],
+    *,
+    observed_min: float = OBSERVED_VISIBILITY_MIN,
+) -> dict[str, str]:
+    """Observed / estimated / missing state for every front-view landmark."""
+    if landmarks is None:
+        return {name: "missing" for name in FRONT_VIEW_LANDMARKS}
+    return landmarks.observation_states(tuple(FRONT_VIEW_LANDMARKS), observed_min)
+
+
 def compute_measurements(
     landmarks: Optional[LandmarkSet],
     *,
     min_visibility: float = 0.6,
+    observed_min: float = OBSERVED_VISIBILITY_MIN,
     measurement_allowed: bool = True,
     blocked_reason: str = "capture_quality_below_q2_measurement_blocked",
 ) -> tuple[Measurement, ...]:
@@ -263,7 +306,7 @@ def compute_measurements(
         if landmarks is None:
             results.append(_not_assessable(reason="pose_landmarks_unavailable", **base))
             continue
-        missing = _require(landmarks, tuple(definition["names"]), min_visibility)
+        missing = _require(landmarks, tuple(definition["names"]), min_visibility, observed_min)
         if missing is not None:
             results.append(_not_assessable(reason=missing, **base))
             continue

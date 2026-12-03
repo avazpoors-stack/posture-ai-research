@@ -90,8 +90,8 @@ class LabRepository:
             connection.execute(
                 "INSERT INTO analysis_runs(run_id, created_at, lab_version, status, quality_status, quality_json,"
                 " pose_backend, pose_status, vision_model, vision_status, image_sha256, dataset_sample_id, notes,"
-                " silhouette_backend, silhouette_status, stage_quality_json)"
-                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " silhouette_backend, silhouette_status, stage_quality_json, occlusion_json)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     created_at,
@@ -121,6 +121,7 @@ class LabRepository:
                         ],
                         ensure_ascii=False,
                     ),
+                    json.dumps(report.occlusion or {}, ensure_ascii=False, sort_keys=True),
                 ),
             )
             connection.execute(

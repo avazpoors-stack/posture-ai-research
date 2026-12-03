@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS schema_meta (
     value TEXT NOT NULL
 );
 
--- v2 adds silhouette/stage columns to analysis_runs (see migrations.migrate).
+-- v2 adds silhouette/stage columns to analysis_runs; v4 adds occlusion_json
+-- (see migrations.migrate). The column records which landmarks were observed,
+-- estimated or missing, and whether clothing occlusion was suspected.
 CREATE TABLE IF NOT EXISTS analysis_runs (
     run_id          TEXT PRIMARY KEY,
     created_at      TEXT NOT NULL,
@@ -25,7 +27,8 @@ CREATE TABLE IF NOT EXISTS analysis_runs (
     vision_status   TEXT,
     image_sha256    TEXT NOT NULL,
     dataset_sample_id TEXT,
-    notes           TEXT
+    notes           TEXT,
+    occlusion_json  TEXT
 );
 
 CREATE TABLE IF NOT EXISTS image_metadata (

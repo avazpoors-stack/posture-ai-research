@@ -89,6 +89,7 @@ python tools/import_dataset.py --dataset-root ~/posture-ai-datasets/selfmadehuma
     --out ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json --db data/lab/posture_lab.sqlite
 python tools/check_dataset_files.py --list     # بررسی فایل‌های دانلودشدهٔ COCO/MPII/Mendeley
 python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert   # ساختار دیتاست متخصص
+python tools/geometry_uncertainty.py --input ~/…/geometry_agreement.json --out ~/…/uncertainty.json
 python tools/import_coco.py --root ~/posture-ai-datasets/coco --splits val2017 \
     --view front_like --max-persons 1 --out ~/posture-ai-datasets/eval/coco/samples.jsonl
 python tools/compare_landmark_geometry.py --dataset ~/…/evaluation_dataset.json \
@@ -112,6 +113,7 @@ python tools/compare_landmark_geometry.py --dataset ~/…/evaluation_dataset.jso
 - فهرست قطعی دادهٔ قابل استفاده و غیرقابل‌استفاده در [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) آمده و با `tools/audit_datasets.py` بازتولید می‌شود؛
 - واردسازی داده فقط برای **ارزیابی** است ([`docs/LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md)) و برنامهٔ تهیهٔ دادهٔ COCO/MPII/Mendeley در [`docs/LAB_DATA_ACQUISITION_FA.md`](docs/LAB_DATA_ACQUISITION_FA.md) است؛
 - توافق هندسهٔ نقاط مرجع و استخراج‌شده اندازه‌گیری می‌شود ([`docs/LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md)) — گزارش عددی است، نه ادعای درستی وضعیت بدن؛
+- کفایت داده بررسی می‌شود: بازهٔ اطمینان bootstrap روی میانه، نرخ شکست، و حکم `insufficient_n` زیر ۳۰ جفت ([`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md)) — هیچ گزارشی با `insufficient_n` به تصمیم تبدیل نمی‌شود؛
 - COCO با فیلتر مجوز هر تصویر و فیلتر نمای heuristic وارد می‌شود ([`docs/LAB_COCO_IMPORT_FA.md`](docs/LAB_COCO_IMPORT_FA.md)) و هیچ‌گاه آموزش مدل نیست؛
 - هیچ آموزش مدل بینایی در این مسیر انجام نمی‌شود.
 

@@ -49,4 +49,11 @@ jobs:
       - name: Validate expert-dataset protocol
         run: python tools/check_expert_protocol.py
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q --tb=short 2>&1 | tee pytest-output.log
+      - name: Surface failing tests as annotations
+        if: failure()
+        run: |
+          grep -E "^(FAILED|ERROR)" pytest-output.log | head -20 | while read -r line; do
+            echo "::error title=pytest::$line"
+          done
+          grep -B2 -A12 "^FAILED" pytest-output.log | head -80 || true

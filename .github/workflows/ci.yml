@@ -42,5 +42,7 @@ jobs:
         run: python tools/check_lab_isolation.py
       - name: Validate dataset manifest and licences
         run: python tools/validate_dataset.py
+      - name: Validate expert-dataset protocol
+        run: python tools/check_expert_protocol.py
       - name: Run tests
         run: python -m pytest -q

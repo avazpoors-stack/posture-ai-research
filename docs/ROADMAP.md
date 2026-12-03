@@ -141,6 +141,7 @@ Guardrails:
 Documentation: `docs/LAB_MVP_FA.md`.
 
 ## Change Log
+- **2026-12-03:** Expert dataset protocol (step 6): machine-readable `datasets/expert/protocol.json` (front-only phase 1, 12–20 subjects, two outfits, two shots, two raters with 8 px agreement tolerance and third-rater adjudication, eight QC checks), a Persian operator protocol, and `tools/check_expert_protocol.py` wired into CI so protocol, schema and quality policy cannot drift. Dataset status stays `designed_not_collected`.
 - **2026-12-01:** Evaluation-data track steps 1–5: dataset audit, evaluation-only importer, acquisition plan, geometry agreement (5 comparable pairs, 20 `no_pose_detected` of 26), COCO importer with per-image licence + view filters, and the uncertainty/sufficiency layer. Verdict: measurement pipeline works; no accuracy claim is supported by five pairs.
 - **2026-12-01:** Lab v0.2–v0.4: sanitized-image path, independent segmentation backends with named outputs, explicit artifact export, DB schema v3, segmentation benchmark and the comparison protocol for our own photos.
 - **2026-08-06:** P0 completed and merged to `main`.

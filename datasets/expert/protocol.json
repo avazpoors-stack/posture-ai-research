@@ -1,0 +1,148 @@
+{
+  "protocol_version": "expert-protocol/1.0",
+  "status": "designed_not_collected",
+  "schema": "datasets/expert/schema.json",
+  "purpose_fa": "پروتکل اجرایی جمع‌آوری مجموعهٔ متخصص برای سنجش دقت مسیر تک‌عکس؛ نه آموزش مدل و نه پشتوانهٔ ادعای بالینی.",
+  "phase_1": {
+    "views": ["front"],
+    "deferred_views": {
+      "side": "پس از بسته‌شدن بازبینی فاز ۱ و افزودن پروتکل نما‌ی پهلو",
+      "back": "پس از بسته‌شدن بازبینی فاز ۱ و افزودن پروتکل نما‌ی پشت"
+    },
+    "note_fa": "فاز ۱ فقط نمای روبه‌رو است؛ هیچ پروتکل پهلویا پشت در این گام آغاز نمی‌شود."
+  },
+  "subjects": {
+    "min_subjects": 12,
+    "max_subjects": 20,
+    "shots_per_subject_per_view": 2,
+    "outfits_per_subject": 2,
+    "min_gap_between_shots_min": 1,
+    "eligibility_fa": [
+      "فرد بزرگسال که خودش رضایت می‌دهد و می‌تواند بایستد.",
+      "بدون آسیب حاد یا وضعیتی که ایستادن ثابت را برایش دشوار کند."
+    ],
+    "exclusion_fa": [
+      "فردی که رضایت نمی‌دهد یا رضایت را پس می‌گیرد.",
+      "فردی که نمی‌تواند بدون تکیه‌گاه بایستد؛ ثبت او ایمن نیست.",
+      "کودک؛ در فاز ۱ جمع‌آوری نمی‌شود."
+    ],
+    "note_fa": "اندازهٔ نمونه برای سنجش دقت مسیر است، نه برای استنباط جمعیتی."
+  },
+  "capture": {
+    "camera_height_cm": 100,
+    "distance_m": 2.5,
+    "distance_tolerance_m": 0.1,
+    "min_resolution": {"width": 1080, "height": 1440},
+    "body_height_ratio": {"min": 0.85, "max": 0.97},
+    "flash": "off",
+    "no_crop": true,
+    "no_filter": true,
+    "no_zoom_after_capture": true,
+    "background_fa": "دیوار ساده و یکدست، بدون چیز آویزان و بدون آدم دیگر در کادر.",
+    "lighting_fa": "نور یکنواخت از روبه‌رو یا دو طرف، بدون سایهٔ سخت روی تنه و بدون نور پنجرهٔ پشت سر.",
+    "pose_fa": "ایستادن طبیعی، پاها به عرض شانه، بازوها آزاد کنار بدن، نگاه به دوربین.",
+    "markers_fa": "هیچ نشانه‌ای روی پوست و هیچ برچسبی روی لباس نمی‌چسبانیم؛ برای فاز ۱ لازم نیست.",
+    "meta_fa": "کد آزمودنی، کد دست لباس، شمارهٔ عکس، تاریخ و کد عملگر در فایل متادیتا ثبت می‌شود."
+  },
+  "record_fields": [
+    "sample_id",
+    "subject_code",
+    "view",
+    "outfit_id",
+    "capture_date",
+    "image_file",
+    "image_sha256",
+    "expert_id",
+    "expert_label",
+    "expert_confidence",
+    "expert_limitations",
+    "consent_reference"
+  ],
+  "annotation": {
+    "raters_per_sample": 2,
+    "landmarks": [
+      {"name": "nose", "coco_index": 0, "rule_fa": "نوک بینی؛ در نمای روبه‌رو مرکز صورت.", "occluded_policy": "اگر صورت کامل پوشیده است، not_visible."},
+      {"name": "left_ear", "coco_index": 3, "rule_fa": "لبهٔ خارجی گوش چپ آزمودنی (سمت راست تصویر).", "occluded_policy": "موی روی گوش ⇒ occluded."},
+      {"name": "right_ear", "coco_index": 4, "rule_fa": "لبهٔ خارجی گوش راست آزمودنی (سمت چپ تصویر).", "occluded_policy": "موی روی گوش ⇒ occluded."},
+      {"name": "left_shoulder", "coco_index": 5, "rule_fa": "برجستگی آکرومیون چپ، نه لبهٔ لباس.", "occluded_policy": "شانه‌بند ضخیم ⇒ occluded با یادداشت."},
+      {"name": "right_shoulder", "coco_index": 6, "rule_fa": "برجستگی آکرومیون راست، نه لبهٔ لباس.", "occluded_policy": "شانه‌بند ضخیم ⇒ occluded با یادداشت."},
+      {"name": "left_hip", "coco_index": 11, "rule_fa": "برجستگی تروکانتر بزرگ چپ، از روی خط کمربند.", "occluded_policy": "لباس گشاد ⇒ occluded."},
+      {"name": "right_hip", "coco_index": 12, "rule_fa": "برجستگی تروکانتر بزرگ راست، از روی خط کمربند.", "occluded_policy": "لباس گشاد ⇒ occluded."},
+      {"name": "left_knee", "coco_index": 13, "rule_fa": "مرکز زانو، از روی فرورفتگی جانبی.", "occluded_policy": "شلوار گشاد ⇒ occluded."},
+      {"name": "right_knee", "coco_index": 14, "rule_fa": "مرکز زانو، از روی فرورفتگی جانبی.", "occluded_policy": "شلوار گشاد ⇒ occluded."},
+      {"name": "left_ankle", "coco_index": 15, "rule_fa": "قوزک خارجی چپ، نه کف کفش.", "occluded_policy": "پوتین بلند ⇒ occluded."},
+      {"name": "right_ankle", "coco_index": 16, "rule_fa": "قوزک خارجی راست، نه کف کفش.", "occluded_policy": "پوتین بلند ⇒ occluded."}
+    ],
+    "states": ["visible", "occluded", "not_visible"],
+    "state_notes_fa": {
+      "visible": "نقطه دیده می‌شود؛ مختصات ثبت می‌شود.",
+      "occluded": "نقطه پوشیده است ولی موقعیتش قابل تخمین است؛ مختصات با علامت occluded ثبت می‌شود.",
+      "not_visible": "نقطه در کادر نیست یا تخمینش نابجا می‌شود؛ هیچ مختصاتی نوشته نمی‌شود."
+    },
+    "coordinate_space_fa": "مختصات نرمال‌شده به عرض و ارتفاع تصویر، مبدأ بالا-چپ.",
+    "agreement_tolerance_px": 8,
+    "adjudication_fa": "اختلاف بیشتر از تلورانس توسط راتر سوم حل می‌شود و همان مقدار در فایل نهایی می‌نشیند؛ اختلاف اولیه پاک نمی‌شود.",
+    "never_zero_fill_fa": "نقطهٔ ناموجود هرگز با صفر پر نمی‌شود."
+  },
+  "qc": {
+    "checks": [
+      {"id": "resolution", "severity": "reject", "rule_fa": "کمینهٔ ۱۰۸۰×۱۴۴۰."},
+      {"id": "sharpness", "severity": "reject", "rule_fa": "تار یا حرکت‌کرده؛ لبهٔ بدن نرم است."},
+      {"id": "framing", "severity": "reject", "rule_fa": "نسبت ارتفاع بدن به ارتفاع تصویر بیرون از ۰٫۸۵–۰٫۹۷ یا بریدگی سر/پا."},
+      {"id": "rotation", "severity": "reject", "rule_fa": "چرخش افق بیش از ۲ درجه."},
+      {"id": "occluders", "severity": "reject", "rule_fa": "آدم دیگر یا شیء بزرگ در کادر."},
+      {"id": "lighting", "severity": "retake", "rule_fa": "سایهٔ سخت روی تنه یا نور پشت سر."},
+      {"id": "view", "severity": "reject", "rule_fa": "بدن به‌اندازهٔ محسوس چرخیده؛ نمای روبه‌رو نیست."},
+      {"id": "metadata", "severity": "reject", "rule_fa": "کد آزمودنی، دست لباس یا شناسهٔ رضایت خالی است."}
+    ],
+    "note_fa": "رد شدن یعنی عکس دور انداخته می‌شود و جای آن عکس تازه گرفته می‌شود؛ شمارش رد‌ها در گزارش می‌ماند."
+  },
+  "storage": {
+    "root": "خارج از مخزن: ~/posture-ai-datasets/expert",
+    "layout_fa": [
+      "captures/S001/front/…jpg — تصویر خام، هرگز در Git",
+      "labels.csv — همان ستون‌های schema",
+      "consent/ — فرم‌های امضاشده، خارج از Git",
+      "exports/ — خروجی نرمال‌شده برای ارزیابی"
+    ],
+    "raw_images_in_git": false,
+    "retention_fa": "تصاویر خام تا پایان تحلیل نگه‌داری و بعد طبق رضایت حذف می‌شوند؛ فقط هش و برچسب می‌ماند."
+  },
+  "ethics": {
+    "consent_reference_required": true,
+    "consent_fields_fa": [
+      "هدف پژوهش و اینکه ابزار تشخیصی نیست",
+      "اینکه عکس ذخیره می‌شود، کجا و تا کی",
+      "حق پس‌گرفتن رضایت و حذف داده",
+      "اینکه خروجی ناشناس و فقط برای ارزیابی پژوهشی است",
+      "امضا و تاریخ"
+    ],
+    "review_note_fa": "متن رضایت‌نامه باید پیش از استفاده توسط مرکز پژوهشی یا کمیتهٔ اخلاق محلی بازبینی شود؛ این فایل مشاورهٔ حقوقی نیست."
+  },
+  "claims": {
+    "allowed_fa": [
+      "توافق نقاط مرجع و نقاط استخراج‌شده",
+      "نرخ شکست استخراج در این نمونه",
+      "پراکندگی شاخص‌های هندسی در همین آزمودنی‌ها"
+    ],
+    "forbidden_fa": [
+      "تشخیص وضعیت بدن",
+      "ادعای اعتبار بالینی",
+      "آستانهٔ پذیرش بدون دادهٔ کافی"
+    ]
+  },
+  "doc_sections": [
+    "هدف",
+    "دامنهٔ فاز ۱",
+    "آزمودنی‌ها",
+    "رضایت و اخلاق",
+    "اجرای عکس‌برداری",
+    "کنترل کیفیت",
+    "برچسب‌گذاری نقاط",
+    "داوری اختلاف",
+    "ساختار داده و محرمانگی",
+    "آنچه این مجموعه ثابت نمی‌کند",
+    "گام‌های اجرایی"
+  ],
+  "documentation": "docs/LAB_EXPERT_PROTOCOL_FA.md"
+}

@@ -89,6 +89,7 @@ python tools/import_dataset.py --dataset-root ~/posture-ai-datasets/selfmadehuma
     --out ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json --db data/lab/posture_lab.sqlite
 python tools/check_dataset_files.py --list     # بررسی فایل‌های دانلودشدهٔ COCO/MPII/Mendeley
 python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert   # ساختار دیتاست متخصص
+python tools/check_expert_protocol.py        # پروتکل دیتاست متخصص را با schema و policy چک می‌کند
 python tools/geometry_uncertainty.py --input ~/…/geometry_agreement.json --out ~/…/uncertainty.json
 python tools/import_coco.py --root ~/posture-ai-datasets/coco --splits val2017 \
     --view front_like --max-persons 1 --out ~/posture-ai-datasets/eval/coco/samples.jsonl
@@ -114,6 +115,7 @@ python tools/compare_landmark_geometry.py --dataset ~/…/evaluation_dataset.jso
 - واردسازی داده فقط برای **ارزیابی** است ([`docs/LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md)) و برنامهٔ تهیهٔ دادهٔ COCO/MPII/Mendeley در [`docs/LAB_DATA_ACQUISITION_FA.md`](docs/LAB_DATA_ACQUISITION_FA.md) است؛
 - توافق هندسهٔ نقاط مرجع و استخراج‌شده اندازه‌گیری می‌شود ([`docs/LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md)) — گزارش عددی است، نه ادعای درستی وضعیت بدن؛
 - کفایت داده بررسی می‌شود: بازهٔ اطمینان bootstrap روی میانه، نرخ شکست، و حکم `insufficient_n` زیر ۳۰ جفت ([`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md)) — هیچ گزارشی با `insufficient_n` به تصمیم تبدیل نمی‌شود؛
+- مجموعهٔ متخصص پروتکل اجرایی دارد: فاز ۱ فقط نمای روبه‌رو، ۱۲–۲۰ آزمودنی، دو دست لباس، دو راتر و داوری اختلاف ([`docs/LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md)) — انطباق پروتکل با schema و سیاست کیفیت در CI چک می‌شود؛
 - COCO با فیلتر مجوز هر تصویر و فیلتر نمای heuristic وارد می‌شود ([`docs/LAB_COCO_IMPORT_FA.md`](docs/LAB_COCO_IMPORT_FA.md)) و هیچ‌گاه آموزش مدل نیست؛
 - هیچ آموزش مدل بینایی در این مسیر انجام نمی‌شود.
 
@@ -130,6 +132,8 @@ python tools/compare_landmark_geometry.py --dataset ~/…/evaluation_dataset.jso
 | ۳. توافق هندسه | ۲۶ نمونه → ۲۰ شکست استخراج، ۱ ناسازگاری فرد، **۵ جفت قابل مقایسه** |
 | ۴. واردسازی COCO | فیلتر مجوز هر تصویر (NC/ND رد) + فیلتر نمای heuristic + تک‌نفره؛ روی دادهٔ واقعی هنوز اجرا نشده |
 | ۵. کفایت داده | F01: میانه ۹٫۸۹° با بازهٔ ۹۵٪ [۱٫۶۲ , ۷۵٫۴۳] → **مشاهده، نه تخمین**؛ حکم `insufficient_n` |
+
+**گام بعدی:** اجرای پروتکل مجموعهٔ متخصص (فاز ۱: نمای روبه‌رو) — جمع‌آوری وابسته به توست؛ من نمی‌توانم جایش را پر کنم.
 
 **گام بعدی فنی:** اجرای زنجیره روی COCO `val2017` (دانلود با تو؛ در این محیط فقط GitHub قابل دسترسی است) — تا عددها از حالت «مشاهده» بیرون بیایند.
 

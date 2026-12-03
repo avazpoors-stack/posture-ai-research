@@ -209,9 +209,12 @@ def test_analysis_overall_verdict_without_data(tool):
 
 
 def test_analysis_is_reproducible(tool):
+    """Same input, same seed -> same numbers (the timestamp is the only variable)."""
     report = _report({"F01": [float(i) for i in range(40)]})
     first = tool.analyse([report], resamples=500, seed=7)
     second = tool.analyse([report], resamples=500, seed=7)
+    first.pop("generated_at")
+    second.pop("generated_at")
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
 
 

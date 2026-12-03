@@ -13,7 +13,9 @@ dependencies = ["PyYAML>=6.0", "Pillow>=10.0"]
 dev = ["pytest>=8.0"]
 desktop = ["PyInstaller>=6.0"]
 # Single-image lab MVP. 0.10.x bundles the pose models, so it works offline.
-lab = ["mediapipe>=0.10.14,<1.0", "opencv-python-headless>=4.8", "numpy<2"]
+# Pinned exactly: later 0.10.x releases drop the bundled legacy solutions API that
+# the silhouette/landmark backends use, which silently loses the silhouette mask.
+lab = ["mediapipe==0.10.14", "opencv-python-headless>=4.8", "numpy<2"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

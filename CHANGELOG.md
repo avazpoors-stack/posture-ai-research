@@ -1,0 +1,43 @@
+# تغییرات
+
+قالب بر اساس [Keep a Changelog](https://keepachangelog.com/fa/1.1.0/). نسخه‌گذاری معنایی از زمان اعلام نسخهٔ انتشار آغاز می‌شود؛ این پروژه فعلاً نمونهٔ پژوهشی است.
+
+## [Unreleased]
+
+### Added — پروتکل مجموعهٔ متخصص (گام ۶)
+- `datasets/expert/protocol.json`: فاز ۱ فقط نمای روبه‌رو، ۱۲–۲۰ آزمودنی، ۲ دست لباس، ۲ عکس در هر دست، ۱۱ نقطهٔ هندسی، ۲ راتر با تلورانس ۸ پیکسل و داوری راتر سوم، ۸ بررسی QC، قواعد رضایت و ذخیره‌سازی.
+- `docs/LAB_EXPERT_PROTOCOL_FA.md`: پروتکل اجرایی، راهنمای برچسب‌گذاری، داوری اختلاف، محرمانگی و مرزهای ادعا.
+- `tools/check_expert_protocol.py` و گیت CI: انطباق پروتکل با schema، مجموعهٔ نقاط، دامنهٔ فاز ۱، سیاست کیفیت و مستند.
+
+### Added — لایهٔ عدم‌قطعیت (گام ۵)
+- `tools/geometry_uncertainty.py`: بازهٔ اطمینان bootstrap روی میانه با دانهٔ ثابت، شمارش جفت به‌ازای هر شاخص، نرخ شکست استخراج و ناسازگاری فرد، برآورد تقریبی جفت لازم، حکم `insufficient_n` زیر ۳۰ جفت.
+- `docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`: اجرای واقعی روی ۵ جفت؛ F01 با بازهٔ [۱٫۶۲ , ۷۵٫۴۳] درجه.
+
+### Added — واردسازی COCO (گام ۴)
+- `tools/import_coco.py`: فیلتر مجوز هر تصویر (NonCommercial/NoDerivs رد، ShareAlike علامت‌دار)، فیلتر نمای heuristic، فیلتر تک‌نفره، خروجی JSONL قطعی + manifest، `--dry-run`، امتناع از نوشتن در مخزن.
+- `src/posture_ai/lab/dataset_format.py`: مبدل مشترک COCO → lab.
+- `docs/LAB_COCO_IMPORT_FA.md`.
+
+### Added — توافق هندسه (گام ۳)
+- `tools/compare_landmark_geometry.py`: ساخت `LandmarkSet` از نقاط مرجع، اجرای موتور هندسه روی دو طرف، دلتای علامت‌دار و قدرمطلق هر شاخص، تطبیق فرد با IoU جعبه، نسبت مقیاس، جدول Markdown و سلب مسئولیت فارسی.
+- `docs/LAB_GEOMETRY_AGREEMENT_FA.md` — ۲۶ نمونه، ۲۰ شکست استخراج، ۱ ناسازگاری فرد، ۵ جفت.
+
+### Added — مسیر دادهٔ ارزیابی (گام ۲)
+- `tools/import_dataset.py`: واردسازی SelfMadeHumanPose فقط برای ارزیابی، هش و provenance، تشخیص annotation ناقص، جلوگیری از تکرار، dry-run.
+- `datasets/acquisition_plan.json`، `tools/check_dataset_files.py`، اسکلت دیتاست متخصص، `docs/LAB_DATASET_IMPORT_FA.md`، `docs/LAB_DATA_ACQUISITION_FA.md`.
+
+### Added — ممیزی دیتاست‌ها (گام ۱)
+- `datasets/{candidates,audit_report}.json` و `tools/audit_datasets.py`: ۱۱ کاندید از نظر payload، متن مجوز و تناسب دامنه.
+- `docs/LAB_DATASETS_AUDIT_FA.md`.
+
+### Added — آزمایشگاه تک‌عکس v0.2 → v0.4
+- v0.2: مسیر تصویر پاک‌سازی‌شده بدون متادیتا، سرور loopback، تطبیق دقیق تگ مدل، فیلتر سراسری متن مدل، مجموعهٔ دادهٔ مصنوعی با پیاده‌سازی مرجع مستقل، repository SQLite.
+- v0.3: نمایش سیلوئت، عدم ارسال `q1` به مدل بینایی، وضعیت و اطمینان هر مرحله در همهٔ قالب‌ها، بنچمارک جداسازی، `tools/verify_qwen.py`.
+- v0.4: دو بک‌اند جداسازی مستقل با نام روی هر خروجی، `not_assessable` به‌جای fallback خاموش، خروجی صریح artifact، schema v3، پروتکل مقایسه روی عکس‌های خودمان.
+
+### Fixed
+- تست شکنندهٔ بازتولیدپذیری در `tests/test_geometry_uncertainty.py` (مقایسه شامل timestamp بود).
+- پین شدن `mediapipe==0.10.14`: نسخه‌های جدیدتر 0.10.x API قدیمی را حذف می‌کنند و ماسک سیلوئت بی‌صدا از بین می‌رفت.
+
+## [P0] — 2026-08-06
+- ایمنی، واژگان مجاز، یکپارچگی داده و گیت‌های اولیه کامل شد.

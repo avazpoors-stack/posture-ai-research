@@ -29,6 +29,7 @@ REQUIRED_LAB_DOCS = (
     "docs/LAB_GEOMETRY_AGREEMENT_FA.md",
     "docs/LAB_COCO_IMPORT_FA.md",
     "docs/LAB_GEOMETRY_UNCERTAINTY_FA.md",
+    "docs/LAB_EXPERT_PROTOCOL_FA.md",
 )
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 
@@ -82,6 +83,7 @@ def check_artifacts() -> list[str]:
         "tools/compare_landmark_geometry.py",
         "tools/import_coco.py",
         "tools/geometry_uncertainty.py",
+        "tools/check_expert_protocol.py",
     ):
         if not (ROOT / tool).is_file():
             problems.append(f"missing lab tool: {tool}")
@@ -93,6 +95,7 @@ def check_artifacts() -> list[str]:
         "tests/test_compare_landmark_geometry.py",
         "tests/test_import_coco.py",
         "tests/test_geometry_uncertainty.py",
+        "tests/test_expert_protocol.py",
     ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")

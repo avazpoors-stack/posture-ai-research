@@ -1,0 +1,62 @@
+# فهرست مستندات
+
+همهٔ اسناد این مخزن، دسته‌بندی‌شده با یک جملهٔ «چه سؤالی را جواب می‌دهد».
+
+## ۱. پایه — این پروژه چه هست و چه نیست
+
+| سند | پاسخ به |
+|---|---|
+| [`README.md`](../README.md) | نمای کلی، وضعیت، شروع سریع و آموزش استفاده |
+| [`intended_use.md`](intended_use.md) | کاربرد مجاز، محدودیت‌ها و مرز ابزار پزشکی |
+| [`terminology.md`](terminology.md) | واژگان مجاز و ممنوع محصول |
+| [`ROADMAP.md`](ROADMAP.md) | فازهای P0–P6، Gateها و شرایط عبور |
+| [`ROADMAP_FA.md`](ROADMAP_FA.md) | نقشهٔ راه گرافیکی فارسی |
+| [`P0_EXIT_REVIEW.md`](P0_EXIT_REVIEW.md) | شواهد بسته‌شدن فاز P0 |
+
+## ۲. پروتکل پژوهش و Pilot
+
+| سند | پاسخ به |
+|---|---|
+| [`capture_protocol.md`](capture_protocol.md) | عکس چطور گرفته شود (نما، فاصله، نور، قاب) |
+| [`participant_clothing_and_privacy.md`](participant_clothing_and_privacy.md) | پوشش آزمودنی، مشارکت برابر و حریم خصوصی |
+| [`feasibility_pilot_plan.md`](feasibility_pilot_plan.md) | طرح Pilot، اندازهٔ نمونه و معیار خروج |
+| [`pilot_start_here.md`](pilot_start_here.md) | از کجا شروع کنم (اپراتور Pilot) |
+| [`pilot_operator_runbook.md`](pilot_operator_runbook.md) | اجرای گام‌به‌گام یک جلسهٔ Pilot |
+| [`P1_RESEARCH_PLAN.md`](P1_RESEARCH_PLAN.md) | مشخصات فاز P1 |
+| [`data_handling.md`](data_handling.md) | داده کجا ذخیره می‌شود، چقدر می‌ماند، چطور حذف می‌شود |
+| [`github_actions_setup.md`](github_actions_setup.md) | CI، امنیت و تنظیمات GitHub |
+
+## ۳. آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله)
+
+| سند | پاسخ به |
+|---|---|
+| [`LAB_MVP_FA.md`](LAB_MVP_FA.md) | معماری، خروجی‌ها، بنچمارک و محدودیت‌های آزمایشگاه v0.4 |
+| [`LAB_DATASETS_FA.md`](LAB_DATASETS_FA.md) | دیتاست‌های عمومی و نحوهٔ استفاده از آن‌ها |
+
+## ۴. مسیر دادهٔ ارزیابی (گام‌های ۱–۶)
+
+| سند | پاسخ به | گام |
+|---|---|---|
+| [`LAB_DATASETS_AUDIT_FA.md`](LAB_DATASETS_AUDIT_FA.md) | کدام دیتاست‌ها از نظر مجوز و دامنه قابل استفاده‌اند؟ | ۱ |
+| [`LAB_DATASET_IMPORT_FA.md`](LAB_DATASET_IMPORT_FA.md) | داده چطور وارد مسیر ارزیابی می‌شود و چه چیزی رد می‌شود؟ | ۲ |
+| [`LAB_DATA_ACQUISITION_FA.md`](LAB_DATA_ACQUISITION_FA.md) | برنامهٔ تهیهٔ COCO/MPII/Mendeley، حجم، مجوز و تقسیم داده | ۲ |
+| [`LAB_GEOMETRY_AGREEMENT_FA.md`](LAB_GEOMETRY_AGREEMENT_FA.md) | هندسهٔ استخراج‌شده چقدر با نقاط مرجع می‌خواند؟ | ۳ |
+| [`LAB_COCO_IMPORT_FA.md`](LAB_COCO_IMPORT_FA.md) | COCO با چه فیلتر مجوز و نمایی وارد می‌شود؟ | ۴ |
+| [`LAB_GEOMETRY_UNCERTAINTY_FA.md`](LAB_GEOMETRY_UNCERTAINTY_FA.md) | با این داده چقدر می‌شود حرف زد و چند نمونه لازم است؟ | ۵ |
+| [`LAB_EXPERT_PROTOCOL_FA.md`](LAB_EXPERT_PROTOCOL_FA.md) | مجموعهٔ متخصص خودمان چطور جمع‌آوری و برچسب‌گذاری شود؟ | ۶ |
+
+## ۵. داده و سیاست
+
+| سند | پاسخ به |
+|---|---|
+| [`../datasets/audit_report.json`](../datasets/audit_report.json) | خروجی ماشین‌خوان ممیزی ۱۱ دیتاست |
+| [`../datasets/acquisition_plan.json`](../datasets/acquisition_plan.json) | برنامهٔ تهیهٔ داده به‌صورت ماشین‌خوان |
+| [`../datasets/expert/protocol.json`](../datasets/expert/protocol.json) | پروتکل مجموعهٔ متخصص به‌صورت ماشین‌خوان |
+| [`../datasets/expert/schema.json`](../datasets/expert/schema.json) | اسکیمای برچسب مجموعهٔ متخصص |
+
+## قاعدهٔ مستندات
+
+- هر سند محصولی باید جملهٔ «ابزار تشخیص پزشکی نیست» را داشته باشد.
+- هر ادعای عددی باید ابزار بازتولیدکننده و فایل خروجی را نام ببرد.
+- اگر عددی از نمونهٔ کوچک آمده، محدودیتش در همان سند نوشته می‌شود.
+- سند بدون تاریخ و وضعیت («انجام‌شده»/«طراحی‌شده»/«اجرا نشده») منتشر نمی‌شود.

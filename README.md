@@ -1,5 +1,7 @@
 # Posture AI — Research Workspace
 
+> راهنمای راه‌اندازی نمایشگاه ویندوز و محدودیت‌های فعلی: [EXHIBITION_FA.md](docs/EXHIBITION_FA.md). این نسخه هنوز تأیید نهایی نشده است.
+
 **ثبت استاندارد عکس، اندازه‌گیری هندسی شفاف و ارزیابی پژوهشی — در سه مسیر جدا، با مرزهای صریح و بدون ادعای تشخیص.**
 
 [![CI](https://github.com/avazpoors-stack/posture-ai-research/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/avazpoors-stack/posture-ai-research/actions/workflows/ci.yml)

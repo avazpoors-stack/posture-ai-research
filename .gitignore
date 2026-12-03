@@ -34,3 +34,6 @@ data/lab/
 *.sqlite-shm
 lab_artifacts/
 
+
+# Local Windows exhibition environment
+.venv-exhibition/

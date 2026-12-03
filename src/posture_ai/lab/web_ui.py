@@ -455,10 +455,10 @@ PAGE = r"""<!DOCTYPE html>
       <div class="tabs" id="tabs" hidden>
         <button class="tab active" data-view="photo">عکس + اسکلت</button>
         <button class="tab" data-view="silhouette">سیلوئت</button>
-        <button class="tab" data-view="clean">عکس پاک‌شده</button>
+        <button class="tab" data-view="clean">عکس انتخاب‌شده</button>
       </div>
       <div class="preview" id="preview"></div>
-      <div class="hint">عکس فقط در حافظهٔ همین پردازش می‌ماند و روی دیسک ذخیره نمی‌شود.</div>
+      <div class="hint">تحلیل عادی عکس را ذخیره نمی‌کند؛ چاپ PDF، دانلود یا ذخیرهٔ صریح می‌تواند اطلاعات حساس را روی دیسک ثبت کند.</div>
       <details>
         <summary>وضعیت موتورها</summary>
         <div id="health" class="hint stack">در حال بررسی…</div>
@@ -479,11 +479,11 @@ PAGE = r"""<!DOCTYPE html>
 </div>
 
 <script>
-const state = { file: null, dataUrl: null, view: 'photo', result: null, backends: {} };
+const state = { file: null, dataUrl: null, view: 'photo', result: null, backends: {}, revision: 0 };
 const $ = (id) => document.getElementById(id);
 
 function setState(text, spinning) {
-  $('state').innerHTML = spinning ? '<span class="spin"></span> ' + text : text;
+  $('state').textContent = (spinning ? '⏳ ' : '') + text;
 }
 
 function renderStage() {
@@ -524,7 +524,7 @@ document.querySelectorAll('.tab').forEach((button) => {
   });
 });
 
-$('drop').addEventListener('click', () => $('file').click());
+$('drop').addEventListener('click', (e) => { if (e.target !== $('file')) $('file').click(); });
 $('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('hot'); });
 $('drop').addEventListener('dragleave', () => $('drop').classList.remove('hot'));
 $('drop').addEventListener('drop', (e) => {
@@ -535,21 +535,38 @@ $('drop').addEventListener('drop', (e) => {
 $('file').addEventListener('change', (e) => { if (e.target.files[0]) readFile(e.target.files[0]); });
 
 function readFile(file) {
-  if (file.size > 12 * 1024 * 1024) { setState('حجم عکس بیش از ۱۲ مگابایت است.'); return; }
+  const revision = ++state.revision;
   state.file = file;
+  state.dataUrl = null;
+  state.result = null;
+  state.view = 'photo';
+  $('run').disabled = true;
+  $('saveArtifacts').disabled = true;
+  $('artifactResult').textContent = '';
+  $('preview').innerHTML = '';
+  $('tabs').hidden = true;
+  $('result').innerHTML = '<h2>۲. گزارش</h2><div class="empty">هنوز عکسی تحلیل نشده است.</div>';
+  if (file.size > 12 * 1024 * 1024) { setState('حجم عکس بیش از ۱۲ مگابایت است.'); return; }
   const reader = new FileReader();
   reader.onload = () => {
+    if (revision !== state.revision) return;
     state.dataUrl = reader.result;
     $('preview').innerHTML = '<img src="' + state.dataUrl + '" alt="پیش‌نمایش عکس">';
     $('run').disabled = false;
     setState('آمادهٔ تحلیل: ' + file.name);
   };
+  reader.onerror = () => { if (revision === state.revision) setState('خواندن عکس انجام نشد.'); };
   reader.readAsDataURL(file);
 }
 
 $('run').addEventListener('click', async () => {
   if (!state.dataUrl) return;
+  const revision = state.revision;
+  state.result = null;
+  $('tabs').hidden = true;
+  $('result').innerHTML = '<h2>۲. گزارش</h2><div class="empty">در حال تحلیل…</div>';
   $('run').disabled = true;
+  $('saveArtifacts').disabled = true;
   setState('در حال تحلیل…', true);
   try {
     const response = await fetch('/api/analyze', {
@@ -562,14 +579,15 @@ $('run').addEventListener('click', async () => {
       })
     });
     const data = await response.json();
+    if (revision !== state.revision) return;
     if (!response.ok) { setState(data.message_fa || data.error || 'خطا در تحلیل'); return; }
     render(data);
     loadHistory();
     setState('تحلیل تمام شد.');
   } catch (err) {
-    setState('ارتباط با سرور برقرار نشد.');
+    if (revision === state.revision) setState('ارتباط با سرور برقرار نشد.');
   } finally {
-    $('run').disabled = false;
+    if (revision === state.revision) $('run').disabled = false;
   }
 });
 
@@ -682,16 +700,17 @@ function render(data) {
       const response = await fetch('/api/artifacts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image_base64: state.dataUrl, segmentation_backend: $('backend').value || null })
+        body: JSON.stringify({ image_base64: state.dataUrl, segmentation_backend: data.segmentation_backend || null })
       });
       const saved = await response.json();
+      if (state.result !== data) return;
       if (!response.ok) { $('artifactResult').textContent = saved.message_fa || 'ذخیره انجام نشد.'; return; }
       $('artifactResult').innerHTML = 'ذخیره شد در <code>' + esc(saved.folder) + '</code><br>روش: ' +
         esc(saved.segmentation_backend || '—') + ' · فایل‌ها: ' + saved.files.map(esc).join('، ');
     } catch (err) {
-      $('artifactResult').textContent = 'ارتباط با سرور برقرار نشد.';
+      if (state.result === data) $('artifactResult').textContent = 'ارتباط با سرور برقرار نشد.';
     } finally {
-      $('saveArtifacts').disabled = false;
+      if (state.result === data) $('saveArtifacts').disabled = false;
     }
   };
 
@@ -706,8 +725,8 @@ function render(data) {
     const visuals =
       '<h2>تصاویر تحلیل</h2>' +
       '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
-      '<figure style="margin:0"><img src="' + state.dataUrl + '" alt="عکس پاک‌شده" style="max-width:200px;border-radius:8px">' +
-      '<figcaption class="muted">عکس پاک‌شده (بدون متادیتا)</figcaption></figure>' +
+      '<figure style="margin:0"><img src="' + state.dataUrl + '" alt="عکس انتخاب‌شده" style="max-width:200px;border-radius:8px">' +
+      '<figcaption class="muted">عکس انتخاب‌شده (گزارش شامل تصویر شخص است)</figcaption></figure>' +
       (data.silhouette_png ? '<figure style="margin:0"><img src="' + data.silhouette_png + '" alt="سیلوئت" style="max-width:180px;border:1px solid #d1d5db">' +
         '<figcaption class="muted">سیلوئت: سیاه روی سفید</figcaption></figure>' : '') +
       (data.overlay_svg ? '<figure style="margin:0"><div style="width:180px">' + data.overlay_svg + '</div>' +
@@ -719,7 +738,16 @@ function render(data) {
     frame.style.height = '0';
     frame.style.border = '0';
     frame.srcdoc = data.html.replace('</body>', visuals + '</body>');
-    frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) {} };
+    frame.onload = async () => {
+      try {
+        const doc = frame.contentDocument;
+        await Promise.all(Array.from(doc.images, (img) => img.decode().catch(() => {})));
+        if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+        frame.contentWindow.addEventListener('afterprint', () => frame.remove(), { once: true });
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (e) { frame.remove(); setState('چاپ گزارش انجام نشد؛ تنظیمات چاپ مرورگر را بررسی کنید.'); }
+    };
     document.body.appendChild(frame);
   };
 }
@@ -765,11 +793,11 @@ fetch('/api/health').then((r) => r.json()).then((h) => {
     '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>').join('') + '</tbody></table>';
   if (!h.pose_available) {
     document.getElementById('notice').textContent =
-      'موتور نقاط بدن در این محیط فعال نیست (' + (h.pose_reason || 'unknown') + '). ' +
+      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. موتور نقاط بدن در این محیط فعال نیست (' + (h.pose_reason || 'unknown') + '). ' +
       'برای فعال‌سازی: pip install "mediapipe==0.10.14" یا مسیر مدل .task را در POSTURE_AI_POSE_MODEL بگذار.';
   } else if (!h.vision_available) {
     document.getElementById('notice').textContent =
-      'مدل بینایی محلی در دسترس نیست (' + (h.vision_reason || 'unknown') + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';
+      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. مدل بینایی محلی در دسترس نیست (' + (h.vision_reason || 'unknown') + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';
   }
 }).catch(() => { $('health').textContent = 'وضعیت موتورها قابل خواندن نیست.'; });
 </script>

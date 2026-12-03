@@ -24,6 +24,7 @@ def test_payload_carries_silhouette_png(fixture_pose_backend):
         {
             "image_base64": __import__("base64").b64encode(synthetic_photo()).decode("ascii"),
             "use_vision": False,
+            "segmentation_backend": "landmark_hull",
         },
         pose_backend=fixture_pose_backend,
     )

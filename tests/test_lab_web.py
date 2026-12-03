@@ -104,3 +104,23 @@ def test_handler_does_not_persist_uploads(tmp_path, server, monkeypatch):
     # No file was written into the repository working directory by the request.
     assert not list(tmp_path.iterdir())
     assert FixturePoseBackend is not None
+
+
+def test_repeated_http_analysis_is_independent(server):
+    encoded = base64.b64encode(synthetic_photo()).decode("ascii")
+    request = {"image_base64": encoded, "use_vision": False, "segmentation_backend": "landmark_hull"}
+    for _ in range(3):
+        status, result = _post(server, request)
+        assert status == 200
+        assert result["landmarks"] is not None
+        assert result["segmentation_backend"] == "landmark_hull"
+        assert result["silhouette_png"].startswith("data:image/png;base64,")
+
+
+def test_exhibition_ui_invalidates_stale_results_and_warns_about_pdf():
+    page = web_ui.PAGE
+    assert "const revision = ++state.revision" in page
+    assert "if (revision !== state.revision) return" in page
+    assert "state.result = null" in page
+    assert "گزارش شامل تصویر شخص است" in page
+    assert "data.segmentation_backend || null" in page

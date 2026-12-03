@@ -44,6 +44,7 @@
 | [`LAB_COCO_IMPORT_FA.md`](LAB_COCO_IMPORT_FA.md) | COCO با چه فیلتر مجوز و نمایی وارد می‌شود؟ | ۴ |
 | [`LAB_GEOMETRY_UNCERTAINTY_FA.md`](LAB_GEOMETRY_UNCERTAINTY_FA.md) | با این داده چقدر می‌شود حرف زد و چند نمونه لازم است؟ | ۵ |
 | [`LAB_EXPERT_PROTOCOL_FA.md`](LAB_EXPERT_PROTOCOL_FA.md) | مجموعهٔ متخصص خودمان چطور جمع‌آوری و برچسب‌گذاری شود؟ | ۶ |
+| [`LAB_TRAINING_READINESS_FA.md`](LAB_TRAINING_READINESS_FA.md) | آیا دادهٔ فعلی برای آموزش مجاز و کافی است؟ (پاسخ: نه، با اعداد) | ۷ |
 
 ## ۵. داده و سیاست
 

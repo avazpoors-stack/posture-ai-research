@@ -44,6 +44,7 @@ Posture AI دیگر فقط یک پروتکل عکس‌برداری یا یک ب�
 | گام ۴ — COCO | 🟡 ابزار ساخته و fixtureها تست شده‌اند | فیلتر مجوز و نما آماده است؛ **روی COCO واقعی اجرا نشده** |
 | گام ۵ — عدم‌قطعیت | ✅ محاسبه شده؛ حکم `insufficient_n` | F01 روی ۵ جفت: میانهٔ `9.89°`، بازهٔ ۹۵٪ `[1.62°, 75.43°]`؛ مشاهده است، نه برآورد دقت |
 | گام ۶ — دادهٔ متخصص | 🟡 پروتکل آماده؛ داده جمع‌آوری نشده | فاز ۱ فقط `front`؛ [`LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md) |
+| گام ۷ — دروازهٔ آموزش | ⛔ حکم `training_ready: false` | مجوز آموزش (NC/ND و research-only رد) + کف ۵۰۰/۱۰۰/۱۰۰؛ اجرای واقعی: ۲۶ نمونهٔ مجاز از ۴۵۰ (۱۷/۲/۷)؛ [`LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md) |
 | Feature Registry | ⛔ هر چهار candidate غیرفعال | `F01` تا `F04` با `enabled: false`؛ [`feature_registry.yaml`](configs/feature_registry.yaml) |
 | آموزش AI/ML | ⛔ انجام نشده | نه مدل پاسچر آموزش دیده و نه Qwen fine-tune شده؛ هیچ آستانه‌ای برای بهترشدن عدد تنظیم نشده |
 | P2 تا P6 رسمی | ⛔ عبور Gate اعلام نمی‌شود | ترتیب و شرایط در [`ROADMAP.md`](docs/ROADMAP.md) |
@@ -180,6 +181,18 @@ python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert
 python tools/check_expert_protocol.py --json
 ```
 
+### گام ۷ — دروازهٔ آموزش
+
+```bash
+python tools/prepare_training_export.py \
+  --input ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json \
+  --out ~/posture-ai-datasets/training/readiness.json
+```
+
+این ابزار هیچ مدلی آموزش نمی‌دهد. سه لایه را می‌سنجد: مجوز آموزش (سخت‌گیرانه‌تر از مجوز ارزیابی؛ NonCommercial، NoDerivs و research-only رد می‌شوند)، اندازه (کف ۵۰۰/۱۰۰/۱۰۰) و برچسب/بهداشت داده (نقاط کامل، بدون صفرگذاری، بدون شناسهٔ تکراری، بدون نشت تصویر بین splitها). تا وقتی هر مانعی باقی است، export انجام نمی‌شود (کد خروج ۳).
+
+اجرای واقعی روی SelfMadeHumanPose: ۲۶ نمونهٔ قابل استفاده از ۴۵۰ — train ۱۷، validation ۲، test ۷ → `training_ready: false`. یعنی دادهٔ فعلی برای آموزش **مجاز است ولی کافی نیست**؛ مسیر درست، اول COCO و اندازه‌گیری، بعد آموزش است.
+
 وضعیت دقیق اجراها و اعداد در مستندات هر گام ثبت شده است؛ جزئیات در [فهرست مستندات](docs/INDEX_FA.md).
 
 ## خروجی مجاز و غیرمجاز
@@ -230,6 +243,7 @@ schemas/             اسکیمای metadata و خلاصهٔ Pilot
 - **تصویر پاک‌سازی‌شده:** EXIF/GPS/ICC پیش از هر پردازش بعدی حذف می‌شود.
 - **بدون تصویر در SQLite:** فقط هش، landmarks، دادهٔ مشتق‌شده، نسخه‌ها و audit ثبت می‌شود.
 - **شبکهٔ محلی:** Lab به‌صورت پیش‌فرض روی `127.0.0.1` است؛ بازکردن آن روی شبکه تصمیم صریح operator است.
+- **دروازهٔ آموزش:** `tools/prepare_training_export.py` مجوز، اندازه و برچسب را پیش از هر export می‌سنجد و تا رفع همهٔ مانع‌ها چیزی بیرون نمی‌دهد؛ هیچ framework آموزش در این مسیر ایمپورت نمی‌شود.
 - **مدل بینایی محدود:** فقط توصیف allow-list‌شده؛ عدد، واحد و ادعای بیماری/درمان حذف و ثبت می‌شود.
 - **عدم fallback خاموش:** backend ناموفق یا landmarks ناکافی نباید با نتیجهٔ ساختگی پوشانده شود.
 - **رضایت و حداقل داده:** پروتکل پوشش، مشارکت و حریم خصوصی در [`participant_clothing_and_privacy.md`](docs/participant_clothing_and_privacy.md) آمده است.
@@ -266,6 +280,7 @@ python -m pytest -q
 | واردسازی و ارزیابی چطور بازتولید می‌شود؟ | [`LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md) · [`LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md) |
 | چرا با پنج جفت نمی‌شود ادعای دقت کرد؟ | [`LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md) |
 | دادهٔ متخصص چطور جمع‌آوری شود؟ | [`LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md) |
+| چرا همین حالا آموزش نمی‌دهیم و چه چیزی لازم است؟ | [`LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md) |
 | سیاست نگهداری و حذف داده چیست؟ | [`data_handling.md`](docs/data_handling.md) |
 | فهرست کامل اسناد | [`INDEX_FA.md`](docs/INDEX_FA.md) |
 
@@ -293,6 +308,12 @@ Lab یک مسیر آزمایشی ایزوله است. P2 رسمی تعریف و 
 <summary><b>آیا Qwen بخشی از محاسبهٔ زاویه است؟</b></summary>
 
 نه. اعداد فقط از `geometry_engine` می‌آیند. Qwen اختیاری و توصیفی است و هیچ عدد یا ادعای بالینی آن پذیرفته نمی‌شود.
+</details>
+
+<details>
+<summary><b>دیتاست‌های گیت‌هابی برای آموزش استفاده شده‌اند؟</b></summary>
+
+نه. `tools/prepare_training_export.py` سه شرط را می‌سنجد: مجوز آموزش، اندازه و برچسب. SelfMadeHumanPose از نظر مجوز (CC BY 4.0) مجاز است ولی فقط ۲۶ نمونهٔ قابل استفاده دارد (۱۷/۲/۷) در برابر کف ۵۰۰/۱۰۰/۱۰۰؛ MPII بازتوزیع مدل را اجازه نمی‌دهد؛ COCO هم هنوز دانلود و فیلتر نشده است. حکم: `training_ready: false` و بنابراین export انجام نمی‌شود.
 </details>
 
 <details>

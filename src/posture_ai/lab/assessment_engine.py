@@ -17,6 +17,7 @@ from typing import Optional
 
 from posture_ai.lab import LAB_NOTICE_FA, LAB_VERSION
 from posture_ai.lab.contracts import (
+    OBSERVED_VISIBILITY_MIN,
     QUALITY_ORDER,
     LabReport,
     LabStatus,
@@ -27,7 +28,12 @@ from posture_ai.lab.contracts import (
     StageQuality,
     VisionOutput,
 )
-from posture_ai.lab.geometry_engine import compute_measurements, framing_reasons, view_likelihood
+from posture_ai.lab.geometry_engine import (
+    compute_measurements,
+    framing_reasons,
+    geometry_observation_states,
+    view_likelihood,
+)
 from posture_ai.lab.image_service import (
     ImageRejected,
     assess_quality,
@@ -87,6 +93,10 @@ REASON_LABEL_FA = {
     "no_pose_backend_available": "هیچ موتور نقاط بدنی در دسترس نیست",
     "landmark_file_missing": "فایل نقاط بدن پیدا نشد",
     "degenerate_geometry": "هندسهٔ نقاط برای محاسبه کافی نیست",
+    "landmark_missing": "نقطهٔ موردنیاز در خروجی مدل وجود ندارد",
+    "landmark_estimated_not_observed": (
+        "نقطهٔ موردنیاز فقط تخمین مدل است، نه مشاهدهٔ مطمئن؛ احتمال پوشیدگی با لباس گشاد، مانتو یا پالتو"
+    ),
     "invalid_body": "بدنهٔ درخواست معتبر نیست",
 }
 
@@ -102,6 +112,46 @@ STATIC_LIMITATIONS_FA = (
     "همهٔ مقادیر، پراکسی هندسی دوبعدی در مقیاس تصویر هستند و به واحد فیزیکی کالیبره نشده‌اند.",
     "این خروجی برای بازبینی پژوهشگر یا فیزیوتراپیست آماده شده و مبنای تصمیم درمانی نیست.",
 )
+
+
+OCCLUSION_NOTE_FA = (
+    "لباس معمولی مشکلی برای تحلیل ایجاد نمی‌کند و لباس ورزشی یا چسبان اجباری نیست. "
+    "اگر لباس گشاد، مانتو، پالتو یا پوشیدگی اندام باعث شود نقطه‌ای از بدن دیده نشود، "
+    "همان نقطه «تخمینی» علامت می‌خورد و شاخص‌های وابسته به آن «ارزیابی نشد» اعلام می‌شوند؛ "
+    "هیچ نقطه یا هندسه‌ای برای بهتر شدن نتیجه ساخته نمی‌شود."
+)
+
+
+def _reason_label(reason: Optional[str]) -> str:
+    """Label a reason that may carry a ``:``-separated landmark list."""
+    if not reason:
+        return "نامشخص"
+    code, _, detail = reason.partition(":")
+    label = REASON_LABEL_FA.get(code, code)
+    return f"{label} ({detail})" if detail else label
+
+
+def _occlusion_block(landmarks, *, observed_min: float = OBSERVED_VISIBILITY_MIN) -> dict:
+    """Record which landmarks were observed, estimated or missing.
+
+    ``estimated`` is the honest name for a coordinate the model produced without
+    confidently seeing the point — the normal outcome of a loose garment, a coat,
+    a manteau or a headscarf. It is reported, never repaired.
+    """
+    states = geometry_observation_states(landmarks, observed_min=observed_min)
+    observed = [name for name, state in states.items() if state == "observed"]
+    estimated = [name for name, state in states.items() if state == "estimated"]
+    missing = [name for name, state in states.items() if state == "missing"]
+    suspected = bool(estimated or missing)
+    return {
+        "policy": "measurements_require_observed_landmarks",
+        "observed_visibility_min": observed_min,
+        "observed": observed,
+        "estimated": estimated,
+        "missing": missing,
+        "clothing_occlusion_suspected": suspected,
+        "note_fa": OCCLUSION_NOTE_FA,
+    }
 
 
 def _merge_quality(status: QualityStatus, reasons: list[str], extra: tuple[str, ...]) -> tuple[QualityStatus, list[str]]:
@@ -279,6 +329,7 @@ def analyze_image(
     pose_engine = pose_backend or create_pose_engine()
     framing_policy = policy["pose_framing"]
     min_visibility = float(framing_policy["landmark_visibility_min"])
+    observed_min = float(framing_policy.get("observed_visibility_min", OBSERVED_VISIBILITY_MIN))
 
     # One sanitized copy is the only image that reaches pose extraction or the
     # vision model; original bytes (with any EXIF block) never leave this scope.
@@ -320,8 +371,10 @@ def analyze_image(
     measurements = compute_measurements(
         pose.landmarks,
         min_visibility=min_visibility,
+        observed_min=observed_min,
         measurement_allowed=measurement_allowed,
     )
+    occlusion = _occlusion_block(pose.landmarks, observed_min=observed_min)
 
     # Silhouette is an independent, display-level view of the body outline. Its
     # numbers are reported separately and never replace landmark geometry.
@@ -425,14 +478,26 @@ def analyze_image(
     not_assessable = list(STATIC_NOT_ASSESSABLE_FA)
     for measurement in measurements:
         if not measurement.is_valid:
-            label = REASON_LABEL_FA.get(measurement.reason or "", measurement.reason or "نامشخص")
-            not_assessable.append(f"{measurement.name_fa}: ارزیابی نشد ({label}).")
+            not_assessable.append(
+                f"{measurement.name_fa}: ارزیابی نشد ({_reason_label(measurement.reason)})."
+            )
+    if occlusion["clothing_occlusion_suspected"]:
+        parts = []
+        if occlusion["estimated"]:
+            parts.append("تخمینی: " + "، ".join(occlusion["estimated"]))
+        if occlusion["missing"]:
+            parts.append("موجود نیست: " + "، ".join(occlusion["missing"]))
+        not_assessable.append(
+            "پوشیدگی لباس یا اندام: " + "؛ ".join(parts) +
+            ". شاخص‌های وابسته به این نقاط ارزیابی نشدند و نقطه‌ای جایگزین نشد."
+        )
     if not pose.available:
         not_assessable.append(
             "اندازه‌گیری هندسی انجام نشد: " + REASON_LABEL_FA.get(pose.reason or "", pose.reason or "دلیل نامشخص") + "."
         )
 
     limitations = list(STATIC_LIMITATIONS_FA)
+    limitations.append(OCCLUSION_NOTE_FA)
     if vision is not None and vision.limits:
         limitations.extend(vision.limits)
     if vision is not None and vision.status != "ok":
@@ -486,6 +551,7 @@ def analyze_image(
         silhouette=silhouette,
         silhouette_mask=silhouette_mask,
         stage_quality=stage_quality,
+        occlusion=occlusion,
         generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         version=LAB_VERSION,
         image_meta={

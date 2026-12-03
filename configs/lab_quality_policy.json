@@ -27,6 +27,8 @@
   },
   "pose_framing": {
     "landmark_visibility_min": 0.6,
+    "observed_visibility_min": 0.7,
+    "observed_visibility_note": "Above this visibility a landmark is treated as observed. Between the 0.6 floor and this value the model is guessing (loose clothing, coat, manteau), so dependent metrics become not_assessable instead of being computed from a guess. Engineering starting point, not a validated limit.",
     "head_margin_min": 0.02,
     "foot_margin_min": 0.01,
     "body_height_ratio_min": 0.55

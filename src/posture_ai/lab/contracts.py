@@ -54,6 +54,13 @@ QUALITY_ORDER = (
 )
 
 
+# A landmark is treated as *observed* only above this visibility. Between the
+# measurement floor (0.6 in the quality policy) and this value the model is
+# guessing: the coordinate exists, but nobody saw the point. Geometry must not
+# be computed from a guess, so such a landmark blocks its measurements instead.
+OBSERVED_VISIBILITY_MIN = 0.70
+
+
 @dataclass(frozen=True)
 class Landmark:
     """One normalized BlazePose-style landmark (x, y in [0, 1])."""
@@ -68,6 +75,14 @@ class Landmark:
     @property
     def usable(self) -> bool:
         return self.visibility > 0.0 and self.presence >= 0.0
+
+    def is_observed(self, minimum: float = OBSERVED_VISIBILITY_MIN) -> bool:
+        """True only when the model is confident the point was actually seen."""
+        return self.visibility >= minimum
+
+    @property
+    def observation_state(self) -> str:
+        return "observed" if self.is_observed() else "estimated"
 
 
 @dataclass(frozen=True)
@@ -89,6 +104,32 @@ class LandmarkSet:
         if landmark is None or landmark.visibility < minimum:
             return None
         return landmark
+
+    def observed(self, name: str, minimum: float = OBSERVED_VISIBILITY_MIN) -> Optional[Landmark]:
+        landmark = self.get(name)
+        if landmark is None or not landmark.is_observed(minimum):
+            return None
+        return landmark
+
+    def observation_states(
+        self, names: tuple[str, ...], minimum: float = OBSERVED_VISIBILITY_MIN
+    ) -> dict[str, str]:
+        """Map each requested landmark to observed / estimated / missing.
+
+        ``estimated`` means MediaPipe returned a coordinate the model is not
+        confident it saw — typically a limb hidden by loose clothing, a coat or
+        a manteau. ``missing`` means there is no coordinate at all.
+        """
+        states: dict[str, str] = {}
+        for name in names:
+            landmark = self.get(name)
+            if landmark is None:
+                states[name] = "missing"
+            elif landmark.is_observed(minimum):
+                states[name] = "observed"
+            else:
+                states[name] = "estimated"
+        return states
 
 
 @dataclass(frozen=True)
@@ -195,6 +236,7 @@ class LabReport:
     # render the black-on-white silhouette for the current analysis.
     silhouette_mask: Optional[object] = None
     stage_quality: tuple[StageQuality, ...] = ()
+    occlusion: dict[str, object] = field(default_factory=dict)
     generated_at: str = ""
     version: str = ""
     image_meta: dict[str, object] = field(default_factory=dict)

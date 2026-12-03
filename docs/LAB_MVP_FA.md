@@ -115,6 +115,7 @@ python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /t
 | ترتیب | هر دو روش روی همان فایل اجرا می‌شوند؛ هیچ روشی از خروجی روش دیگر استفاده نمی‌کند |
 | تنظیم آستانه | ممنوع؛ آستانه‌ها همان مقادیر `configs/lab_quality_policy.json` می‌مانند |
 | ثبت | `groups.json` (داوطلب/لباس)، `outlines.json` (خط دستی برای ۱۰ تصویر)، خروجی JSON در `/tmp` |
+| پوشیدگی | نقطه با visibility بین ۰٫۶ و ۰٫۷ (و بالاتر از کف) «تخمینی» است و شاخص وابسته `not_assessable` می‌شود؛ نقطهٔ تخمینی با حلقهٔ کهربایی در overlay و بلوک `occlusion` در گزارش ثبت می‌شود |
 
 **معیارهای مقایسه (همه در همان ابزار)**
 

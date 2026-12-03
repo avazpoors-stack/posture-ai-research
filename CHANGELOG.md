@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added — پوشیدگی لباس و نقاط تخمینی
+- تفکیک `observed` / `estimated` / `missing` برای هر نقطه (`OBSERVED_VISIBILITY_MIN = 0.70`).
+- شاخص وابسته به نقطهٔ تخمینی `not_assessable` می‌شود (`landmark_estimated_not_observed`)، نه محاسبه با حدس.
+- بلوک `occlusion` در گزارش JSON/Markdown/HTML، خط «پوشیدگی لباس یا اندام» در فهرست ارزیابی‌نشده‌ها.
+- overlay: حلقهٔ کهربایی برای نقطهٔ تخمینی + راهنما؛ نقطهٔ سبز برای مشاهده‌شده.
+- SQLite schema v4: ستون `occlusion_json` با مهاجرت فقط-افزودنی.
+- رابط و راهنمای نمایشگاه: لباس معمولی کافی است؛ لباس ورزشی یا چسبان اجباری نیست.
+- `docs/LAB_CLOTHING_OCCLUSION_FA.md` و ۲۶ تست مستقل (`tests/test_clothing_occlusion.py`).
+
 ### Added — Exhibition آزمایشی
 - راه‌انداز ویندوز `Launch_Exhibition.bat` و راهنمای فارسی؛ نصب اولیهٔ وابستگی‌ها نیازمند اینترنت است.
 - رفع نمایش نتیجهٔ قدیمی پس از تغییر عکس، و روشن‌سازی اینکه PDF شامل تصویر شخص است؛ اجرای واقعی Windows، PDF و Qwen هنوز تأیید نشده است.

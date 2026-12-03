@@ -87,6 +87,7 @@
 | ۴. واردسازی COCO | فیلتر مجوز هر تصویر + فیلتر نمای heuristic | ساخته و تست‌شده؛ **روی دادهٔ واقعی اجرا نشده** |
 | ۵. کفایت داده | bootstrap روی میانه + نرخ شکست | F01: میانه ۹٫۸۹° با بازهٔ ۹۵٪ [۱٫۶۲ , ۷۵٫۴۳] → `insufficient_n` |
 | ۶. پروتکل متخصص | پروتکل اجرایی فاز ۱ | آماده؛ **داده جمع‌آوری نشده** |
+| ۷. دروازهٔ آموزش | مجوز + اندازه + برچسب پیش از هر آموزش | ۲۶ نمونهٔ مجاز از ۴۵۰ → **`training_ready: false`** |
 
 > **حکم صادقانه:** زنجیرهٔ داده → مرجع → هندسه کار می‌کند و قابل بازتولید است. هیچ عددی دربارهٔ دقت هندسه اثبات نشده — با ۵ جفت، عددها مشاهده‌اند نه تخمین. هیچ آستانه‌ای تنظیم نشد.
 
@@ -191,7 +192,17 @@ python tools/check_expert_protocol.py --json
 
 پروتکل: ۱۲–۲۰ آزمودنی، ۲ دست لباس، ۲ عکس در هر دست، ۱۱ نقطهٔ هندسی، ۲ راتر مستقل، اختلاف بیش از ۸ پیکسل → راتر سوم. جزئیات: [`docs/LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md)
 
-### مسیر E — Pilot پژوهشی P1
+### مسیر E — دروازهٔ آموزش (بدون آموزش)
+
+```bash
+python tools/prepare_training_export.py \
+    --input ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json \
+    --out ~/posture-ai-datasets/training/readiness.json
+```
+
+این ابزار هیچ مدلی آموزش نمی‌دهد: مجوز (NC/ND/research-only رد)، اندازه (کف ۵۰۰/۱۰۰/۱۰۰) و برچسب را می‌سنجد و تا وقتی مانعی هست از export امتناع می‌کند. نتیجهٔ اجرای واقعی: ۲۶ نمونهٔ قابل استفاده از ۴۵۰ → `training_ready: false`. جزئیات: [`docs/LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md)
+
+### مسیر F — Pilot پژوهشی P1
 
 ```bash
 python -m posture_ai.ui.capture_intake
@@ -237,7 +248,7 @@ schemas/       اسکیمای metadata و pilot summary
 - **دو روش جداسازی ترکیب نمی‌شوند**: خروجی هر روش نام خودش را دارد؛ نقاط ناکافی ⇒ `not_assessable`، بدون fallback خاموش.
 - **خروجی فقط با درخواست صریح**: چهار فایل خروجی با دکمه/endpoint نوشته می‌شوند، نه در جریان تحلیل.
 - **هیچ دادهٔ خام در Git**: عکس، CSV، دیتابیس، لاگ، مدل — همه بیرون از مخزن.
-- **هیچ آموزش مدل**: تا وقتی مسیر اندازه‌گیری کافی نشده، آموزش Qwen یا هر مدل دیگری شروع نمی‌شود.
+- **هیچ آموزش مدل**: تا وقتی مسیر اندازه‌گیری کافی نشده، آموزش Qwen یا هر مدل دیگری شروع نمی‌شود؛ `tools/prepare_training_export.py` این قاعده را به کد تبدیل می‌کند و تا رفع همهٔ مانع‌ها export نمی‌دهد.
 
 ## کیفیت توسعه و CI
 
@@ -271,6 +282,7 @@ CI همین‌ها را روی GitHub Actions اجرا می‌کند ([`.github/
 | هندسهٔ استخراج‌شده چقدر با مرجع می‌خواند؟ | [`docs/LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md) |
 | با این داده چقدر می‌شود حرف زد؟ | [`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md) |
 | مجموعهٔ متخصص را چطور جمع کنم؟ | [`docs/LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md) |
+| چرا هنوز آموزش نمی‌دهیم؟ | [`docs/LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md) |
 | Pilot را چطور اجرا کنم؟ | [`docs/pilot_start_here.md`](docs/pilot_start_here.md) · [`docs/pilot_operator_runbook.md`](docs/pilot_operator_runbook.md) |
 | سیاست نگهداری داده | [`docs/data_handling.md`](docs/data_handling.md) |
 | فهرست کامل | [`docs/INDEX_FA.md`](docs/INDEX_FA.md) |
@@ -292,7 +304,7 @@ CI همین‌ها را روی GitHub Actions اجرا می‌کند ([`.github/
 <details>
 <summary><b>آیا Qwen آموزش داده می‌شود؟</b></summary>
 
-نه. تصمیم پروژه این است: اول اثبات اینکه داده می‌تواند کیفیت موتور بینایی و هندسه را بسنجد، بعد ساخت مجموعهٔ متخصص، و فقط بعد از آن گفت‌وگو دربارهٔ آموزش.
+نه. تصمیم پروژه این است: اول اثبات اینکه داده می‌تواند کیفیت موتور بینایی و هندسه را بسنجد، بعد ساخت مجموعهٔ متخصص، و فقط بعد از آن گفت‌وگو دربارهٔ آموزش. امروز دروازهٔ آموزش صریحاً «نه» می‌گوید: ۲۶ نمونهٔ مجاز از ۴۵۰، در برابر کف ۵۰۰/۱۰۰/۱۰۰.
 </details>
 
 <details>

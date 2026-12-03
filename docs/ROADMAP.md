@@ -7,18 +7,22 @@
 | Phase | Status | Evidence / branch | Next gate | Blocker |
 |---|---|---|---|---|
 | P0 — safety and data integrity | ✅ Complete | merged to `main` at `0b0ce6f` | none | none |
-| P1 — capture protocol and feature registry | 🟡 In progress | `main` | Windows EXE smoke test + feasibility pilot + researcher review | real protocolled captures required |
-| P2 — SQLite and annotation lab | ⛔ Blocked | not started | P1 exit review | P1 pilot must be reviewed |
+| P1 — capture protocol and feature registry | 🟡 In progress | `main`; Windows run recorded as verified | feasibility pilot + researcher review | real protocolled captures and review required |
+| P2 — SQLite and annotation lab | ⛔ Blocked as an official phase | not claimed; an isolated experimental lab has its own SQLite schema | P1 exit review | P1 pilot must be reviewed; lab work is not P2 exit evidence |
 | P3 — quality gate and transparent baseline | ⛔ Blocked | not started | P2 complete | durable storage/UI required |
 | P4 — reliability and evaluation | ⛔ Blocked | not started | P3 complete | quality-gated data required |
 | P5 — limited ML and API | ⛔ Blocked | not started | P4 evidence | independent evaluation required |
 | P6 — professional-use readiness | ⛔ Blocked | not started | P5 evidence | risk/privacy/usability work required |
-| Experimental track — single-image lab + evaluation data | 🧪 Active | `arena/fc89077d-posture-ai-research` (v0.4 lab, steps 1–5 of the data track) | COCO val2017 run on the operator's machine + expert-dataset capture protocol | COCO/MPII are not reachable from the development sandbox |
+| Experimental track — single-image lab + evaluation data | 🧪 Active | `main` (v0.4 lab, steps 1–6 of the data track) | real COCO val2017 run + expert-dataset collection and review | COCO/MPII are not reachable from the development sandbox; expert captures require consenting participants |
 
-> **Status snapshot (2026-12-01):** the lab track is at v0.4 for the single-image MVP, and the
-> evaluation-data track has reached "measurement ready": audit → importer → geometry agreement →
-> uncertainty. Nothing in that track has produced a clinically meaningful number yet, and nothing
-> has been merged into a phase gate. Feature Registry is unchanged (`enabled: false`).
+> **Status snapshot (2026-12-03):** the lab track is at v0.4 for the single-image MVP, and the
+> evaluation-data track has completed its tooling through step 6: audit → importer → geometry
+> agreement → COCO import tooling → uncertainty → expert-dataset protocol. The real five-pair
+> geometry run remains `insufficient_n`; COCO has only fixture-tested tooling; expert data is
+> designed but not collected. Nothing in the experimental track passes a phase gate. The Feature
+> Registry is unchanged (`enabled: false`). The landing README was rebuilt around the three actual
+> repository tracks (capture/pilot, isolated lab, evaluation/data), with live CI status instead of a
+> hard-coded passing-test badge.
 
 ## P0 — Safety, terminology, and data integrity
 
@@ -108,25 +112,27 @@ Planned deliverables: privacy/DPIA work, security controls, risk management, usa
 
 ## Experimental track — single-image lab (outside phase gates)
 
-**Status:** 🧪 Built (v0.4) plus evaluation-data track steps 1–5, not part of P1 evidence.
+**Status:** 🧪 Built (v0.4) plus evaluation-data track steps 1–6, not part of P1 evidence or official P2 exit evidence.
 
 A dependency-light MVP analyses one full-body front-view photo end to end: sanitization → quality gate → MediaPipe landmarks → deterministic 2D geometry → silhouette metrics → optional Qwen3-VL description via Ollama → Persian report (JSON/Markdown/HTML, PDF via browser print) → optional SQLite persistence.
 
 Version 0.2 adds: metadata-free sanitized image path, loopback-by-default server, exact model-tag matching, global model-text filter, q0 short-circuit, synthetic data generator with an independent reference implementation, public-dataset evaluation tooling with licence manifest, silhouette engine with its own reliability gate, and the SQLite repository.
 
-Version 0.4 adds: the two segmentation candidates stay independent and clearly labelled (selfie model vs landmark hull, `not_assessable` when landmarks are insufficient), an explicit save-artifacts action with per-method folders and `run_metadata.json`, SQLite schema v2 records the silhouette backend/status and the per-stage confidence, and a ready-to-run comparison protocol for our own photos (failure rate, landmark-anchored boundary deviation, manual-outline IoU, limb coverage, clothing stability). No default backend is declared and no threshold was tuned.
+Version 0.4 adds: the two segmentation candidates stay independent and clearly labelled (selfie model vs landmark hull, `not_assessable` when landmarks are insufficient), an explicit save-artifacts action with per-method folders and `run_metadata.json`, SQLite schema v3 records the silhouette backend/status and the per-stage confidence, as well as dataset-sample provenance, and a ready-to-run comparison protocol for our own photos (failure rate, landmark-anchored boundary deviation, manual-outline IoU, limb coverage, clothing stability). No default backend is declared and no threshold was tuned.
 
-Evaluation-data track (2026-12-01, five steps): dataset audit of 11 candidates
-(`datasets/audit_report.json`); a licence-checked importer for SelfMadeHumanPose that feeds the
-evaluation path only (`tools/import_dataset.py`, `docs/LAB_DATASET_IMPORT_FA.md`); an acquisition
-plan for COCO/MPII/Mendeley with licence splits and a subject-safe split rule
+Evaluation-data track (2026-12-01 through 2026-12-03, six steps): dataset audit of 11
+candidates (`datasets/audit_report.json`); a licence-checked importer for SelfMadeHumanPose that
+feeds the evaluation path only (`tools/import_dataset.py`, `docs/LAB_DATASET_IMPORT_FA.md`); an
+acquisition plan for COCO/MPII/Mendeley with licence splits and a subject-safe split rule
 (`docs/LAB_DATA_ACQUISITION_FA.md`); a geometry-agreement measurement of reference vs extracted
 landmarks with bbox person matching (`tools/compare_landmark_geometry.py`,
 `docs/LAB_GEOMETRY_AGREEMENT_FA.md`); a COCO importer with per-image licence filtering and a
-geometry-only view heuristic (`tools/import_coco.py`, `docs/LAB_COCO_IMPORT_FA.md`); and a
-data-sufficiency layer with seeded bootstrap confidence intervals and an explicit
-`insufficient_n` verdict below 30 pairs (`tools/geometry_uncertainty.py`,
-`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`). The real five-pair run gives F01 median 9.89° with a 95%
+geometry-only view heuristic, built and fixture-tested but not run on real COCO
+(`tools/import_coco.py`, `docs/LAB_COCO_IMPORT_FA.md`); a data-sufficiency layer with seeded
+bootstrap confidence intervals and an explicit `insufficient_n` verdict below 30 pairs
+(`tools/geometry_uncertainty.py`, `docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`); and a front-view expert
+protocol that is designed but not collected (`datasets/expert/protocol.json`,
+`docs/LAB_EXPERT_PROTOCOL_FA.md`). The real five-pair run gives F01 median 9.89° with a 95%
 interval of [1.62°, 75.43°] — an observation, not an estimate. No threshold was tuned and no
 model was trained.
 
@@ -141,6 +147,7 @@ Guardrails:
 Documentation: `docs/LAB_MVP_FA.md`.
 
 ## Change Log
+- **2026-12-03:** Landing README rebuilt from scratch around the three actual repository tracks (capture/pilot, isolated single-image lab, evaluation/data), with a dated component-status table, separate experimental-vs-official gate status, corrected usage commands, and a live CI badge instead of a hard-coded passing-test count. `docs/README_FA.md` and this roadmap were aligned with the same status; no code behaviour changed.
 - **2026-12-03:** Repository surface: complete GitHub landing README (status, quick start, five usage paths, FAQ, docs index), `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, PR template, issue-template config and `docs/INDEX_FA.md`. No code behaviour changed.
 - **2026-12-03:** Expert dataset protocol (step 6): machine-readable `datasets/expert/protocol.json` (front-only phase 1, 12–20 subjects, two outfits, two shots, two raters with 8 px agreement tolerance and third-rater adjudication, eight QC checks), a Persian operator protocol, and `tools/check_expert_protocol.py` wired into CI so protocol, schema and quality policy cannot drift. Dataset status stays `designed_not_collected`.
 - **2026-12-01:** Evaluation-data track steps 1–5: dataset audit, evaluation-only importer, acquisition plan, geometry agreement (5 comparable pairs, 20 `no_pose_detected` of 26), COCO importer with per-image licence + view filters, and the uncertainty/sufficiency layer. Verdict: measurement pipeline works; no accuracy claim is supported by five pairs.

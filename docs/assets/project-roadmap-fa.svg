@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="940" viewBox="0 0 1400 940" role="img" aria-labelledby="title desc">
   <title id="title">نقشه راه پروژه Posture AI</title>
-  <desc id="desc">وضعیت فازهای P0 تا P6؛ P0 کامل، P1 در حال اجرا و مراحل بعدی مسدود تا تکمیل گیت‌های علمی.</desc>
+  <desc id="desc">وضعیت گیت‌های رسمی P0 تا P6؛ P0 کامل، P1 در حال اجرا و مراحل بعدی مسدود تا تکمیل گیت‌های علمی. مسیر آزمایشی Lab جدا از این گیت‌هاست.</desc>
   <defs>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#5d4b10" flood-opacity=".14"/></filter>
     <linearGradient id="gold" x1="0" x2="1"><stop stop-color="#f4c542"/><stop offset="1" stop-color="#e5a900"/></linearGradient>
@@ -16,7 +16,7 @@
     <circle cx="1295" cy="187" r="10" fill="#2f9e62"/><text x="1268" y="194" text-anchor="end" font-size="18" fill="#282313">کامل</text>
     <circle cx="1110" cy="187" r="10" fill="#f0b429"/><text x="1085" y="194" text-anchor="end" font-size="18" fill="#282313">در حال اجرا</text>
     <circle cx="861" cy="187" r="10" fill="#b9b5aa"/><text x="835" y="194" text-anchor="end" font-size="18" fill="#282313">مسدود تا تکمیل گیت قبلی</text>
-    <text x="86" y="194" font-size="16" fill="#675a31">به‌روزرسانی: ۲۰۲۶-۰۸-۰۶</text>
+    <text x="86" y="194" font-size="16" fill="#675a31">به‌روزرسانی: ۲۰۲۶-۱۲-۰۳</text>
   </g>
 
   <line x1="700" y1="267" x2="700" y2="820" stroke="#e4bd39" stroke-width="8" stroke-linecap="round"/>
@@ -41,7 +41,7 @@
     <circle cx="700" cy="564" r="25" fill="#b9b5aa" stroke="#fffdf6" stroke-width="7"/>
     <rect x="755" y="523" width="570" height="110" rx="17" fill="#ffffff" stroke="#d8d2bd" filter="url(#shadow)"/>
     <rect x="755" y="523" width="10" height="110" rx="5" fill="#b9b5aa"/>
-    <text x="1288" y="559" text-anchor="end" font-size="23" font-weight="700" fill="#35322b">P2 — SQLite و AI Lab واقعی</text>
+    <text x="1288" y="559" text-anchor="end" font-size="23" font-weight="700" fill="#35322b">P2 — Annotation Lab رسمی</text>
     <text x="1288" y="593" text-anchor="end" font-size="17" fill="#6f6b62">⛔ بعد از تأیید Pilot P1</text>
     <text x="1288" y="617" text-anchor="end" font-size="15" fill="#665f52">تاریخچه متخصص، تصویر/overlay، ذخیره امن و audit trail</text>
 
@@ -60,5 +60,6 @@
     <text x="1288" y="813" text-anchor="end" font-size="22" font-weight="700" fill="#35322b">P4 → P6 — ارزیابی، ML محدود و آمادگی حرفه‌ای</text>
     <text x="1288" y="847" text-anchor="end" font-size="16" fill="#6f6b62">⛔ پس از دادهٔ کیفیت‌سنجی‌شده و ارزیابی مستقل</text>
     <text x="1288" y="872" text-anchor="end" font-size="15" fill="#665f52">Reliability / ML / API / Privacy / Risk Management</text>
+  <text x="700" y="924" text-anchor="middle" font-size="14" fill="#675a31">🧪 Lab تک‌عکس v0.4 و مسیر Evaluation/Data فعال‌اند؛ هر دو بیرون از Gateهای رسمی P1 تا P6.</text>
   </g>
 </svg>

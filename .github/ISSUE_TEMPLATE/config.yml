@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: گزارش خصوصی مشکل امنیتی
+    url: https://github.com/avazpoors-stack/posture-ai-research/security/advisories/new
+    about: آسیب‌پذیری یا نشت داده را هرگز در Issue عمومی ننویس.
+  - name: کاربرد مجاز و محدودیت‌ها
+    url: https://github.com/avazpoors-stack/posture-ai-research/blob/main/docs/intended_use.md
+    about: پیش از گزارش باگ، دامنهٔ مجاز ابزار را بخوان.
+  - name: راهنمای مشارکت
+    url: https://github.com/avazpoors-stack/posture-ai-research/blob/main/CONTRIBUTING.md
+    about: شاخه، گیت‌ها و قاعدهٔ «هیچ دادهٔ خامی در PR».

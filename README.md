@@ -1,183 +1,334 @@
 # Posture AI — ابزار پژوهشی اندازه‌گیری و غربالگری پاسچر
 
-> **وضعیت پروژه: Research Prototype**  
-> این پروژه ابزار تشخیص پزشکی نیست و جایگزین معاینهٔ متخصص، رادیولوژی یا تصویربرداری استاندارد نیست.
+**کنترل کیفیت عکس، شاخص‌های هندسی شفاف و ردیابی روند — برای پژوهش، نه تشخیص.**
+
+![status](https://img.shields.io/badge/status-research%20prototype-orange)
+![tests](https://img.shields.io/badge/tests-291%20passing-brightgreen)
+![gates](https://img.shields.io/badge/quality%20gates-7%20passing-brightgreen)
+![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![license](https://img.shields.io/badge/license-not%20declared-lightgrey)
+![data](https://img.shields.io/badge/patient%20data-never%20in%20git-critical)
+
+> ⚠️ **این پروژه ابزار تشخیص پزشکی نیست.** جایگزین معاینهٔ متخصص، رادیولوژی یا تصویربرداری استاندارد نیست. خروجی آن گزارش پژوهشی است و هیچ ادعای بالینی ندارد.
 
 <p align="center">
   <a href="docs/ROADMAP_FA.md">
-    <img src="docs/assets/project-roadmap-fa.svg" alt="نقشه راه گرافیکی فارسی Posture AI" width="100%" />
+    <img src="docs/assets/project-roadmap-fa.svg" alt="نقشه راه گرافیکی Posture AI" width="100%" />
   </a>
 </p>
 
 <p align="center">
-  <a href="docs/ROADMAP_FA.md">نقشه راه گرافیکی فارسی</a> ·
+  <a href="docs/ROADMAP_FA.md">نقشه راه گرافیکی</a> ·
   <a href="docs/ROADMAP.md">Roadmap فنی</a> ·
-  <a href="docs/intended_use.md">Intended Use</a> ·
-  <a href="docs/capture_protocol.md">Capture Protocol</a>
-
+  <a href="docs/intended_use.md">کاربرد مجاز</a> ·
+  <a href="docs/capture_protocol.md">پروتکل عکس‌برداری</a> ·
+  <a href="docs/INDEX_FA.md">فهرست مستندات</a> ·
+  <a href="CONTRIBUTING.md">مشارکت</a>
 </p>
 
 ---
 
-## مشخصات پروژه
+## فهرست
+
+- [این پروژه چیست و چه نیست](#این-پروژه-چیست-و-چه-نیست)
+- [وضعیت فعلی](#وضعیت-فعلی)
+- [مسیر پروژه](#مسیر-پروژه)
+- [شروع سریع](#شروع-سریع)
+- [آموزش استفاده — چهار مسیر](#آموزش-استفاده--چهار-مسیر)
+- [معماری و ساختار مخزن](#معماری-و-ساختار-مخزن)
+- [قواعد ایمنی و حریم خصوصی](#قواعد-ایمنی-و-حریم-خصوصی)
+- [کیفیت توسعه و CI](#کیفیت-توسعه-و-ci)
+- [مستندات](#مستندات)
+- [پرسش‌های متداول](#پرسش‌های-متداول)
+- [مشارکت، امنیت و مجوز](#مشارکت-امنیت-و-مجوز)
+- [English summary](#english-summary)
+
+## این پروژه چیست و چه نیست
+
+| ✅ هست | ❌ نیست |
+|---|---|
+| ابزار کنترل کیفیت عکس برای عکس‌های استانداردشده | ابزار تشخیص بیماری |
+| محاسبهٔ شاخص‌های هندسی دوبعدی از نقاط بدن، با فرمول مکتوب | برآورد زاویهٔ رادیولوژیک |
+| ثبت روند در طول زمان برای پژوهش | توصیهٔ درمان یا ارجاع خودکار |
+| مسیر ارزیابی داده با آمار عدم‌قطعیت | مجموعهٔ آموزشی برای مدل بالینی |
+| گزارش فارسی خوانا برای پژوهشگر و فیزیوتراپیست | جایگزین معاینهٔ متخصص |
 
 | مورد | وضعیت / توضیح |
 |---|---|
 | نوع محصول | ابزار پژوهشی برای کنترل کیفیت عکس، proxyهای هندسی و ثبت روند پاسچر |
 | کاربر هدف | پژوهشگر و فیزیوتراپیست آموزش‌دیده؛ نه استفادهٔ خودکار بیمار |
-| ورودی هدف | عکس‌های استانداردشدهٔ `front`، `back`، `side_left` و `side_right` |
-| خروجی مجاز فعلی | کیفیت capture، وضعیت landmark، proxy هندسی و `not_assessable` |
-| خروجی ممنوع فعلی | تشخیص بیماری، برآورد زاویه رادیولوژیک، توصیهٔ درمان یا ارجاع خودکار |
-| وضعیت Featureها | ۴ candidate proxy ثبت شده‌اند؛ همگی تا عبور از Gateهای پژوهشی غیرفعال‌اند |
-| وضعیت AI / ML | در مسیر پژوهشی شروع نشده؛ فقط یک مسیر آزمایشی ایزوله برای تک‌عکس وجود دارد (`docs/LAB_MVP_FA.md`) |
-| وضعیت دادهٔ متخصص | append-only، مستقل از دادهٔ مشتق‌شده و دارای audit event اولیه |
-| حریم خصوصی | دادهٔ عکس، CSV، database، log و model artifact نباید وارد Git شوند |
+| ورودی هدف | عکس‌های استانداردشدهٔ `front`، `back`، `side_left`، `side_right` |
+| خروجی مجاز فعلی | کیفیت capture، وضعیت landmark، proxy هندسی، سیلوئت و `not_assessable` |
+| خروجی ممنوع فعلی | تشخیص بیماری، برآورد زاویهٔ رادیولوژیک، توصیهٔ درمان، ارجاع خودکار |
+| وضعیت Featureها | ۴ candidate proxy ثبت شده؛ همگی `enabled: false` تا عبور از Gateهای پژوهشی |
+| وضعیت AI / ML | هیچ آموزش مدلی انجام نشده؛ فقط یک آزمایشگاه تک‌عکس ایزوله (`docs/LAB_MVP_FA.md`) |
+| وضعیت دادهٔ متخصص | پروتکل آماده، مجموعه **جمع‌آوری نشده** (`docs/LAB_EXPERT_PROTOCOL_FA.md`) |
+| مجوز | هنوز اعلام نشده — تصمیم مالک پروژه لازم است؛ تا آن زمان استفادهٔ مجدد مجاز نیست |
+| حریم خصوصی | عکس، CSV، دیتابیس، لاگ و وزن مدل هرگز وارد Git نمی‌شوند |
 
-## مسیر پروژه در یک نگاه
+## وضعیت فعلی
+
+| شاخص | مقدار | منبع |
+|---|---|---|
+| تست‌ها | **۲۹۱ پاس** | `python -m pytest -q` |
+| گیت‌های کیفیت | **۷ پاس** | بخش [کیفیت توسعه](#کیفیت-توسعه-و-ci) |
+| آزمایشگاه تک‌عکس | نسخهٔ ۰.۴، ایزوله از P0/P1 | `docs/LAB_MVP_FA.md` |
+| مسیر دادهٔ ارزیابی | گام‌های ۱ تا ۶ کامل | جدول زیر |
+| Feature Registry | دست‌نخورده، `enabled: false` | `configs/feature_registry.yaml` |
+| آموزش مدل | انجام نشده | — |
+
+**مسیر دادهٔ ارزیابی — تا «آماده برای اندازه‌گیری» پیش رفته است:**
+
+| گام | کاری که شد | نتیجهٔ واقعی |
+|---|---|---|
+| ۱. ممیزی دیتاست | ۱۱ کاندید از نظر دسترسی، متن مجوز و تناسب دامنه | `datasets/audit_report.json` |
+| ۲. واردسازی ارزیابی | SelfMadeHumanPose، فقط برای ارزیابی | ۲۶ کامل / ۴۱۳ ناقص / ۱۱ رد از ۴۵۰ annotation |
+| ۳. توافق هندسه | نقاط مرجع دیتاست در برابر نقاط استخراج‌شده | ۲۶ نمونه → ۲۰ شکست استخراج، ۱ ناسازگاری فرد، **۵ جفت** |
+| ۴. واردسازی COCO | فیلتر مجوز هر تصویر + فیلتر نمای heuristic | ساخته و تست‌شده؛ **روی دادهٔ واقعی اجرا نشده** |
+| ۵. کفایت داده | bootstrap روی میانه + نرخ شکست | F01: میانه ۹٫۸۹° با بازهٔ ۹۵٪ [۱٫۶۲ , ۷۵٫۴۳] → `insufficient_n` |
+| ۶. پروتکل متخصص | پروتکل اجرایی فاز ۱ | آماده؛ **داده جمع‌آوری نشده** |
+
+> **حکم صادقانه:** زنجیرهٔ داده → مرجع → هندسه کار می‌کند و قابل بازتولید است. هیچ عددی دربارهٔ دقت هندسه اثبات نشده — با ۵ جفت، عددها مشاهده‌اند نه تخمین. هیچ آستانه‌ای تنظیم نشد.
+
+## مسیر پروژه
 
 ```text
 P0  ✅ ایمنی، نام‌گذاری و یکپارچگی داده — کامل
-P1  🟡 پروتکل عکسبرداری، Feature Registry و Feasibility Pilot — در حال اجرا
+P1  🟡 پروتکل عکس‌برداری، Feature Registry و Feasibility Pilot — در حال اجرا
 P2  ⛔ SQLite و AI Lab واقعی — بعد از تأیید P1
 P3  ⛔ Quality Gate و Baseline شفاف — بعد از P2
 P4  ⛔ Reliability و ارزیابی مستقل — بعد از P3
 P5  ⛔ ML محدود و API — فقط بعد از شواهد P4
 P6  ⛔ Privacy، Risk، Usability و آمادگی حرفه‌ای — بعد از P5
+
+🧪 مسیر آزمایشی (بیرون از Gateها): آزمایشگاه تک‌عکس v0.4 + مسیر دادهٔ ارزیابی گام ۱–۶
 ```
 
-## اجرای آسان در ویندوز
+## شروع سریع
 
-بعد از clone کردن repository در Windows، روی این فایل دابل‌کلیک کن:
+**پیش‌نیازها:** Python ≥ 3.10 (روی ۳٫۱۱ تست شده)، ویندوز/لینوکس، بدون GPU.
+
+```bash
+git clone https://github.com/avazpoors-stack/posture-ai-research.git
+cd posture-ai-research
+
+python -m venv .venv
+source .venv/bin/activate            # ویندوز: .venv\Scripts\activate
+
+python -m pip install -e ".[dev]"          # مسیر پژوهشی P0/P1
+python -m pip install -e ".[dev,lab]"      # + آزمایشگاه تک‌عکس (mediapipe==0.10.14)
+```
+
+**بررسی سلامت نصب:**
+
+```bash
+python -m pytest -q                        # باید ۲۹۱ تست پاس شود
+python tools/check_lab_isolation.py        # ایزوله بودن آزمایشگاه
+python tools/check_expert_protocol.py      # انطباق پروتکل متخصص
+```
+
+### اجرا در ویندوز (بدون خط فرمان)
 
 ```text
-Launch_Posture_AI_Capture.bat
+Launch_Posture_AI_Capture.bat        ← دابل‌کلیک؛ بار اول EXE محلی می‌سازد
 ```
 
-بار اول، فایل EXE محلی ساخته می‌شود. بعد از آن همان فایل با یک کلیک اپ را باز می‌کند:
+خروجی در `local_release\Posture AI Capture Intake\` ساخته می‌شود و وارد Git نمی‌شود.
 
-```text
-local_release\Posture AI Capture Intake\Posture AI Capture Intake.exe
+## آموزش استفاده — چهار مسیر
+
+### مسیر A — یک عکس، گزارش کامل (آزمایشگاه تک‌عکس)
+
+```bash
+python -m posture_ai.lab.web_ui                    # رابط وب روی 127.0.0.1
+python tools/run_lab_mvp.py photo.jpg --out ~/lab_reports
 ```
 
-فایل EXE، عکس‌ها و خروجی‌های محلی وارد GitHub نمی‌شوند.
+جریان کار: پاک‌سازی تصویر (حذف EXIF/GPS) ← کنترل کیفیت ← نقاط بدن (MediaPipe) ← شاخص هندسی ← سیلوئت ← توصیف اختیاری Qwen ← گزارش فارسی (JSON/Markdown/HTML + PDF چاپی) ← ثبت اختیاری در SQLite.
 
-## ورود عکس از داخل اپ
+**بک‌اندهای نقاط:** `mediapipe_tasks` (نیازمند فایل `.task`) → `mediapipe_solutions` (مدل همراه ۰٫۱۰.x) → `unavailable`.
+**بک‌اندهای سیلوئت:** `mediapipe_selfie_segmentation` و `landmark_hull` — مستقل، نام روش روی هر خروجی، **هیچ‌کدام پیش‌فرض قطعی نیست**.
 
-برای Pilot لازم نیست عکس‌ها را در پوشه‌های پروژه بریزی. بعد از نصب، اجرا کن:
+خروجی‌های نمونه: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md)
+
+### مسیر B — ارزیابی روی دیتاست عمومی
+
+```bash
+# ۱) واردسازی (خروجی همیشه بیرون از مخزن)
+python tools/import_dataset.py --dataset-root ~/posture-ai-datasets/selfmadehumanpose \
+    --out ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json
+
+# ۲) مقایسهٔ هندسهٔ نقاط مرجع با نقاط استخراج‌شده
+python tools/compare_landmark_geometry.py \
+    --dataset ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json \
+    --images ~/posture-ai-datasets/selfmadehumanpose/images \
+    --out ~/posture-ai-datasets/eval/geometry.json
+
+# ۳) کفایت داده و عدم‌قطعیت
+python tools/geometry_uncertainty.py --input ~/posture-ai-datasets/eval/geometry.json \
+    --out ~/posture-ai-datasets/eval/uncertainty.json
+```
+
+قاعدهٔ سخت: اگر حکم `insufficient_n` بود، عدد به تصمیم تبدیل نمی‌شود.
+
+### مسیر C — COCO با فیلتر مجوز و نما
+
+```bash
+python tools/check_dataset_files.py --list
+python tools/import_coco.py --root ~/posture-ai-datasets/coco --splits val2017 --dry-run --limit 200
+python tools/import_coco.py --root ~/posture-ai-datasets/coco --splits val2017 \
+    --view front_like --max-persons 1 --out ~/posture-ai-datasets/eval/coco/samples.jsonl
+```
+
+مجوز **هر تصویر** جدا بررسی می‌شود: NonCommercial و NoDerivs رد، Attribution و Public-Domain-like قبول، ShareAlike علامت می‌خورد. نما با heuristic هندسی برچسب می‌خورد، نه با ادعای مرجع.
+
+### مسیر D — مجموعهٔ متخصص خودمان (فاز ۱: نمای روبه‌رو)
+
+```bash
+python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert
+python tools/check_expert_protocol.py --json
+```
+
+پروتکل: ۱۲–۲۰ آزمودنی، ۲ دست لباس، ۲ عکس در هر دست، ۱۱ نقطهٔ هندسی، ۲ راتر مستقل، اختلاف بیش از ۸ پیکسل → راتر سوم. جزئیات: [`docs/LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md)
+
+### مسیر E — Pilot پژوهشی P1
 
 ```bash
 python -m posture_ai.ui.capture_intake
 ```
 
-اپ عکس‌ها و metadata را فقط در فضای محلی کاربر نگه می‌دارد و هیچ AI یا assessment اجرا نمی‌کند.
+اپ عکس و metadata را فقط محلی نگه می‌دارد و هیچ AI یا assessment اجرا نمی‌کند. راهنما: [`docs/pilot_start_here.md`](docs/pilot_start_here.md)
 
-## آزمایشگاه تک‌عکس (مسیر آزمایشی ایزوله) — نسخهٔ ۰.۴
-
-یک مسیر عملی و آزمون‌پذیر در کنار پروتکل پژوهشی: عکس تمام‌قد نمای روبه‌رو ← پاک‌سازی ← کنترل کیفیت ← MediaPipe ← شاخص هندسی ← سیلوئت ← گزارش فارسی (JSON/Markdown/HTML + PDF چاپی) ← ثبت اختیاری در SQLite.
-
-```bash
-python -m pip install -e ".[dev,lab]"          # mediapipe==0.10.14 مدل‌ها را همراه دارد
-python -m posture_ai.lab.web_ui                # رابط وب روی 127.0.0.1
-python tools/run_lab_mvp.py photo.jpg --out ~/lab_reports
-python tools/generate_synthetic_data.py        # داده مصنوعی + مقدار مرجع مستقل
-python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpose --limit 40
-python tools/benchmark_segmentation.py --out /tmp/seg_bench    # مقایسهٔ بک‌اندهای جداسازی
-python tools/verify_qwen.py --model qwen3-vl:4b --image photo.jpg   # بررسی واقعی Ollama
-python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /tmp/seg_compare
-python tools/audit_datasets.py                 # ممیزی دیتاست‌ها: دسترسی، مجوز، تناسب دامنه
-python tools/import_dataset.py --dataset-root ~/posture-ai-datasets/selfmadehumanpose \
-    --out ~/posture-ai-datasets/eval/selfmadehumanpose/evaluation_dataset.json --db data/lab/posture_lab.sqlite
-python tools/check_dataset_files.py --list     # بررسی فایل‌های دانلودشدهٔ COCO/MPII/Mendeley
-python tools/init_expert_dataset.py --root ~/posture-ai-datasets/expert   # ساختار دیتاست متخصص
-python tools/check_expert_protocol.py        # پروتکل دیتاست متخصص را با schema و policy چک می‌کند
-python tools/geometry_uncertainty.py --input ~/…/geometry_agreement.json --out ~/…/uncertainty.json
-python tools/import_coco.py --root ~/posture-ai-datasets/coco --splits val2017 \
-    --view front_like --max-persons 1 --out ~/posture-ai-datasets/eval/coco/samples.jsonl
-python tools/compare_landmark_geometry.py --dataset ~/…/evaluation_dataset.json \
-    --images ~/…/images --out /tmp/geometry_agreement/geometry_agreement.json
-```
-
-قواعد این مسیر:
-
-- هیچ Feature رجیستری فعال نمی‌شود و `enabled: false` باقی می‌ماند؛
-- هیچ ماژول P0/P1 از `posture_ai.lab` استفاده نمی‌کند (`tools/check_lab_isolation.py`)؛
-- فقط نسخهٔ پاک‌سازی‌شدهٔ تصویر (بدون EXIF/GPS) به MediaPipe و Qwen می‌رسد؛
-- همهٔ اعداد از موتور هندسه می‌آیند؛ متن مدل — در همهٔ فیلدها — از فیلتر عدد و ادعای بیماری عبور می‌کند؛
-- عکس ذخیره نمی‌شود؛ در دیتابیس فقط هش SHA-256 و داده‌های مشتق‌شده می‌نشیند؛
-- سیلوئت (بدن سیاه روی زمینهٔ سفید) کنار عکس پاک‌شده نمایش داده می‌شود، ولی هندسه فقط از نقاط بدن می‌آید؛
-- عکس `q1` برای مدل بینایی فرستاده نمی‌شود و اول درخواست عکس تازه می‌شود؛
-- هر مرحله (کیفیت، نقاط، هندسه، سیلوئت، بینایی) وضعیت و سطح اطمینان خودش را در گزارش دارد؛
-- دو روش جداسازی بدن (`mediapipe_selfie_segmentation` و `landmark_hull`) مستقل اجرا می‌شوند، نام روش روی هر خروجی ثبت می‌شود و هیچ‌کدام هنوز «پیش‌فرض قطعی» نیست؛
-- چهار فایل خروجی فقط با درخواست صریح (دکمه در UI یا endpoint) روی دیسک نوشته می‌شوند؛
-- تست فنی با داده مصنوعی و دیتاست عمومی دارای مجوز انجام می‌شود، بدون عکس شخصی؛
-- خروجی، گزارش پژوهشی است و ابزار پزشکی نیست؛
-- فهرست قطعی دادهٔ قابل استفاده و غیرقابل‌استفاده در [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) آمده و با `tools/audit_datasets.py` بازتولید می‌شود؛
-- واردسازی داده فقط برای **ارزیابی** است ([`docs/LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md)) و برنامهٔ تهیهٔ دادهٔ COCO/MPII/Mendeley در [`docs/LAB_DATA_ACQUISITION_FA.md`](docs/LAB_DATA_ACQUISITION_FA.md) است؛
-- توافق هندسهٔ نقاط مرجع و استخراج‌شده اندازه‌گیری می‌شود ([`docs/LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md)) — گزارش عددی است، نه ادعای درستی وضعیت بدن؛
-- کفایت داده بررسی می‌شود: بازهٔ اطمینان bootstrap روی میانه، نرخ شکست، و حکم `insufficient_n` زیر ۳۰ جفت ([`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md)) — هیچ گزارشی با `insufficient_n` به تصمیم تبدیل نمی‌شود؛
-- مجموعهٔ متخصص پروتکل اجرایی دارد: فاز ۱ فقط نمای روبه‌رو، ۱۲–۲۰ آزمودنی، دو دست لباس، دو راتر و داوری اختلاف ([`docs/LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md)) — انطباق پروتکل با schema و سیاست کیفیت در CI چک می‌شود؛
-- COCO با فیلتر مجوز هر تصویر و فیلتر نمای heuristic وارد می‌شود ([`docs/LAB_COCO_IMPORT_FA.md`](docs/LAB_COCO_IMPORT_FA.md)) و هیچ‌گاه آموزش مدل نیست؛
-- هیچ آموزش مدل بینایی در این مسیر انجام نمی‌شود.
-
-مستندات: [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) · [`docs/LAB_DATASETS_FA.md`](docs/LAB_DATASETS_FA.md)
-
-## وضعیت فعلی و گام بعدی
-
-**مسیر دادهٔ ارزیابی (۲۰۲۶-۱۲-۰۱) — تا «آماده برای اندازه‌گیری» پیش رفته است:**
-
-| گام | نتیجه |
-|---|---|
-| ۱. audit دیتاست‌ها | ۱۱ کاندید بررسی شد؛ فهرست قابل‌استفاده/غیرقابل‌استفاده در `datasets/audit_report.json` |
-| ۲. واردسازی ارزیابی | SelfMadeHumanPose: ۲۶ کامل / ۴۱۳ ناقص / ۱۱ رد از ۴۵۰ annotation؛ فقط برای ارزیابی، هیچ آموزش مدل |
-| ۳. توافق هندسه | ۲۶ نمونه → ۲۰ شکست استخراج، ۱ ناسازگاری فرد، **۵ جفت قابل مقایسه** |
-| ۴. واردسازی COCO | فیلتر مجوز هر تصویر (NC/ND رد) + فیلتر نمای heuristic + تک‌نفره؛ روی دادهٔ واقعی هنوز اجرا نشده |
-| ۵. کفایت داده | F01: میانه ۹٫۸۹° با بازهٔ ۹۵٪ [۱٫۶۲ , ۷۵٫۴۳] → **مشاهده، نه تخمین**؛ حکم `insufficient_n` |
-
-**گام بعدی:** اجرای پروتکل مجموعهٔ متخصص (فاز ۱: نمای روبه‌رو) — جمع‌آوری وابسته به توست؛ من نمی‌توانم جایش را پر کنم.
-
-**گام بعدی فنی:** اجرای زنجیره روی COCO `val2017` (دانلود با تو؛ در این محیط فقط GitHub قابل دسترسی است) — تا عددها از حالت «مشاهده» بیرون بیایند.
-
-در موازات، پروژه برای اجرای **Feasibility Pilot P1** آماده است:
+## معماری و ساختار مخزن
 
 ```text
-12 تا 20 فرد رضایت‌داده
-↓
-ثبت عکس با Capture Protocol v0.1
-↓
-ثبت metadata برای تمام capture attemptها و retakeها
-↓
-تولید pilot summary بدون subject_id
-↓
-بازبینی توسط پژوهشگر / فیزیوتراپیست
-↓
-تصمیم رسمی برای پایان P1 یا اصلاح پروتکل
+src/posture_ai/
+├── domain/        مدل‌های دامنه و قواعد
+├── features/      Feature Registry (همه غیرفعال)
+├── screening/     منطق غربالگری و کیفیت
+├── storage/       SQLite و repository
+├── ui/            Capture Intake (P1)
+├── pilot/         ابزار Pilot
+└── lab/           🧪 آزمایشگاه تک‌عکس — از P0/P1 ایزوله
+    ├── image_service.py       پاک‌سازی و کنترل کیفیت
+    ├── pose_engine.py         بک‌اندهای نقاط بدن
+    ├── geometry_engine.py     F01/F02/F03/L01/L02
+    ├── silhouette_engine.py   دو بک‌اند جداسازی
+    ├── assessment_engine.py   مونتاژ گزارش
+    ├── qwen_service.py        توصیف اختیاری (فیلترشده)
+    ├── dataset_format.py      مبدل مشترک COCO → lab
+    └── database/              SQLite schema v3
+
+tools/         واردسازی، ارزیابی، عدم‌قطعیت، گیت‌های CI
+tests/         ۲۹۱ تست
+docs/          مستندات فارسی و فنی
+configs/       feature_registry.yaml، lab_quality_policy.json
+datasets/      ممیزی، برنامهٔ تهیهٔ داده، پروتکل متخصص
+schemas/       اسکیمای metadata و pilot summary
 ```
 
-تا پیش از این بازبینی، هیچ feature، threshold، مدل ML یا ادعای بالینی فعال نخواهد شد.
+## قواعد ایمنی و حریم خصوصی
 
-## کنترل کیفیت توسعه
+- **Feature Registry دست‌نخورده**: هر چهار candidate با `enabled: false` می‌مانند.
+- **ایزوله بودن**: هیچ ماژول P0/P1 از `posture_ai.lab` استفاده نمی‌کند — با `tools/check_lab_isolation.py` در CI.
+- **تصویر پاک‌سازی‌شده**: فقط نسخهٔ بدون EXIF/GPS به MediaPipe و Qwen می‌رود.
+- **اعداد فقط از موتور هندسه**: متن مدل از فیلتر عدد و ادعای بیماری عبور می‌کند؛ هرچه رد شود ثبت می‌شود.
+- **عکس ذخیره نمی‌شود**: در دیتابیس فقط هش SHA-256 و داده‌های مشتق‌شده.
+- **دو روش جداسازی ترکیب نمی‌شوند**: خروجی هر روش نام خودش را دارد؛ نقاط ناکافی ⇒ `not_assessable`، بدون fallback خاموش.
+- **خروجی فقط با درخواست صریح**: چهار فایل خروجی با دکمه/endpoint نوشته می‌شوند، نه در جریان تحلیل.
+- **هیچ دادهٔ خام در Git**: عکس، CSV، دیتابیس، لاگ، مدل — همه بیرون از مخزن.
+- **هیچ آموزش مدل**: تا وقتی مسیر اندازه‌گیری کافی نشده، آموزش Qwen یا هر مدل دیگری شروع نمی‌شود.
 
-هر Pull Request باید این موارد را با موفقیت عبور دهد:
+## کیفیت توسعه و CI
+
+هر Pull Request باید هر هفت گیت و همهٔ تست‌ها را پاس کند:
 
 ```bash
-python tools/check_terminology.py
-python tools/check_p0_gate.py
-python tools/check_feature_registry.py
-python tools/check_p1_specification_gate.py
-python -m pytest -q
+python tools/check_terminology.py            # واژگان مجاز محصول
+python tools/check_p0_gate.py                # گیت ایمنی P0
+python tools/check_feature_registry.py       # اعتبار رجیستری
+python tools/check_p1_specification_gate.py  # مشخصات P1
+python tools/check_lab_isolation.py          # ایزوله بودن آزمایشگاه
+python tools/validate_dataset.py             # manifest و مجوز دیتاست‌ها
+python tools/check_expert_protocol.py        # انطباق پروتکل متخصص
+python -m pytest -q                          # ۲۹۱ تست
 ```
 
-## مستندات اصلی
+CI همین‌ها را روی GitHub Actions اجرا می‌کند ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-- [نقشه راه گرافیکی فارسی](docs/ROADMAP_FA.md)
-- [نقشه راه فنی و Gateها](docs/ROADMAP.md)
-- [کاربرد مجاز و محدودیت‌ها](docs/intended_use.md)
-- [پروتکل عکسبرداری v0.1](docs/capture_protocol.md)
-- [پوشش، مشارکت برابر و حریم خصوصی افراد](docs/participant_clothing_and_privacy.md)
-- [برنامهٔ Feasibility Pilot](docs/feasibility_pilot_plan.md)
-- [راهنمای GitHub Actions و امنیت](docs/github_actions_setup.md)
-- [سیاست نگهداری داده](docs/data_handling.md)
+## مستندات
+
+| پرسش | سند |
+|---|---|
+| این ابزار چه کاری مجاز است بکند؟ | [`docs/intended_use.md`](docs/intended_use.md) |
+| چطور عکس بگیرم؟ | [`docs/capture_protocol.md`](docs/capture_protocol.md) |
+| نقشهٔ راه و Gateها | [`docs/ROADMAP.md`](docs/ROADMAP.md) · [نسخهٔ گرافیکی](docs/ROADMAP_FA.md) |
+| آزمایشگاه تک‌عکس چطور کار می‌کند؟ | [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) |
+| کدام دیتاست‌ها قابل استفاده‌اند؟ | [`docs/LAB_DATASETS_AUDIT_FA.md`](docs/LAB_DATASETS_AUDIT_FA.md) |
+| داده را چطور وارد کنم؟ | [`docs/LAB_DATASET_IMPORT_FA.md`](docs/LAB_DATASET_IMPORT_FA.md) |
+| برنامهٔ تهیهٔ دادهٔ COCO/MPII/Mendeley | [`docs/LAB_DATA_ACQUISITION_FA.md`](docs/LAB_DATA_ACQUISITION_FA.md) |
+| COCO چطور با فیلتر مجوز وارد می‌شود؟ | [`docs/LAB_COCO_IMPORT_FA.md`](docs/LAB_COCO_IMPORT_FA.md) |
+| هندسهٔ استخراج‌شده چقدر با مرجع می‌خواند؟ | [`docs/LAB_GEOMETRY_AGREEMENT_FA.md`](docs/LAB_GEOMETRY_AGREEMENT_FA.md) |
+| با این داده چقدر می‌شود حرف زد؟ | [`docs/LAB_GEOMETRY_UNCERTAINTY_FA.md`](docs/LAB_GEOMETRY_UNCERTAINTY_FA.md) |
+| مجموعهٔ متخصص را چطور جمع کنم؟ | [`docs/LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md) |
+| Pilot را چطور اجرا کنم؟ | [`docs/pilot_start_here.md`](docs/pilot_start_here.md) · [`docs/pilot_operator_runbook.md`](docs/pilot_operator_runbook.md) |
+| سیاست نگهداری داده | [`docs/data_handling.md`](docs/data_handling.md) |
+| فهرست کامل | [`docs/INDEX_FA.md`](docs/INDEX_FA.md) |
+
+## پرسش‌های متداول
+
+<details>
+<summary><b>آیا این ابزار می‌تواند بیماری را تشخیص دهد؟</b></summary>
+
+نه. هیچ feature تشخیصی فعال نیست و خروجی هیچ ادعای بالینی ندارد. شاخص‌ها proxy هندسی دوبعدی‌اند.
+</details>
+
+<details>
+<summary><b>چرا Featureها همه غیرفعال‌اند؟</b></summary>
+
+چون Gateهای پژوهشی P1 تا P4 عبور نکرده‌اند. فعال‌سازی فقط با شواهد ارزیابی، نه با تصمیم محصول.
+</details>
+
+<details>
+<summary><b>آیا Qwen آموزش داده می‌شود؟</b></summary>
+
+نه. تصمیم پروژه این است: اول اثبات اینکه داده می‌تواند کیفیت موتور بینایی و هندسه را بسنجد، بعد ساخت مجموعهٔ متخصص، و فقط بعد از آن گفت‌وگو دربارهٔ آموزش.
+</details>
+
+<details>
+<summary><b>چرا عددهای دقت ندارید؟</b></summary>
+
+چون ۵ جفت قابل مقایسه داریم و بازهٔ اطمینان F01 از ۱٫۶ تا ۷۵ درجه است. عدد در آن شرایط مشاهده است، نه تخمین. `tools/geometry_uncertainty.py` دقیقاً برای همین ساخته شد.
+</details>
+
+<details>
+<summary><b>عکس‌های من کجا می‌روند؟</b></summary>
+
+در حافظه پردازش می‌شوند؛ در دیتابیس فقط هش SHA-256 و داده‌های مشتق‌شده می‌نشیند. هیچ عکسی در Git نوشته نمی‌شود.
+</details>
+
+<details>
+<summary><b>مجوز پروژه چیست؟</b></summary>
+
+هنوز اعلام نشده است. تا اعلام رسمی، استفادهٔ مجدد، بازتوزیع یا استفادهٔ تجاری مجاز نیست. تصمیمش با مالک پروژه است.
+</details>
+
+## مشارکت، امنیت و مجوز
+
+- **مشارکت:** [`CONTRIBUTING.md`](CONTRIBUTING.md) — شاخه، گیت‌ها، سبک کامیت، قاعدهٔ «هیچ دادهٔ خامی در PR».
+- **امنیت:** [`SECURITY.md`](SECURITY.md) — گزارش خصوصی، ممنوعیت دادهٔ شخصی در Issue.
+- **تغییرات:** [`CHANGELOG.md`](CHANGELOG.md)
+- **رفتار حرفه‌ای:** [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- **مجوز:** اعلام نشده (به بخش پرسش‌های متداول نگاه کن).
 
 ## English summary
 
-Posture AI is a **research prototype** for protocolled image-quality checks, explicitly labelled geometric posture proxies and longitudinal research tracking. It is not a medical diagnostic device and does not replace clinical examination or radiography.
+Posture AI is a **research prototype** for protocolled image-quality checks, explicitly labelled 2D geometric posture proxies and longitudinal research tracking. It is **not** a medical diagnostic device and does not replace clinical examination or radiography.
+
+- **Phase gates:** P0 complete; P1 (capture protocol, feature registry, feasibility pilot) in progress; P2–P6 blocked behind their evidence requirements.
+- **Isolated lab:** a single-image experimental track (sanitisation → quality gate → MediaPipe landmarks → deterministic geometry → named silhouette backend → optional filtered Qwen description → Persian report → optional SQLite). No P0/P1 module imports it, and it is enforced in CI.
+- **Evaluation track:** dataset audit → evaluation-only importer → geometry agreement with person matching → per-image licence filtering for COCO → bootstrap uncertainty with an explicit `insufficient_n` verdict → expert-dataset capture protocol (front view, not yet collected).
+- **No model has been trained.** All four registry features stay `enabled: false`.
+- **Honest status:** the measurement chain works; no accuracy claim is supported yet. F01 median 9.89° has a 95% interval of [1.62°, 75.43°] on five pairs.
+
+Quality: 291 tests, 7 gates, run locally with `python -m pytest -q` and the `tools/check_*.py` scripts.

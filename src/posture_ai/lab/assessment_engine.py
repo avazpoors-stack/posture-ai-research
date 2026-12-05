@@ -130,6 +130,11 @@ OCCLUSION_NOTE_FA = (
 )
 
 
+def _occlusion_block(landmarks, *, observed_min: float = OBSERVED_VISIBILITY_MIN) -> dict:
+    """Backwards-compatible private name."""
+    return occlusion_block(landmarks, observed_min=observed_min)
+
+
 def _reason_label(reason: Optional[str]) -> str:
     """Label a reason that may carry a ``:``-separated landmark list."""
     if not reason:
@@ -139,7 +144,7 @@ def _reason_label(reason: Optional[str]) -> str:
     return f"{label} ({detail})" if detail else label
 
 
-def _occlusion_block(landmarks, *, observed_min: float = OBSERVED_VISIBILITY_MIN) -> dict:
+def occlusion_block(landmarks, *, observed_min: float = OBSERVED_VISIBILITY_MIN) -> dict:
     """Record which landmarks were observed, estimated or missing.
 
     ``estimated`` is the honest name for a coordinate the model produced without

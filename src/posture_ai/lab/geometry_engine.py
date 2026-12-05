@@ -56,6 +56,22 @@ HIP_LIMITATION = (
     "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
 )
 
+#: The back view mirrors left and right; a sign without this note misleads.
+BACK_MIRROR_LIMITATION = (
+    "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+    "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست.",
+)
+
+#: Side-view numbers are image-plane ratios, never a spinal angle.
+SIDE_PROXY_LIMITATION = (
+    "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+    "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+    "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود.",
+)
+
+#: A side view that is almost a front view makes the ratio meaningless.
+SIDE_MIN_TORSO_HEIGHT = 0.05
+
 
 def fold_line_angle(angle_deg: float) -> float:
     """Fold a line angle into (-90, 90].
@@ -289,6 +305,203 @@ def compute_measurements(
         ),
     )
 
+    return _build_measurements(
+        definitions,
+        landmarks,
+        min_visibility=min_visibility,
+        observed_min=observed_min,
+        measurement_allowed=measurement_allowed,
+        blocked_reason=blocked_reason,
+    )
+
+
+def _side_ratio(landmarks: LandmarkSet, first: str, second: str) -> Optional[float]:
+    """Horizontal offset between two points, scaled by torso height in the image.
+
+    The denominator is the on-image distance from shoulder midpoint to hip
+    midpoint, so the value is a ratio of the picture, not a posture angle.
+    """
+    a = landmarks.get(first)
+    b = landmarks.get(second)
+    left_shoulder = landmarks.get("left_shoulder")
+    right_shoulder = landmarks.get("right_shoulder")
+    left_hip = landmarks.get("left_hip")
+    right_hip = landmarks.get("right_hip")
+    if None in (a, b, left_shoulder, right_shoulder, left_hip, right_hip):
+        return None
+    shoulder_mid = _midpoint(left_shoulder, right_shoulder)
+    hip_mid = _midpoint(left_hip, right_hip)
+    torso = hip_mid[1] - shoulder_mid[1]
+    if torso <= SIDE_MIN_TORSO_HEIGHT:
+        return None
+    return abs(a.x - b.x) / torso
+
+
+def side_head_offset_ratio(landmarks: LandmarkSet) -> Optional[float]:
+    """Head position in front of/behind the shoulders, as an image-plane ratio."""
+    nose = landmarks.get("nose")
+    if nose is None:
+        return None
+    left_shoulder = landmarks.get("left_shoulder")
+    right_shoulder = landmarks.get("right_shoulder")
+    left_hip = landmarks.get("left_hip")
+    right_hip = landmarks.get("right_hip")
+    if None in (left_shoulder, right_shoulder, left_hip, right_hip):
+        return None
+    shoulder_mid = _midpoint(left_shoulder, right_shoulder)
+    hip_mid = _midpoint(left_hip, right_hip)
+    torso = hip_mid[1] - shoulder_mid[1]
+    if torso <= SIDE_MIN_TORSO_HEIGHT:
+        return None
+    return abs(nose.x - shoulder_mid[0]) / torso
+
+
+def side_shoulder_hip_offset_ratio(landmarks: LandmarkSet) -> Optional[float]:
+    """Shoulder midpoint in front of/behind the hip midpoint, image-plane ratio."""
+    return _side_ratio(landmarks, "left_shoulder", "left_hip")
+
+
+def back_shoulder_line_tilt_deg(landmarks: LandmarkSet) -> Optional[float]:
+    """Shoulder tilt in a back view, with the left/right mirror undone.
+
+    In a back view the subject's left appears on the right of the image, so the
+    sign of the front-view formula would be inverted. Only the magnitude is
+    interpretable; the note travels with the value.
+    """
+    value = shoulder_line_tilt_deg(landmarks)
+    return None if value is None else fold_line_angle(-value)
+
+
+def back_hip_line_tilt_deg(landmarks: LandmarkSet) -> Optional[float]:
+    """Hip tilt in a back view, mirror undone (magnitude is what carries meaning)."""
+    value = hip_line_tilt_deg(landmarks)
+    return None if value is None else fold_line_angle(-value)
+
+
+BACK_DEFINITIONS: tuple[dict, ...] = (
+    dict(
+        measurement_id="B01",
+        name_fa="شیب خط شانه در نمای پشت",
+        unit="degrees",
+        formula="fold(-atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x))",
+        names=("left_shoulder", "right_shoulder"),
+        compute=back_shoulder_line_tilt_deg,
+        limitations=SHOULDER_LIMITATION + SIGN_LIMITATION + BACK_MIRROR_LIMITATION,
+    ),
+    dict(
+        measurement_id="B02",
+        name_fa="شیب خط لگن در نمای پشت",
+        unit="degrees",
+        formula="fold(-atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x))",
+        names=("left_hip", "right_hip"),
+        compute=back_hip_line_tilt_deg,
+        limitations=HIP_LIMITATION + SIGN_LIMITATION + BACK_MIRROR_LIMITATION,
+    ),
+)
+
+SIDE_DEFINITIONS: tuple[dict, ...] = (
+    dict(
+        measurement_id="S01",
+        name_fa="افست افقی سر نسبت به شانه (نمای جانبی)",
+        unit="ratio",
+        formula="abs(nose.x - midpoint(shoulders).x) / (midpoint(hips).y - midpoint(shoulders).y)",
+        names=("nose", "left_shoulder", "right_shoulder", "left_hip", "right_hip"),
+        compute=side_head_offset_ratio,
+        limitations=SIDE_PROXY_LIMITATION,
+    ),
+    dict(
+        measurement_id="S02",
+        name_fa="افست افقی شانه نسبت به لگن (نمای جانبی)",
+        unit="ratio",
+        formula="abs(left_shoulder.x - left_hip.x) / (midpoint(hips).y - midpoint(shoulders).y)",
+        names=("left_shoulder", "right_shoulder", "left_hip", "right_hip"),
+        compute=side_shoulder_hip_offset_ratio,
+        limitations=SIDE_PROXY_LIMITATION,
+    ),
+)
+
+
+def compute_backview_measurements(
+    landmarks: Optional[LandmarkSet],
+    *,
+    min_visibility: float = 0.6,
+    observed_min: float = OBSERVED_VISIBILITY_MIN,
+    measurement_allowed: bool = True,
+    blocked_reason: str = "capture_quality_below_q2_measurement_blocked",
+) -> tuple[Measurement, ...]:
+    """Back-view metrics, with the mirror explicitly undone."""
+    return _build_measurements(
+        BACK_DEFINITIONS,
+        landmarks,
+        min_visibility=min_visibility,
+        observed_min=observed_min,
+        measurement_allowed=measurement_allowed,
+        blocked_reason=blocked_reason,
+    )
+
+
+def compute_sideview_measurements(
+    landmarks: Optional[LandmarkSet],
+    *,
+    min_visibility: float = 0.6,
+    observed_min: float = OBSERVED_VISIBILITY_MIN,
+    measurement_allowed: bool = True,
+    blocked_reason: str = "capture_quality_below_q2_measurement_blocked",
+) -> tuple[Measurement, ...]:
+    """Side-view image-plane ratios; never a spinal angle."""
+    return _build_measurements(
+        SIDE_DEFINITIONS,
+        landmarks,
+        min_visibility=min_visibility,
+        observed_min=observed_min,
+        measurement_allowed=measurement_allowed,
+        blocked_reason=blocked_reason,
+    )
+
+
+def estimate_view(
+    landmarks: Optional[LandmarkSet], *, min_visibility: float = 0.6
+) -> tuple[str, tuple[str, ...]]:
+    """Heuristic guess of which capture this is. Not a measurement, not a gate.
+
+    Returns ``(guess, evidence)`` where guess is ``front``/``side``/``back``/
+    ``unknown``. The shoulder span relative to torso height separates a side
+    view (foreshortened shoulders) from a frontal one; a missing nose with wide
+    shoulders suggests a back view. Everything here is a heuristic and the
+    evidence codes are reported so a reader can see why.
+    """
+    if landmarks is None:
+        return "unknown", ("pose_landmarks_unavailable",)
+    left_shoulder = landmarks.visible("left_shoulder", min_visibility)
+    right_shoulder = landmarks.visible("right_shoulder", min_visibility)
+    left_hip = landmarks.visible("left_hip", min_visibility)
+    right_hip = landmarks.visible("right_hip", min_visibility)
+    if None in (left_shoulder, right_shoulder, left_hip, right_hip):
+        return "unknown", ("shoulders_or_hips_not_visible",)
+    span = abs(left_shoulder.x - right_shoulder.x)
+    torso = _midpoint(left_hip, right_hip)[1] - _midpoint(left_shoulder, right_shoulder)[1]
+    if torso <= 0:
+        return "unknown", ("degenerate_torso",)
+    span_ratio = span / torso
+    nose = landmarks.visible("nose", min_visibility)
+    evidence = (f"shoulder_span_ratio:{span_ratio:.2f}",)
+    if span_ratio <= 0.35:
+        return "side", evidence + ("shoulders_foreshortened",)
+    if nose is None:
+        return "back", evidence + ("face_landmarks_not_visible",)
+    return "front", evidence + ("face_landmarks_visible",)
+
+
+def _build_measurements(
+    definitions: tuple[dict, ...],
+    landmarks: Optional[LandmarkSet],
+    *,
+    min_visibility: float,
+    observed_min: float,
+    measurement_allowed: bool,
+    blocked_reason: str,
+) -> tuple[Measurement, ...]:
+    """Turn metric definitions into measurements, without inventing values."""
     results: list[Measurement] = []
     for definition in definitions:
         base = dict(
@@ -314,6 +527,8 @@ def compute_measurements(
         if value is None:
             results.append(_not_assessable(reason="degenerate_geometry", **base))
             continue
+        if value == 0:
+            value = 0.0  # never print "-0.0"
         results.append(
             Measurement(
                 measurement_id=definition["measurement_id"],
@@ -359,19 +574,26 @@ def framing_reasons(
     if landmarks is None:
         return ("pose_landmarks_unavailable",)
     reasons: list[str] = []
-    nose = landmarks.visible("nose", min_visibility)
+    # The nose is the best head marker, but a back view has no face points; the
+    # ears still locate the head there. Using either keeps framing meaningful
+    # without inventing a head position.
+    heads = [
+        point
+        for point in (landmarks.visible(name, min_visibility) for name in ("nose", "left_ear", "right_ear"))
+        if point is not None
+    ]
     ankles = [landmarks.visible("left_ankle", min_visibility), landmarks.visible("right_ankle", min_visibility)]
-    if nose is None:
+    if not heads:
         reasons.append("head_not_visible")
     else:
-        if nose.y < head_margin_min or nose.y > 1.0 - head_margin_min:
+        head_y = min(point.y for point in heads)
+        if head_y < head_margin_min or head_y > 1.0 - head_margin_min:
             reasons.append("head_outside_frame")
     if all(ankle is None for ankle in ankles):
         reasons.append("feet_not_visible")
     elif any(ankle.y > 1.0 - foot_margin_min for ankle in ankles if ankle is not None):
         reasons.append("feet_touch_frame_edge")
-    visible = [landmarks.visible(name, min_visibility) for name in ("nose", "left_ankle", "right_ankle")]
-    ys = [item.y for item in visible if item is not None]
+    ys = [point.y for point in heads] + [ankle.y for ankle in ankles if ankle is not None]
     if ys and (max(ys) - min(ys)) < body_height_ratio_min:
         reasons.append("body_too_small_in_frame")
     return tuple(reasons)

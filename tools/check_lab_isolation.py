@@ -107,6 +107,7 @@ def check_artifacts() -> list[str]:
         "tests/test_clothing_occlusion.py",
         "tests/test_demo_animation.py",
         "tests/test_multiview_model.py",
+        "tests/test_multiview_engine.py",
     ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")

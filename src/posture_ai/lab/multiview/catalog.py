@@ -19,11 +19,15 @@ from dataclasses import dataclass
 from typing import Optional
 
 from posture_ai.lab.geometry_engine import (
+    BACK_MIRROR_LIMITATION,
     FRONT_VIEW_LANDMARKS,
     HIP_LIMITATION,
     SHOULDER_LIMITATION,
+    SIDE_PROXY_LIMITATION,
     SIGN_LIMITATION,
+    compute_backview_measurements,
     compute_measurements,
+    compute_sideview_measurements,
 )
 
 from .views import ViewName
@@ -50,17 +54,6 @@ NOT_EVALUABLE_REASONS_FA = {
     "K05": "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.",
     "K06": "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.",
 }
-
-SIDE_PROXY_LIMITATION = (
-    "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
-    "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
-    "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود.",
-)
-
-BACK_MIRROR_LIMITATION = (
-    "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
-    "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست.",
-)
 
 
 @dataclass(frozen=True)
@@ -169,10 +162,10 @@ CATALOG: tuple[MetricSpec, ...] = (
         unit="degrees",
         view=ViewName.BACK,
         required_landmarks=("left_shoulder", "right_shoulder"),
-        formula="same as F01, with explicit left/right conversion for the back view",
+        formula="fold(-atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x))",
         limitations=SHOULDER_LIMITATION + SIGN_LIMITATION + BACK_MIRROR_LIMITATION,
         registry_status="not_registered_display_only",
-        implemented=False,
+        implemented=True,
     ),
     MetricSpec(
         metric_id="B02",
@@ -180,10 +173,10 @@ CATALOG: tuple[MetricSpec, ...] = (
         unit="degrees",
         view=ViewName.BACK,
         required_landmarks=("left_hip", "right_hip"),
-        formula="same as F02, with explicit left/right conversion for the back view",
+        formula="fold(-atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x))",
         limitations=HIP_LIMITATION + SIGN_LIMITATION + BACK_MIRROR_LIMITATION,
         registry_status="not_registered_display_only",
-        implemented=False,
+        implemented=True,
     ),
     # ---- side view: image-plane proxies, not spinal angles -----------------
     MetricSpec(
@@ -194,7 +187,7 @@ CATALOG: tuple[MetricSpec, ...] = (
         required_landmarks=("nose", "left_shoulder", "right_shoulder", "left_hip", "right_hip"),
         formula="abs(nose.x - midpoint(shoulders).x) / (midpoint(hips).y - midpoint(shoulders).y)",
         limitations=SIDE_PROXY_LIMITATION,
-        implemented=False,
+        implemented=True,
     ),
     MetricSpec(
         metric_id="S02",
@@ -202,9 +195,9 @@ CATALOG: tuple[MetricSpec, ...] = (
         unit="ratio",
         view=ViewName.SIDE,
         required_landmarks=("left_shoulder", "right_shoulder", "left_hip", "right_hip"),
-        formula="abs(midpoint(shoulders).x - midpoint(hips).x) / (midpoint(hips).y - midpoint(shoulders).y)",
+        formula="abs(left_shoulder.x - left_hip.x) / (midpoint(hips).y - midpoint(shoulders).y)",
         limitations=SIDE_PROXY_LIMITATION,
-        implemented=False,
+        implemented=True,
     ),
     # ---- permanently not evaluable from a still image ----------------------
     _not_evaluable("K01", "کیفوز", "degrees"),
@@ -240,19 +233,27 @@ def validate_catalog(catalog: tuple[MetricSpec, ...] = CATALOG) -> None:
         if spec.needs_number and not spec.required_landmarks:
             raise ValueError(f"{spec.metric_id}: an implemented metric needs landmarks")
 
-    # The front-view rows must mirror what the engine actually returns.
-    engine = {item.measurement_id: item for item in compute_measurements(None)}
-    front = {spec.metric_id: spec for spec in catalog if spec.view is ViewName.FRONT}
-    if set(engine) != set(front):
-        raise ValueError(f"front metrics drifted: engine={sorted(engine)} catalog={sorted(front)}")
-    for metric_id, item in engine.items():
-        spec = front[metric_id]
-        if not spec.implemented:
-            raise ValueError(f"{metric_id} is computed by the engine but marked unimplemented")
-        if spec.unit != item.unit or spec.name_fa != item.name_fa:
-            raise ValueError(f"{metric_id} metadata drifted from the engine")
-        if spec.required_landmarks != item_landmarks(metric_id):
-            raise ValueError(f"{metric_id} landmark set drifted from the engine")
+    # Every view's rows must mirror what the engine actually returns.
+    engines = {
+        ViewName.FRONT: compute_measurements(None),
+        ViewName.BACK: compute_backview_measurements(None),
+        ViewName.SIDE: compute_sideview_measurements(None),
+    }
+    for view, produced in engines.items():
+        engine = {item.measurement_id: item for item in produced}
+        declared = {spec.metric_id: spec for spec in catalog if spec.view is view}
+        if set(engine) != set(declared):
+            raise ValueError(
+                f"{view.value} metrics drifted: engine={sorted(engine)} catalog={sorted(declared)}"
+            )
+        for metric_id, item in engine.items():
+            spec = declared[metric_id]
+            if not spec.implemented:
+                raise ValueError(f"{metric_id} is computed by the engine but marked unimplemented")
+            if spec.unit != item.unit or spec.name_fa != item.name_fa:
+                raise ValueError(f"{metric_id} metadata drifted from the engine")
+            if spec.required_landmarks != item_landmarks(metric_id):
+                raise ValueError(f"{metric_id} landmark set drifted from the engine")
 
 
 def item_landmarks(metric_id: str) -> tuple[str, ...]:
@@ -263,6 +264,10 @@ def item_landmarks(metric_id: str) -> tuple[str, ...]:
         "F03": ("left_shoulder", "right_shoulder", "left_hip", "right_hip"),
         "L01": ("nose", "left_shoulder", "right_shoulder"),
         "L02": ("left_shoulder", "right_shoulder", "left_hip", "right_hip"),
+        "B01": ("left_shoulder", "right_shoulder"),
+        "B02": ("left_hip", "right_hip"),
+        "S01": ("nose", "left_shoulder", "right_shoulder", "left_hip", "right_hip"),
+        "S02": ("left_shoulder", "right_shoulder", "left_hip", "right_hip"),
     }[metric_id]
 
 

@@ -113,6 +113,10 @@ _REASON_STATUS = (
     ("pose_landmarks_unavailable", MetricStatus.PROCESSING_FAILED),
     ("degenerate_geometry", MetricStatus.PROCESSING_FAILED),
     ("capture_quality_below_q2_measurement_blocked", MetricStatus.NOT_EVALUABLE),
+    ("capture_framing_failed", MetricStatus.NOT_EVALUABLE),
+    ("view_mismatch", MetricStatus.UNSUPPORTED_VIEW),
+    ("image_unreadable", MetricStatus.PROCESSING_FAILED),
+    ("pose_model_file_missing", MetricStatus.PROCESSING_FAILED),
 )
 
 

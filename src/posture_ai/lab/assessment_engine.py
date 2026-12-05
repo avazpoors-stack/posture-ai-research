@@ -58,6 +58,14 @@ QUALITY_LABEL_FA = {
     QualityStatus.Q3_PROTOCOL_COMPLIANT: "منطبق با پروتکل",
 }
 
+#: Units are always shown to a Persian reader in Persian.
+UNIT_LABEL_FA = {
+    "degrees": "درجه",
+    "ratio": "نسبت",
+    "millimetres": "میلی‌متر",
+    "millimeters": "میلی‌متر",
+}
+
 VIEW_LABEL_FA = {
     "front_like": "شبیه نمای روبه‌رو",
     "partially_rotated": "چرخش نسبی بدن",
@@ -420,7 +428,7 @@ def analyze_image(
                 Observation(
                     source=ObservationSource.GEOMETRY_ENGINE,
                     region="trunk",
-                    text=f"{measurement.name_fa}: {measurement.value} {measurement.unit}",
+                    text=f"{measurement.name_fa}: " f"{measurement.value} {UNIT_LABEL_FA.get(measurement.unit, measurement.unit)}",
                     confidence="low",
                 )
             )
@@ -501,7 +509,13 @@ def analyze_image(
     if vision is not None and vision.limits:
         limitations.extend(vision.limits)
     if vision is not None and vision.status != "ok":
-        limitations.append(f"تحلیل مدل بینایی انجام نشد ({vision.reason}).")
+        code = str(vision.reason or "").split(":")[0]
+        label_fa = {
+            "ollama_unreachable": "سرویس مدل بینایی در دسترس نیست",
+            "ollama_has_no_models": "مدل بینایی روی این سیستم نصب نشده است",
+            "model_not_found": "مدل بینایی خواسته‌شده نصب نیست",
+        }.get(code, "دلیل فنی ثبت شد")
+        limitations.append(f"تحلیل مدل بینایی انجام نشد؛ {label_fa}.")
 
     stage_quality = _stage_quality(
         quality_status=quality_status,

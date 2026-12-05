@@ -402,6 +402,7 @@ PAGE = r"""<!DOCTYPE html>
   .stage b { display:block; font-size:13px; margin-bottom:2px; }
   .stage .c { color:var(--muted); }
   .hint { color:var(--muted); font-size:13px; }
+  .n { direction:ltr; unicode-bidi:isolate; display:inline-block; }
   .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:13px; border:1px solid; }
   .b-good { color:var(--good); border-color:#1c6b3a; background:#0e2418; }
   .b-warn { color:var(--warn); border-color:#6b4a10; background:#2a2009; }
@@ -619,14 +620,17 @@ function render(data) {
     }
     html += '</div>';
   }
-  html += '<div><b>کیفیت تصویر:</b> ' + badge(q.label_fa + ' (' + q.status + ')', qualityKind(q.status)) + '</div>';
-  html += '<div class="hint">وضوح: ' + q.sharpness + ' · روشنایی: ' + q.brightness + ' · تضاد: ' + q.contrast +
-          ' · ' + esc(q.width) + '×' + esc(q.height) + ' · نما: ' + esc(q.view_likelihood) + '</div>';
+  html += '<div><b>کیفیت تصویر:</b> ' + badge(q.label_fa, qualityKind(q.status)) + '</div>';
+  html += '<div class="hint">وضوح: <span class="n">' + esc(q.sharpness) + '</span>' +
+          ' · روشنایی: <span class="n">' + esc(q.brightness) + '</span>' +
+          ' · تضاد: <span class="n">' + esc(q.contrast) + '</span>' +
+          ' · <span class="n">' + esc(q.width) + '×' + esc(q.height) + '</span>' +
+          ' · نما: ' + esc(q.view_label_fa || 'قابل تعیین نیست') + '</div>';
   if (r.silhouette) {
     const backendInfo = state.backends[r.silhouette.backend] || {};
-    html += '<div class="hint">روش جداسازی این اجرا: <b>' + esc(r.silhouette.backend) + '</b>' +
-            (backendInfo.label_fa ? ' — ' + esc(backendInfo.label_fa) : '') +
-            ' · وضعیت: ' + esc(r.silhouette.status) + (r.silhouette.reason ? ' (' + esc(r.silhouette.reason) + ')' : '') + '</div>';
+    html += '<div class="hint">روش جداسازی این اجرا: <b>' +
+            esc(backendInfo.label_fa || r.silhouette.backend_label_fa || 'روش نامشخص') + '</b>' +
+            ' · وضعیت: ' + esc(r.silhouette.status_label_fa || 'نامشخص') + '</div>';
   }
   if (q.reasons.length) {
     html += '<div class="hint">دلایل کیفیت: ' + q.reasons.map((x) => esc(x.label_fa)).join(' · ') + '</div>';
@@ -635,19 +639,26 @@ function render(data) {
   html += '<div style="margin-top:6px">';
   html += '<table><thead><tr><th>شاخص</th><th>مقدار</th><th>وضعیت</th></tr></thead><tbody>';
   for (const m of r.measurements) {
-    const value = (m.status === 'valid') ? (m.value + ' ' + m.unit) : '—';
-    html += '<tr><td>' + esc(m.name_fa) + '<div class="muted" style="font-size:12px"><code>' + esc(m.id) + '</code> ' +
-            esc(m.registry_status) + '</div></td><td>' + esc(value) + '</td><td>' +
+    const unit = m.unit_label_fa || m.unit;
+    const value = (m.status === 'valid')
+      ? ('<span class="n">' + esc(m.value) + '</span> ' + esc(unit))
+      : '—';
+    html += '<tr><td>' + esc(m.name_fa) + '<div class="muted" style="font-size:12px">' +
+            esc(m.registry_label_fa || 'شاخص نمایشی') + '</div></td><td>' + value + '</td><td>' +
             (m.status === 'valid' ? badge('محاسبه شد — پراکسی غیرتشخیصی', 'good') : badge('ارزیابی نشد', 'warn')) + '</td></tr>';
   }
   html += '</tbody></table></div>';
 
   html += '<h3 style="font-size:15px;margin:14px 0 4px">مشاهدات</h3><ul>';
   for (const o of r.observations) {
-    html += '<li><span class="muted">[' + esc(o.source) + ']</span> ' + esc(o.text) + '</li>';
+    html += '<li><span class="muted">[' + esc(o.source_label_fa || 'منبع نامشخص') + ']</span> ' + esc(o.text) + '</li>';
   }
   html += '</ul>';
 
+  if (r.vision && r.vision.status !== 'ok') {
+    html += '<div class="hint">مدل بینایی: ' + esc(r.vision.status_label_fa || 'در دسترس نیست') +
+            ' — شاخص‌های هندسی مستقل از آن اجرا شدند.</div>';
+  }
   if (r.vision && r.vision.image_description) {
     html += '<div class="hint">توصیف مدل: ' + esc(r.vision.image_description) + '</div>';
   }

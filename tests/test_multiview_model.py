@@ -130,12 +130,13 @@ def test_front_metrics_mirror_the_geometry_engine():
     assert all(spec.implemented for spec in metrics_for_view(ViewName.FRONT))
 
 
-def test_back_and_side_metrics_are_declared_but_not_implemented():
+def test_back_and_side_metrics_are_implemented_in_phase_two():
+    """Phase 1 declared them; phase 2 computes them — the catalogue must say so."""
     for view in (ViewName.BACK, ViewName.SIDE):
         specs = metrics_for_view(view)
         assert specs, view
         assert all(spec.evaluable for spec in specs)
-        assert not any(spec.implemented for spec in specs), "phase 1 must not claim these work"
+        assert all(spec.implemented for spec in specs), f"{view.value} metrics must be built now"
 
 
 def test_back_view_metrics_carry_the_mirroring_limitation():

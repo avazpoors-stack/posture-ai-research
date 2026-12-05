@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added — فاز ۱ ارتقای چندنمایی: مدل داده، کاتالوگ و schema v5
+- `posture_ai.lab.multiview`: `ViewName`، `CaptureState` (شش حالت)، `MetricStatus` (شش وضعیت) و `ViewReport`.
+- `metric_status_for()` هر نتیجهٔ `geometry_engine` را بدون ساختن مقدار جدید به یکی از شش وضعیت نگاشت می‌کند؛ دلیل ناشناخته هرگز `EVALUATED` نمی‌شود.
+- کاتالوگ ۱۵ شاخص: F01–F03/L01–L02 پیاده‌شده؛ B01/B02 و S01/S02 طراحی‌شده ولی `implemented=False`؛ K01–K06 همیشه `evaluable=False` با دلیل ثابت.
+- اعتبارسنجی کاتالوگ در زمان import: شناسهٔ تکراری، نمای ناسازگار با پیشوند، نقطهٔ ناشناخته و هرگونه واگرایی از `geometry_engine` را رد می‌کند.
+- SQLite schema **v5** فقط-افزایشی: ستون `view` در `analysis_runs` + جدول‌های `multiview_sessions`/`multiview_views`/`multiview_metrics`؛ ردیف‌های v4 با `view = NULL` معتبر می‌مانند.
+- ۲۶ تست در `tests/test_multiview_model.py`، شامل اثرانگشت ثابت خروجی تک‌تصویری (بدون تغییر رفتار).
+
 ### Added — ممیزی و طرح ارتقای چندنمایی (فاز ۰)
 - `docs/MULTIVIEW_AUDIT_FA.md`: baseline ثبت‌شده (۳۶۷ تست، ۷ گیت) و شکاف هر ۱۵ بند مأموریت با شاهد کد.
 - `docs/MULTIVIEW_ARCHITECTURE_FA.md`: مدل داده (`ViewName`/`CaptureState`/`MetricStatus`)، کاتالوگ شاخص‌ها (جلو/پشت/پهلو + K01–K06 همیشه ارزیابی‌نشده)، Aggregator بدون میانگین‌گیری، نقشهٔ خطا→پیام فارسی، API چندنمایی، مهاجرت v5 و طرح PDF.

@@ -5,6 +5,20 @@
 این سند طراحی است، نه گزارش پیاده‌سازی. هر بخشی که هنوز کد ندارد، در فاز مربوط
 علامت‌گذاری شده است. ممیزی وضعیت فعلی: [`MULTIVIEW_AUDIT_FA.md`](MULTIVIEW_AUDIT_FA.md).
 
+## ۰. وضعیت پیاده‌سازی
+
+| فاز | وضعیت |
+| --- | --- |
+| ۰ · ممیزی و طرح | ✅ پیاده‌شده (سند) |
+| ۱ · مدل داده، کاتالوگ، schema v5 | ✅ پیاده‌شده: `src/posture_ai/lab/multiview/` (`views.py`، `catalog.py`) + `tests/test_multiview_model.py` |
+| ۲ · موتور هر نما | ⏳ شروع نشده |
+| ۳ · Aggregator و کارت خلاصه | ⏳ شروع نشده |
+| ۴ · UI شش‌مرحله‌ای و PDF | ⏳ شروع نشده |
+| ۵ · مستندسازی نهایی | ⏳ شروع نشده |
+
+«پیاده‌شده» فقط یعنی همان فاز در کد هست و تست دارد؛ هیچ شاخص نمای پشت یا پهلو
+هنوز محاسبه نمی‌شود (`implemented=False` در کاتالوگ).
+
 ## ۱. اصول حاکم
 
 1. **هر نما مستقل پردازش می‌شود.** خرابی یک نما، نماهای دیگر را از بین نمی‌برد.
@@ -47,8 +61,10 @@ class MetricStatus(str, Enum):          # وضعیت هر شاخص
 | وضعیت موجود | دلیل | `MetricStatus` |
 | --- | --- | --- |
 | `valid` | — | `EVALUATED` |
+| `not_assessable` | `landmark_missing:*` | `INSUFFICIENT_VISIBILITY` |
+| `not_assessable` | `landmark_out_of_frame:*` | `NOT_EVALUABLE` |
 | `not_assessable` | `landmark_estimated_not_observed:*` | `INSUFFICIENT_VISIBILITY` |
-| `not_assessable` | `landmark_below_visibility:*` | `INSUFFICIENT_VISIBILITY` |
+| `not_assessable` | `landmark_visibility_below_threshold:*` | `INSUFFICIENT_VISIBILITY` |
 | `not_assessable` | `pose_landmarks_unavailable` | `PROCESSING_FAILED` |
 | `not_assessable` | `capture_quality_below_q2_measurement_blocked` | `NOT_EVALUABLE` |
 | `not_assessable` | `degenerate_geometry` | `PROCESSING_FAILED` |

@@ -219,6 +219,120 @@ class LabRepository:
             )
         return run_id
 
+    def save_multiview_report(
+        self,
+        report,  # MultiViewReport — typed loosely to keep this module dependency-free
+        *,
+        session_id: Optional[str] = None,
+        lab_version: Optional[str] = None,
+    ) -> str:
+        """Store a multi-view session, its three view states and every metric.
+
+        Image bytes are never written; metrics keep their source views and the
+        reason a value is absent, so a later reader can audit the decision.
+        """
+        session_id = session_id or f"mv_{uuid.uuid4().hex[:16]}"
+        created_at = _now()
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO multiview_sessions(session_id, created_at, lab_version, summary_json, coverage_json)"
+                " VALUES(?,?,?,?,?)",
+                (
+                    session_id,
+                    created_at,
+                    lab_version or "unknown",
+                    json.dumps(str(report.summary_fa), ensure_ascii=False),
+                    json.dumps(dict(report.coverage), ensure_ascii=False, sort_keys=True),
+                ),
+            )
+            for view, item in report.views.items():
+                connection.execute(
+                    "INSERT INTO multiview_views(session_id, view, state, quality_status, run_id, messages_json)"
+                    " VALUES(?,?,?,?,?,?)",
+                    (
+                        session_id,
+                        view.value,
+                        item.state.value,
+                        item.quality.status.value if item.quality is not None else None,
+                        None,
+                        json.dumps(list(item.messages_fa), ensure_ascii=False),
+                    ),
+                )
+            for metric in report.metrics:
+                connection.execute(
+                    "INSERT INTO multiview_metrics(session_id, metric_id, status, value, unit,"
+                    " source_views_json, reason) VALUES(?,?,?,?,?,?,?)",
+                    (
+                        session_id,
+                        metric.metric_id,
+                        metric.status.value,
+                        metric.value,
+                        metric.unit,
+                        json.dumps([view.value for view in metric.source_views], ensure_ascii=False),
+                        metric.reason,
+                    ),
+                )
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (
+                    created_at,
+                    "multiview_saved",
+                    "multiview_session",
+                    session_id,
+                    json.dumps(
+                        {"views": [view.value for view in report.views], "metrics": len(report.metrics)},
+                        ensure_ascii=False,
+                    ),
+                ),
+            )
+        return session_id
+
+    def load_multiview_report(self, session_id: str) -> Optional[dict]:
+        """Read back a stored session as plain data (no interpretation)."""
+        session = self.connection.execute(
+            "SELECT session_id, created_at, lab_version, summary_json, coverage_json"
+            " FROM multiview_sessions WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()
+        if session is None:
+            return None
+        views = self.connection.execute(
+            "SELECT view, state, quality_status, messages_json FROM multiview_views WHERE session_id = ?",
+            (session_id,),
+        ).fetchall()
+        metrics = self.connection.execute(
+            "SELECT metric_id, status, value, unit, source_views_json, reason"
+            " FROM multiview_metrics WHERE session_id = ?",
+            (session_id,),
+        ).fetchall()
+        return {
+            "session_id": session["session_id"],
+            "created_at": session["created_at"],
+            "lab_version": session["lab_version"],
+            "summary_fa": json.loads(session["summary_json"] or '""'),
+            "coverage": json.loads(session["coverage_json"] or "{}"),
+            "views": [
+                {
+                    "view": row["view"],
+                    "state": row["state"],
+                    "quality_status": row["quality_status"],
+                    "messages_fa": json.loads(row["messages_json"] or "[]"),
+                }
+                for row in views
+            ],
+            "metrics": [
+                {
+                    "metric_id": row["metric_id"],
+                    "status": row["status"],
+                    "value": row["value"],
+                    "unit": row["unit"],
+                    "source_views": json.loads(row["source_views_json"] or "[]"),
+                    "reason": row["reason"],
+                }
+                for row in metrics
+            ],
+        }
+
     def record_dataset_sample(
         self,
         sample_id: str,

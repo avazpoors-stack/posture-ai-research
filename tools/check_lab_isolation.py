@@ -91,6 +91,7 @@ def check_artifacts() -> list[str]:
         "tools/check_expert_protocol.py",
         "tools/prepare_training_export.py",
         "tools/make_demo_animation.py",
+        "tools/run_multiview.py",
     ):
         if not (ROOT / tool).is_file():
             problems.append(f"missing lab tool: {tool}")
@@ -108,6 +109,8 @@ def check_artifacts() -> list[str]:
         "tests/test_demo_animation.py",
         "tests/test_multiview_model.py",
         "tests/test_multiview_engine.py",
+        "tests/test_multiview_aggregator.py",
+        "tests/test_run_multiview.py",
     ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")

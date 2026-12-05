@@ -171,7 +171,7 @@ python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /t
 python -m pip install -e ".[dev]"
 
 # موتور نقاط بدن و جداسازی بدن (مدل‌ها همراه نسخهٔ 0.10.x، کاملاً آفلاین)
-python -m pip install "mediapipe==0.10.14" "opencv-python-headless" "numpy<2"
+python -m pip install "mediapipe==0.10.15" "opencv-python-headless" "numpy<2"
 ```
 
 مدل بینایی (اختیاری):

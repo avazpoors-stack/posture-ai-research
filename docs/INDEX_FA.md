@@ -35,6 +35,9 @@
 | [`DEMO_ANIMATION_FA.md`](DEMO_ANIMATION_FA.md) | کلیپ انیمیشنی خط لوله: شش صحنه، تولید با کد، `docs/assets/lab-demo.gif` |
 | [`MULTIVIEW_AUDIT_FA.md`](MULTIVIEW_AUDIT_FA.md) | ممیزی معماری موجود و شکاف‌ها برای ارتقای چندنمایی (فاز ۰) |
 | [`MULTIVIEW_ARCHITECTURE_FA.md`](MULTIVIEW_ARCHITECTURE_FA.md) | طرح فنی چندنمایی: مدل داده، کاتالوگ شاخص، Aggregator، UI، DB v5 |
+| [`IMAGE_QUALITY_GUIDE_FA.md`](IMAGE_QUALITY_GUIDE_FA.md) | راهنمای عکس‌برداری سه نما و اینکه تصویر نامناسب چه می‌شود |
+| [`SCIENTIFIC_INTEGRITY_FA.md`](SCIENTIFIC_INTEGRITY_FA.md) | قرارداد علمی: نماهای مستقل، بدون میانگین، شاخص‌های ارزیابی‌نشدنی، بدون تشخیص |
+| [`UPGRADE_CHANGELOG_FA.md`](UPGRADE_CHANGELOG_FA.md) | تغییرات ارتقای چندنمایی فاز به فاز و کارهای انجام‌نشده |
 | [`LAB_DATASETS_FA.md`](LAB_DATASETS_FA.md) | دیتاست‌های عمومی و نحوهٔ استفاده از آن‌ها |
 
 ## ۴. مسیر دادهٔ ارزیابی (گام‌های ۱–۶)

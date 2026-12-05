@@ -1,4 +1,10 @@
-"""Dependency-free local web UI for the single-image lab.
+"""Dependency-free local web UI for the lab.
+
+Two flows share one page:
+
+- the three-view assessment (guide → front → side → back → quality review → result),
+  which keeps only per-view results in memory and prints a summary-card report;
+- the original single-image lab, kept unchanged behind its own mode button.
 
 Design constraints:
 - standard library only (``http.server``), so the app installs with Pillow;
@@ -23,10 +29,18 @@ from typing import Optional
 from PIL import Image
 
 from posture_ai.lab import LAB_NOTICE_FA, LAB_VERSION
-from posture_ai.lab.assessment_engine import analyze_image
+from posture_ai.lab.assessment_engine import QUALITY_LABEL_FA, UNIT_LABEL_FA, analyze_image
 from posture_ai.lab.image_service import ImageRejected, load_image, sanitize_image
 from posture_ai.lab.overlay import render_overlay_svg
 from posture_ai.lab.pose_engine import create_pose_engine, export_landmarks
+from posture_ai.lab.multiview import (
+    MultiViewSessionStore,
+    SessionNotFound,
+    ViewName,
+    analyze_view,
+)
+from posture_ai.lab.multiview.messages import message_for
+from posture_ai.lab.multiview.report import render_multiview_html_fa
 from posture_ai.lab.qwen_service import QwenVisionClient
 from posture_ai.lab.silhouette_engine import (
     SEGMENTATION_BACKENDS,
@@ -221,6 +235,132 @@ def analyze_payload(payload: dict, *, pose_backend=None, vision_client=None) -> 
     return response
 
 
+MULTIVIEW_SESSIONS = MultiViewSessionStore()
+
+
+def _decode_image(payload: dict) -> bytes:
+    data_url = payload.get("image_base64")
+    if not isinstance(data_url, str) or not data_url:
+        raise ImageRejected("missing_image")
+    encoded = data_url.split(",", 1)[1] if data_url.startswith("data:") else data_url
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ImageRejected("invalid_base64") from exc
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise ImageRejected("image_too_large")
+    return raw
+
+
+def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
+    measurements = []
+    for item in report.measurements:
+        measurements.append(
+            {
+                "id": item.measurement_id,
+                "name_fa": item.name_fa,
+                "unit": item.unit,
+                "unit_label_fa": UNIT_LABEL_FA.get(item.unit, item.unit),
+                "status": item.status.value,
+                "value": item.value,
+                "reason": item.reason,
+                "reason_fa": message_for(item.reason) if item.reason else "ارزیابی نشد.",
+            }
+        )
+    return {
+        "view": view.value,
+        "label_fa": view.label_fa,
+        "state": report.state.value,
+        "state_label_fa": report.state.label_fa,
+        "quality_status": report.quality.status.value if report.quality else None,
+        "quality_label_fa": QUALITY_LABEL_FA[report.quality.status] if report.quality else None,
+        "messages_fa": list(report.messages_fa),
+        "measurements": measurements,
+        "evaluated": len(report.evaluated_ids),
+        "overlay_svg": (
+            render_overlay_svg(report.pose.landmarks)
+            if report.pose is not None and report.pose.landmarks is not None
+            else None
+        ),
+    }
+
+
+def multiview_start_payload() -> dict:
+    session = MULTIVIEW_SESSIONS.create()
+    return {
+        "session_id": session.session_id,
+        "created_at": session.created_at,
+        "steps_fa": ["راهنمای تصویربرداری", "نمای جلو", "نمای جانبی", "نمای پشت", "بازبینی کیفیت", "نتیجه"],
+    }
+
+
+def multiview_view_payload(payload: dict, *, pose_backend=None) -> dict:  # noqa: ANN001
+    """One capture for one view; the session keeps the result, never the image."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        raise ImageRejected("missing_session")
+    view_name = payload.get("view")
+    if view_name not in {view.value for view in ViewName}:
+        raise ImageRejected("unknown_view")
+    view = ViewName(view_name)
+    raw = _decode_image(payload)
+    try:
+        report = MULTIVIEW_SESSIONS.replace_view(session_id, view, raw, pose_backend=pose_backend)
+    except SessionNotFound as exc:
+        raise ImageRejected("session_not_found") from exc
+    return {
+        "session_id": session_id,
+        "view_result": _view_response(view, report),
+        "session_views": {
+            name.value: item.state.value
+            for name, item in MULTIVIEW_SESSIONS.views(session_id).items()
+        },
+    }
+
+
+def multiview_report_payload(payload: dict) -> dict:
+    """Aggregate the session and (optionally) render the printable HTML."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        raise ImageRejected("missing_session")
+    try:
+        report = MULTIVIEW_SESSIONS.build_report(session_id)
+    except SessionNotFound as exc:
+        raise ImageRejected("session_not_found") from exc
+    return {
+        "session_id": session_id,
+        "report": report.as_dict(),
+        "summary_fa": report.summary_fa,
+        "html": render_multiview_html_fa(report),
+    }
+
+
+def multiview_save_payload(payload: dict) -> dict:
+    """Explicit persistence: no session is written unless the user asks."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        raise ImageRejected("missing_session")
+    try:
+        report = MULTIVIEW_SESSIONS.build_report(session_id)
+    except SessionNotFound as exc:
+        raise ImageRejected("session_not_found") from exc
+    db_path = payload.get("db_path") or os.environ.get("POSTURE_AI_LAB_DB")
+    if not isinstance(db_path, str) or not db_path:
+        raise ImageRejected("save_unavailable")
+
+    from posture_ai.lab.database import LabRepository
+
+    with LabRepository(db_path) as repository:
+        stored = repository.save_multiview_report(report, lab_version=LAB_VERSION)
+    return {"session_id": session_id, "stored_session_id": stored}
+
+
 class LabRequestHandler(BaseHTTPRequestHandler):
     server_version = "PostureAILab/0.1"
 
@@ -268,7 +408,14 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
-        if path not in {"/api/analyze", "/api/artifacts"}:
+        if path not in {
+            "/api/analyze",
+            "/api/artifacts",
+            "/api/multiview/session",
+            "/api/multiview/view",
+            "/api/multiview/report",
+            "/api/multiview/save",
+        }:
             self._json(404, {"error": "not_found"})
             return
         try:
@@ -287,6 +434,14 @@ class LabRequestHandler(BaseHTTPRequestHandler):
         try:
             if path == "/api/artifacts":
                 self._json(200, store_artifacts(payload))
+            elif path == "/api/multiview/session":
+                self._json(200, multiview_start_payload())
+            elif path == "/api/multiview/view":
+                self._json(200, multiview_view_payload(payload))
+            elif path == "/api/multiview/report":
+                self._json(200, multiview_report_payload(payload))
+            elif path == "/api/multiview/save":
+                self._json(200, multiview_save_payload(payload))
             else:
                 self._json(200, analyze_payload(payload))
         except ImageRejected as exc:
@@ -305,6 +460,10 @@ _IMAGE_ERRORS_FA = {
     "missing_image": "تصویری ارسال نشده است.",
     "invalid_base64": "دادهٔ تصویر معتبر نیست.",
     "image_too_large": "حجم تصویر بیش از حد مجاز است.",
+    "missing_session": "جلسهٔ ارزیابی پیدا نشد؛ صفحه را دوباره باز کنید.",
+    "unknown_view": "نمای انتخاب‌شده معتبر نیست.",
+    "session_not_found": "جلسهٔ ارزیابی منقضی شده است؛ لطفاً از ابتدا شروع کنید.",
+    "save_unavailable": "ذخیره‌سازی در این نسخه فعال نیست؛ گزارش را دانلود کنید.",
 }
 
 
@@ -420,18 +579,110 @@ PAGE = r"""<!DOCTYPE html>
   .empty { color:var(--muted); text-align:center; padding:36px 10px; }
   .spin { width:16px; height:16px; border:2px solid #1e3a5f; border-top-color:var(--accent);
           border-radius:50%; display:inline-block; animation:sp .8s linear infinite; }
+  [hidden] { display:none !important; }
+  .mv-off { display:none !important; }
+  .modes { display:flex; gap:8px; margin-top:18px; flex-wrap:wrap; }
+  .mode { padding:8px 18px; border-radius:999px; background:#16233a; border:1px solid var(--line); color:var(--muted); }
+  .mode.active { background:#0c2130; border-color:#1d4b63; color:var(--accent); font-weight:700; }
+  .stepper { display:flex; gap:6px; flex-wrap:wrap; list-style:none; padding:0; margin:18px 0 6px; }
+  .stepper li { flex:1 1 150px; border:1px solid var(--line); border-radius:12px; padding:8px 10px;
+                font-size:12.5px; color:var(--muted); background:#101a2e; }
+  .stepper li b { margin-left:6px; color:var(--ink); }
+  .stepper li.active { border-color:#1d4b63; color:var(--accent); background:#0c2130; }
+  .stepper li.done { color:var(--good); border-color:#1c6b3a; }
+  .wizard > section + section { margin-top:14px; }
+  .guides { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
+  .guide { border:1px solid var(--line); border-radius:14px; padding:10px 14px; background:#0f1a2d; }
+  .guide h3 { font-size:14px; margin:0 0 4px; }
+  .guide ul { font-size:13px; color:var(--muted); }
+  .view-card { border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#0f1a2d; }
+  .view-card h3 { font-size:14px; margin:0 0 8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fig-slot { position:relative; margin-top:10px; max-width:300px; }
+  .fig-slot img { width:100%; border-radius:10px; display:block; }
+  .fig-slot .skel { position:absolute; inset:0; pointer-events:none; }
+  .fig-slot .skel svg { width:100%; height:100%; border-radius:10px; }
   @keyframes sp { to { transform:rotate(360deg); } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Posture AI — آزمایشگاه تک‌عکس (نمای روبه‌رو)</h1>
-    <p>یک عکس تمام‌قد ← کنترل کیفیت ← استخراج نقاط بدن ← شاخص‌های هندسی ← توصیف تصویری اختیاری ← گزارش.</p>
+    <h1>Posture AI — ارزیابی وضعیت بدن از عکس (نمونهٔ پژوهشی)</h1>
+    <p>ارزیابی سه‌نمایی: راهنمای عکس‌برداری ← نمای روبه‌رو ← نمای جانبی ← نمای پشت ← بازبینی کیفیت ← گزارش.
+       تحلیل تک‌عکس هم در دسترس است.</p>
     <div class="notice" id="notice">این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است و تشخیص یا توصیهٔ درمانی نمی‌دهد.</div>
   </header>
 
-  <div class="grid">
+  <div class="modes">
+    <button class="mode active" data-mode="multi">ارزیابی سه‌نمایی</button>
+    <button class="mode" data-mode="single">تحلیل تک‌عکس</button>
+  </div>
+
+  <section class="wizard" id="multiPane">
+    <ol class="stepper" id="mvStepper">
+      <li data-step="1" class="active"><b>۱</b>راهنمای عکس‌برداری</li>
+      <li data-step="2"><b>۲</b>نمای روبه‌رو</li>
+      <li data-step="3"><b>۳</b>نمای جانبی</li>
+      <li data-step="4"><b>۴</b>نمای پشت</li>
+      <li data-step="5"><b>۵</b>بازبینی کیفیت</li>
+      <li data-step="6"><b>۶</b>نتیجه</li>
+    </ol>
+
+    <section class="card stack" data-step="1">
+      <h2>۱. راهنمای عکس‌برداری</h2>
+      <p class="hint">سه عکس مستقل می‌گیرید و هر عکس جدا ارزیابی می‌شود. عکس بد یک نما، دو نمای دیگر را از بین نمی‌برد؛
+        همان نما را دوباره می‌گیرید و بقیه سر جای خود می‌مانند.</p>
+      <div class="guides" id="mvGuides"></div>
+      <div class="notice">این ابزار تشخیص پزشکی نیست. اگر نقطه‌ای از بدن با لباس پوشیده باشد، ارزیابی می‌شود که آن نقطه دیده نشده
+        و شاخص وابسته «ارزیابی نشد» می‌ماند؛ هیچ عددی جای‌گزین نمی‌شود.</div>
+      <div class="row">
+        <button class="primary" id="mvStart">شروع ارزیابی سه‌نمایی</button>
+        <span class="hint" id="mvSessionHint">برای شروع، دکمهٔ بالا را بزنید.</span>
+      </div>
+    </section>
+
+    <!-- یک بخش برای هر سه نما: صفحهٔ ۲ (جلو)، ۳ (جانبی) و ۴ (پشت) با همین قالب نمایش داده می‌شوند -->
+    <section class="card stack" data-step="2" data-steps="2 3 4" hidden>
+      <h2 id="mvCaptureTitle">۲. نمای روبه‌رو</h2>
+      <div id="mvGuideBox" class="hint"></div>
+      <div class="drop" id="mvDrop">
+        <strong id="mvDropTitle">عکس این نما را اینجا رها کن یا کلیک کن</strong>
+        <span class="hint">فقط عکس ثابت: JPG، PNG یا WEBP</span>
+        <input type="file" id="mvFile" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <div class="preview" id="mvPreview"></div>
+      <div class="row">
+        <button class="primary" id="mvAnalyze" disabled>بررسی این تصویر</button>
+        <button id="mvRetake" hidden>جایگزینی با عکس دیگر</button>
+        <button id="mvNext" hidden>نگه‌داشتن و ادامه</button>
+        <span class="hint" id="mvStatus"></span>
+      </div>
+      <div id="mvViewResult"></div>
+    </section>
+
+    <section class="card stack" data-step="5" hidden>
+      <h2>۵. بازبینی کیفیت تصاویر</h2>
+      <p class="hint">هر نما جدا ارزیابی شده است. اگر تصویری نیاز به اصلاح دارد، می‌توانید فقط همان نما را دوباره بگیرید.</p>
+      <div id="mvReview" class="stack"></div>
+      <div class="row">
+        <button id="mvBackCapture">بازگشت به تصاویر</button>
+        <button class="primary" id="mvBuild">دیدن نتیجه</button>
+      </div>
+    </section>
+
+    <section class="card stack" data-step="6" hidden>
+      <h2>۶. نتیجهٔ ارزیابی</h2>
+      <div id="mvResult"></div>
+      <div class="row">
+        <button class="primary" id="mvPrint">چاپ / ذخیرهٔ PDF</button>
+        <button id="mvDownload">دانلود گزارش</button>
+        <button id="mvRestart">ارزیابی جدید</button>
+        <span class="hint" id="mvPrintHint">چاپ از مرورگر انجام می‌شود؛ فایل روی سرور ساخته نمی‌شود.</span>
+      </div>
+    </section>
+  </section>
+
+  <div class="grid mv-off" id="singlePane">
     <section class="card stack">
       <h2>۱. بارگذاری عکس</h2>
       <div class="drop" id="drop">
@@ -474,7 +725,7 @@ PAGE = r"""<!DOCTYPE html>
     </section>
   </div>
 
-  <section class="card" style="margin-top:18px" id="historyCard" hidden>
+  <section class="card mv-off" style="margin-top:18px" id="historyCard" hidden>
     <h2>۳. تاریخچهٔ تحلیل‌ها (SQLite)</h2>
     <div id="history" class="hint">در حال خواندن…</div>
   </section>
@@ -812,6 +1063,441 @@ fetch('/api/health').then((r) => r.json()).then((h) => {
       'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. مدل بینایی محلی در دسترس نیست (' + (h.vision_reason || 'unknown') + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';
   }
 }).catch(() => { $('health').textContent = 'وضعیت موتورها قابل خواندن نیست.'; });
+/* ---------------- ارزیابی سه‌نمایی: شش صفحه ---------------- */
+const MV_ORDER = ['front', 'side', 'back'];
+const MV_LABEL = { front: 'نمای روبه‌رو', side: 'نمای جانبی', back: 'نمای پشت' };
+const MV_GUIDE = {
+  front: [
+    'کل بدن از سر تا پا داخل کادر باشد؛ فاصلهٔ کافی بالای سر و زیر پاها بماند.',
+    'دوربین هم‌سطح سینه یا کمر، در فاصلهٔ حدود دو تا سه متر و کاملاً روبه‌رو.',
+    'ایستادن طبیعی؛ پاها به عرض لگن، بازوها آزاد و کمی دور از تنه.',
+    'نگاه مستقیم به دوربین؛ شانه‌ها را نچرخانید و خم نکنید.',
+    'پس‌زمینهٔ ساده و نور یکنواخت؛ بدون فیلتر، بدون برش و بدون لرزش دوربین.',
+    'لباس معمولی کافی است؛ کفش پاشنه‌بلند نپوشید و موها روی گردن نیفتد.'
+  ],
+  side: [
+    'بدن را نود درجه بچرخانید تا نیم‌رخ کامل دیده شود؛ سر همچنان رو به جلو.',
+    'کل بدن از سر تا پا در کادر باشد و پاها روی زمین مشخص باشند.',
+    'بازوها آزاد و کنار تنه، بدون اینکه جلوی تنه را بپوشانند.',
+    'دوربین هم‌سطح کمر و عمود بر بدن؛ بدون کج‌شدن به بالا یا پایین.',
+    'پس‌زمینهٔ ساده و نور یکنواخت؛ لباس گشاد جلوی خط بدن را نپوشاند.',
+    'همان جایی بایستید که برای نمای روبه‌رو ایستادید.'
+  ],
+  back: [
+    'پشت به دوربین بایستید؛ سر رو به جلو و نگاه افقی.',
+    'کل بدن از سر تا پا در کادر باشد؛ پاشنه‌ها دیده شوند.',
+    'بازوها آزاد و کمی دور از تنه تا خط کمر و شانه‌ها دیده شود.',
+    'موها را کنار بزنید تا گردن و بالای پشت دیده شود.',
+    'پس‌زمینهٔ ساده و نور یکنواخت؛ بدون فیلتر و بدون برش.',
+    'پاها را جابه‌جا نکنید؛ همان حالت نمای روبه‌رو را حفظ کنید.'
+  ]
+};
+
+const mv = {
+  sessionId: null, step: 1, index: 0,
+  views: {}, previews: {}, report: null, html: '', busy: false
+};
+
+function mvFarsiDigits(value) {
+  return String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+}
+
+function mvNotice(text) {
+  $('mvSessionHint').textContent = text;
+}
+
+function mvStatus(text, spinning) {
+  $('mvStatus').textContent = (spinning ? '⏳ ' : '') + text;
+}
+
+function mvRenderGuides() {
+  $('mvGuides').innerHTML = MV_ORDER.map((view) => {
+    const items = MV_GUIDE[view].map((line) => '<li>' + esc(line) + '</li>').join('');
+    return '<div class="guide"><h3>' + esc(MV_LABEL[view]) + '</h3><ul>' + items + '</ul></div>';
+  }).join('');
+}
+
+function mvShow(step) {
+  mv.step = step;
+  document.querySelectorAll('#multiPane > section[data-step]').forEach((section) => {
+    const own = Number(section.dataset.step);
+    const visible = own === step || (own === 2 && step >= 2 && step <= 4);
+    section.hidden = !visible;
+  });
+  document.querySelectorAll('#mvStepper li').forEach((item) => {
+    const own = Number(item.dataset.step);
+    item.classList.toggle('active', own === step);
+    item.classList.toggle('done', own < step);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function mvBindCard(result) {
+  if (!result) return '';
+  const tone = result.state === 'ACCEPTED' ? 'b-good'
+    : (result.state === 'NEEDS_RETAKE' ? 'b-bad' : 'b-warn');
+  let html = '<div class="view-card"><h3>' + esc(MV_LABEL[result.view]) +
+    '<span class="badge ' + tone + '">' + esc(result.state_label_fa) + '</span>' +
+    (result.quality_label_fa ? '<span class="hint">کیفیت تصویر: ' + esc(result.quality_label_fa) + '</span>' : '') +
+    '</h3>';
+  if (result.messages_fa && result.messages_fa.length) {
+    html += '<ul>' + result.messages_fa.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+  }
+  if (result.measurements && result.measurements.length) {
+    html += '<table><thead><tr><th>شاخص</th><th>مقدار</th><th>توضیح</th></tr></thead><tbody>';
+    result.measurements.forEach((item) => {
+      const value = item.value === null || item.value === undefined
+        ? '—'
+        : '<span class="n">' + esc(String(item.value)) + '</span> ' + esc(item.unit_label_fa);
+      const note = item.reason_fa || '—';
+      html += '<tr><td>' + esc(item.name_fa) + '</td><td>' + value + '</td><td class="hint">' + esc(note) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function mvRenderCapture() {
+  const view = MV_ORDER[mv.index];
+  const result = mv.views[view];
+  $('mvCaptureTitle').textContent = mvFarsiDigits(mv.index + 1) + ' از ۳ — ' + MV_LABEL[view];
+  $('mvGuideBox').innerHTML = '<b>پیش از عکاسی:</b><ul>' +
+    MV_GUIDE[view].map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+  $('mvDropTitle').textContent = 'عکس ' + MV_LABEL[view] + ' را اینجا رها کن یا کلیک کن';
+  $('mvPreview').innerHTML = mv.previews[view]
+    ? '<div class="fig-slot"><img src="' + mv.previews[view] + '" alt="پیش‌نمایش ' + esc(MV_LABEL[view]) + '">' +
+      (result && result.overlay_svg && result.state !== 'NEEDS_RETAKE'
+        ? '<div class="skel">' + result.overlay_svg + '</div>' : '') + '</div>'
+    : '';
+  $('mvViewResult').innerHTML = result
+    ? mvBindCard(result)
+    : '<div class="hint">این نما هنوز بررسی نشده است.</div>';
+  $('mvAnalyze').disabled = !mv.previews[view] || mv.busy;
+  $('mvRetake').hidden = !result;
+  $('mvNext').hidden = !result;
+  $('mvNext').textContent = mv.index < MV_ORDER.length - 1
+    ? 'نگه‌داشتن و رفتن به ' + MV_LABEL[MV_ORDER[mv.index + 1]]
+    : 'نگه‌داشتن و بازبینی کیفیت';
+}
+
+function mvReadFile(file) {
+  if (!file) return;
+  const view = MV_ORDER[mv.index];
+  const reader = new FileReader();
+  reader.onload = () => {
+    mv.previews[view] = String(reader.result);
+    delete mv.views[view];
+    mvStatus('تصویر آمادهٔ بررسی است.', false);
+    mvRenderCapture();
+  };
+  reader.readAsDataURL(file);
+}
+
+async function mvPost(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message_fa || 'درخواست انجام نشد.');
+  return data;
+}
+
+async function mvAnalyze() {
+  const view = MV_ORDER[mv.index];
+  if (!mv.previews[view]) return;
+  if (!mv.sessionId) {
+    mvStatus('ابتدا ارزیابی را شروع کنید.', false);
+    return;
+  }
+  mv.busy = true;
+  mvStatus('در حال بررسی این تصویر…', true);
+  mvRenderCapture();
+  try {
+    const data = await mvPost('/api/multiview/view', {
+      session_id: mv.sessionId, view: view, image_base64: mv.previews[view]
+    });
+    mv.views[view] = data.view_result;
+    mvStatus(data.view_result.state === 'ACCEPTED'
+      ? 'این تصویر پذیرفته شد. می‌توانید ادامه دهید.'
+      : 'این تصویر نیاز به اصلاح دارد؛ می‌توانید همان نما را دوباره بگیرید یا نتیجه را ببینید.', false);
+  } catch (error) {
+    mvStatus(error.message, false);
+  } finally {
+    mv.busy = false;
+    mvRenderCapture();
+  }
+}
+
+function mvNext() {
+  if (mv.index < MV_ORDER.length - 1) {
+    mv.index += 1;
+    mvShow(2 + mv.index);
+    mvRenderCapture();
+    return;
+  }
+  mvReview();
+}
+
+async function mvReview() {
+  mvShow(5);
+  $('mvReview').innerHTML = '<div class="hint">در حال جمع‌بندی وضعیت نماها…</div>';
+  try {
+    const data = await mvPost('/api/multiview/report', { session_id: mv.sessionId });
+    mv.report = data.report;
+    mv.html = data.html;
+    const cards = MV_ORDER.map((view) => {
+      const result = mv.views[view];
+      const head = '<div class="view-card"><h3>' + esc(MV_LABEL[view]);
+      if (!result) {
+        return head + '<span class="badge b-warn">بارگذاری نشده</span></h3>' +
+          '<div class="hint">برای این نما تصویری ثبت نشده است. در گزارش هم ارزیابی‌نشده می‌ماند.</div>' +
+          '<div class="row"><button data-mv-fix="' + view + '">گرفتن عکس این نما</button></div></div>';
+      }
+      const tone = result.state === 'ACCEPTED' ? 'b-good'
+        : (result.state === 'NEEDS_RETAKE' ? 'b-bad' : 'b-warn');
+      const message = (result.messages_fa || [])[0] || 'مشکلی ثبت نشد.';
+      return head + '<span class="badge ' + tone + '">' + esc(result.state_label_fa) + '</span></h3>' +
+        '<div class="hint">' + esc(message) + '</div>' +
+        '<div class="row"><button data-mv-fix="' + view + '">اصلاح این تصویر</button></div></div>';
+    }).join('');
+    const coverage = mv.report && mv.report.coverage ? mv.report.coverage : {};
+    $('mvReview').innerHTML =
+      '<div class="stages"><div class="stage"><b>شاخص‌های ارزیابی‌شده</b><span class="n">' +
+      mvFarsiDigits(coverage.evaluated || 0) + '</span></div>' +
+      '<div class="stage"><b>شاخص‌های ارزیابی‌نشده</b><span class="n">' +
+      mvFarsiDigits(coverage.not_evaluated || 0) + '</span></div>' +
+      '<div class="stage"><b>تعارض بین نماها</b><span class="n">' +
+      mvFarsiDigits((mv.report.conflicts || []).length) + '</span></div></div>' + cards;
+    $('mvReview').querySelectorAll('[data-mv-fix]').forEach((button) => {
+      button.addEventListener('click', () => {
+        mv.index = MV_ORDER.indexOf(button.dataset.mvFix);
+        mvShow(2 + mv.index);
+        mvRenderCapture();
+      });
+    });
+  } catch (error) {
+    $('mvReview').innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+  }
+}
+
+function mvResultRow(item) {
+  const unitMap = { degrees: 'درجه', ratio: 'نسبت', millimetres: 'میلی‌متر',
+                    millimeters: 'میلی‌متر' };
+  const value = item.value === null || item.value === undefined
+    ? '—'
+    : '<span class="n">' + esc(String(item.value)) + '</span> ' + esc(unitMap[item.unit] || '');
+  return '<tr><td>' + esc(item.name_fa) + '</td><td>' + value + '</td></tr>';
+}
+
+function mvRenderResult() {
+  const report = mv.report;
+  if (!report) {
+    $('mvResult').innerHTML = '<div class="empty">نتیجه‌ای برای نمایش نیست.</div>';
+    return;
+  }
+  const coverage = report.coverage || {};
+  const evaluated = (report.metrics || []).filter((item) => item.value !== null && item.value !== undefined && item.status === 'EVALUATED');
+  const blocked = (report.metrics || []).filter((item) => evaluated.indexOf(item) === -1);
+  let html = '<div class="card stack"><h3>کارت خلاصه</h3><p>' + esc(report.summary_fa || '') + '</p>' +
+    '<p class="hint"><span class="n">' + mvFarsiDigits(coverage.evaluated || 0) + '</span> شاخص ارزیابی شد و ' +
+    '<span class="n">' + mvFarsiDigits(coverage.not_evaluated || 0) + '</span> شاخص ارزیابی نشد.</p></div>';
+  html += '<h3>شاخص‌های ارزیابی‌شده</h3><table><thead><tr><th>شاخص</th><th>مقدار</th></tr></thead><tbody>' +
+    (evaluated.map(mvResultRow).join('') || '<tr><td colspan="2">هیچ شاخصی ارزیابی نشد.</td></tr>') + '</tbody></table>';
+  html += '<h3>شاخص‌های ارزیابی‌نشده و دلیل</h3><table><thead><tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr></thead><tbody>' +
+    (blocked.map((item) => '<tr><td>' + esc(item.name_fa) + '</td><td>' +
+      esc(item.status === 'NOT_EVALUABLE' ? 'قابل ارزیابی نیست' : 'ارزیابی نشد') + '</td><td class="hint">' +
+      esc(item.limitations && item.limitations.length ? item.limitations[0] : 'دادهٔ کافی برای این شاخص وجود ندارد.') +
+      '</td></tr>').join('') || '<tr><td colspan="3">همهٔ شاخص‌ها ارزیابی شدند.</td></tr>') + '</tbody></table>';
+  if (report.conflicts && report.conflicts.length) {
+    html += '<h3>تعارض بین نماها</h3><ul>' +
+      report.conflicts.map((item) => '<li>' + esc(item.note_fa) + '</li>').join('') + '</ul>';
+  }
+  if (report.limitations && report.limitations.length) {
+    html += '<h3>محدودیت‌ها</h3><ul>' +
+      report.limitations.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+  }
+  $('mvResult').innerHTML = html;
+}
+
+async function mvBuild() {
+  $('mvBuild').disabled = true;
+  try {
+    if (!mv.report) {
+      const data = await mvPost('/api/multiview/report', { session_id: mv.sessionId });
+      mv.report = data.report;
+      mv.html = data.html;
+    }
+    mvRenderResult();
+    mvShow(6);
+  } catch (error) {
+    $('mvReview').innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+  } finally {
+    $('mvBuild').disabled = false;
+  }
+}
+
+function mvPrintableHtml() {
+  if (!mv.html) return '';
+  const doc = new DOMParser().parseFromString(mv.html, 'text/html');
+  MV_ORDER.forEach((view) => {
+    const figure = doc.querySelector('[data-mv-figure="' + view + '"]');
+    const body = figure ? figure.querySelector('.fig-body') : null;
+    if (!body) return;
+    const preview = mv.previews[view];
+    const result = mv.views[view];
+    if (!preview) {
+      body.textContent = 'تصویری برای این نما ثبت نشد.';
+      return;
+    }
+    body.className = 'fig-body';
+    body.innerHTML = '';
+    const wrapper = doc.createElement('div');
+    wrapper.className = 'fig-skel';
+    const image = doc.createElement('img');
+    image.src = preview;
+    image.alt = 'تصویر ' + MV_LABEL[view];
+    wrapper.appendChild(image);
+    if (result && result.overlay_svg && result.state !== 'NEEDS_RETAKE') {
+      const skeleton = doc.createElement('div');
+      skeleton.className = 'skel';
+      skeleton.innerHTML = result.overlay_svg;
+      wrapper.appendChild(skeleton);
+    }
+    body.appendChild(wrapper);
+    if (result) {
+      const note = doc.createElement('div');
+      note.className = 'muted';
+      note.textContent = result.state_label_fa +
+        (result.quality_label_fa ? ' · کیفیت تصویر: ' + result.quality_label_fa : '');
+      body.appendChild(note);
+    }
+  });
+  return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+}
+
+function mvPrint() {
+  const html = mvPrintableHtml();
+  if (!html) {
+    $('mvPrintHint').textContent = 'ابتدا نتیجه را بسازید.';
+    return;
+  }
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;left:-9999px;width:820px;height:1160px;border:0';
+  document.body.appendChild(frame);
+  frame.onload = () => setTimeout(() => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } finally {
+      setTimeout(() => frame.remove(), 4000);
+    }
+  }, 80);
+  frame.srcdoc = html;
+}
+
+function mvDownload() {
+  const html = mvPrintableHtml();
+  if (!html) {
+    $('mvPrintHint').textContent = 'ابتدا نتیجه را بسازید.';
+    return;
+  }
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'posture-multiview-report.html';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+async function mvStart() {
+  mv.sessionId = null;
+  mv.index = 0;
+  mv.views = {};
+  mv.previews = {};
+  mv.report = null;
+  mv.html = '';
+  $('mvStart').disabled = true;
+  mvNotice('در حال آماده‌سازی ارزیابی…');
+  try {
+    const data = await mvPost('/api/multiview/session');
+    mv.sessionId = data.session_id;
+    mvNotice('ارزیابی شروع شد. تصویرها فقط در حافظهٔ همین جلسه می‌مانند و روی سرور ذخیره نمی‌شوند.');
+    mvShow(2);
+    mvRenderCapture();
+  } catch (error) {
+    mvNotice(error.message);
+  } finally {
+    $('mvStart').disabled = false;
+  }
+}
+
+function mvReset() {
+  mv.sessionId = null;
+  mv.index = 0;
+  mv.views = {};
+  mv.previews = {};
+  mv.report = null;
+  mv.html = '';
+  $('mvResult').innerHTML = '';
+  $('mvReview').innerHTML = '';
+  $('mvStatus').textContent = '';
+  mvNotice('برای شروع، دکمهٔ بالا را بزنید.');
+  mvShow(1);
+}
+
+document.querySelectorAll('.mode').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.mode').forEach((other) => other.classList.remove('active'));
+    button.classList.add('active');
+    const multi = button.dataset.mode === 'multi';
+    $('multiPane').hidden = !multi;
+    $('singlePane').classList.toggle('mv-off', multi);
+    $('historyCard').classList.toggle('mv-off', multi);
+  });
+});
+
+$('mvStart').addEventListener('click', mvStart);
+$('mvRestart').addEventListener('click', mvReset);
+$('mvDrop').addEventListener('click', (event) => {
+  if (event.target !== $('mvFile')) $('mvFile').click();
+});
+$('mvDrop').addEventListener('dragover', (event) => {
+  event.preventDefault();
+  $('mvDrop').classList.add('hot');
+});
+$('mvDrop').addEventListener('dragleave', () => $('mvDrop').classList.remove('hot'));
+$('mvDrop').addEventListener('drop', (event) => {
+  event.preventDefault();
+  $('mvDrop').classList.remove('hot');
+  if (event.dataTransfer.files && event.dataTransfer.files[0]) mvReadFile(event.dataTransfer.files[0]);
+});
+$('mvFile').addEventListener('change', (event) => {
+  if (event.target.files[0]) mvReadFile(event.target.files[0]);
+});
+$('mvAnalyze').addEventListener('click', mvAnalyze);
+$('mvRetake').addEventListener('click', () => {
+  const view = MV_ORDER[mv.index];
+  delete mv.views[view];
+  mv.previews[view] = null;
+  $('mvFile').value = '';
+  mvStatus('عکس دیگری انتخاب کنید.', false);
+  mvRenderCapture();
+});
+$('mvNext').addEventListener('click', mvNext);
+$('mvBackCapture').addEventListener('click', () => {
+  mv.index = 0;
+  mvShow(2);
+  mvRenderCapture();
+});
+$('mvBuild').addEventListener('click', mvBuild);
+$('mvPrint').addEventListener('click', mvPrint);
+$('mvDownload').addEventListener('click', mvDownload);
+
+mvRenderGuides();
+
 </script>
 </body>
 </html>

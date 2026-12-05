@@ -33,6 +33,8 @@ REQUIRED_LAB_DOCS = (
     "docs/LAB_TRAINING_READINESS_FA.md",
     "docs/LAB_CLOTHING_OCCLUSION_FA.md",
     "docs/DEMO_ANIMATION_FA.md",
+    "docs/MULTIVIEW_AUDIT_FA.md",
+    "docs/MULTIVIEW_ARCHITECTURE_FA.md",
 )
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 

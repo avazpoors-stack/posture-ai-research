@@ -1,9 +1,9 @@
-"""Multi-view assessment layer (phase 1: contracts and catalogue).
+"""Multi-view assessment layer: vocabulary, catalogue, per-view engine, aggregator.
 
-Import surface stays small on purpose. The aggregator and the per-view engine
-arrive in later phases; today this package only names things:
+    from posture_ai.lab.multiview import analyze_view, aggregate, ViewName
 
-    from posture_ai.lab.multiview import ViewName, CaptureState, MetricStatus, CATALOG
+``analyze_view`` handles one capture; ``aggregate`` combines the three results
+without averaging, and every metric keeps the view it came from.
 """
 from __future__ import annotations
 
@@ -15,6 +15,15 @@ from .catalog import (
     metric_ids,
     metrics_for_view,
     validate_catalog,
+)
+from .aggregator import (
+    AGGREGATE_CONFLICT_THRESHOLD_DEG,
+    CROSS_VIEW_PAIRS,
+    STATE_LABEL_FA,
+    AggregatedMetric,
+    Conflict,
+    MultiViewReport,
+    aggregate,
 )
 from .engine import analyze_view
 from .messages import MESSAGE_FA, message_for, messages_for
@@ -28,6 +37,13 @@ from .views import (
 )
 
 __all__ = [
+    "AGGREGATE_CONFLICT_THRESHOLD_DEG",
+    "CROSS_VIEW_PAIRS",
+    "AggregatedMetric",
+    "Conflict",
+    "MultiViewReport",
+    "STATE_LABEL_FA",
+    "aggregate",
     "MESSAGE_FA",
     "analyze_view",
     "message_for",

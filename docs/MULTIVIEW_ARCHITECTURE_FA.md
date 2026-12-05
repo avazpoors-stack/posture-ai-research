@@ -12,7 +12,7 @@
 | ۰ · ممیزی و طرح | ✅ پیاده‌شده (سند) |
 | ۱ · مدل داده، کاتالوگ، schema v5 | ✅ پیاده‌شده: `src/posture_ai/lab/multiview/` (`views.py`، `catalog.py`) + `tests/test_multiview_model.py` |
 | ۲ · موتور هر نما | ✅ پیاده‌شده: `multiview/engine.py`، `multiview/messages.py`، شاخص‌های B01/B02/S01/S02 + `tests/test_multiview_engine.py` |
-| ۳ · Aggregator و کارت خلاصه | ⏳ شروع نشده |
+| ۳ · Aggregator و کارت خلاصه | ✅ پیاده‌شده: `multiview/aggregator.py` + `tools/run_multiview.py` + دو فایل تست |
 | ۴ · UI شش‌مرحله‌ای و PDF | ⏳ شروع نشده |
 | ۵ · مستندسازی نهایی | ⏳ شروع نشده |
 
@@ -227,6 +227,28 @@ def aggregate(views: dict[ViewName, ViewReport], catalog) -> MultiViewReport
 5. **عدم اعتباربخشی مصنوعی**: سه تصویر نمی‌توانند K01–K06 را از `NOT_EVALUABLE` بیرون بیاورند.
 6. **منشأ و محدودیت**: هر `AggregatedMetric` فیلدهای `source_views`, `status`, `reason`,
    `limitations` را حفظ می‌کند.
+
+## ۵.۱. آنچه در فاز ۳ ساخته شد
+
+| قاعدهٔ مأموریت | اجرا در کد | تست |
+| --- | --- | --- |
+| اتصال هر شاخص به نمای خودش | `aggregate()` فقط از `report.metrics_by_id` همان نما می‌خواند | `test_each_metric_names_the_view_it_came_from` |
+| نمای غایب ⇒ ارزیابی‌نشده | `UNSUPPORTED_VIEW` با دلیل `view_not_provided` (هیچ‌وقت از نمای دیگر قرض گرفته نمی‌شود) | `test_missing_view_is_unsupported_not_borrowed` |
+| ممنوعیت میانگین‌گیری | `F01↔B01` و `F02↔B02` فقط ثبت تعارض می‌کنند؛ مقدار میانگین هیچ‌جا ساخته نمی‌شود | `test_disagreeing_views_record_a_conflict_and_keep_both_values` |
+| حفظ نتایج نماهای سالم | خرابی/رد یک نما فقط شاخص‌های خودش را مسدود می‌کند | `test_broken_side_view_keeps_front_and_back_results` |
+| عدم اعتباربخشی مصنوعی | K01–K06 همیشه `NOT_EVALUABLE`، مستقل از تعداد تصاویر | `test_three_good_views_leave_spinal_metrics_not_evaluable` |
+| حفظ منشأ و محدودیت | هر `AggregatedMetric` فیلد `source_views`/`reason`/`limitations` دارد | `test_every_metric_keeps_its_limitations` |
+
+**تعارض چگونه سنجیده می‌شود:** قدر مطلق مقایسه می‌شود (نمای پشت علامت را عمداً برمی‌گرداند)، و
+اختلاف بیش از **۵ درجه** به‌عنوان تعارض ثبت می‌شود. این آستانه یک نقطهٔ شروع مهندسی است،
+نه حد اعتبارسنجی‌شده، و در `AGGREGATE_CONFLICT_THRESHOLD_DEG` تغییرپذیر است.
+
+**ذخیره‌سازی:** `LabRepository.save_multiview_report()` سه جدول v5 را پر می‌کند (نشست، وضعیت هر نما،
+همهٔ شاخص‌ها با منشأ و دلیل) و رویداد `multiview_saved` را در `audit_events` ثبت می‌کند؛
+`load_multiview_report()` همان را برای بازبینی برمی‌گرداند. تصویر هیچ‌گاه ذخیره نمی‌شود.
+
+**ابزار اجرا (پیش از UI):** `tools/run_multiview.py --front f.jpg [--side s.jpg] [--back b.jpg] [--json]
+[--out ~/...] [--save --db ~/lab.sqlite]`. خروجی داخل مخزن با کد ۳ رد می‌شود.
 
 ## ۶. کارت خلاصه و متن انسانی (فاز ۳)
 

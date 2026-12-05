@@ -32,6 +32,7 @@ REQUIRED_LAB_DOCS = (
     "docs/LAB_EXPERT_PROTOCOL_FA.md",
     "docs/LAB_TRAINING_READINESS_FA.md",
     "docs/LAB_CLOTHING_OCCLUSION_FA.md",
+    "docs/DEMO_ANIMATION_FA.md",
 )
 LAB_PACKAGE = ROOT / "src" / "posture_ai" / "lab"
 
@@ -87,6 +88,7 @@ def check_artifacts() -> list[str]:
         "tools/geometry_uncertainty.py",
         "tools/check_expert_protocol.py",
         "tools/prepare_training_export.py",
+        "tools/make_demo_animation.py",
     ):
         if not (ROOT / tool).is_file():
             problems.append(f"missing lab tool: {tool}")
@@ -101,6 +103,7 @@ def check_artifacts() -> list[str]:
         "tests/test_expert_protocol.py",
         "tests/test_prepare_training_export.py",
         "tests/test_clothing_occlusion.py",
+        "tests/test_demo_animation.py",
     ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")

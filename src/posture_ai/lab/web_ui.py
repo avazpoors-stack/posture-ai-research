@@ -795,7 +795,7 @@ fetch('/api/health').then((r) => r.json()).then((h) => {
   if (!h.pose_available) {
     document.getElementById('notice').textContent =
       'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. موتور نقاط بدن در این محیط فعال نیست (' + (h.pose_reason || 'unknown') + '). ' +
-      'برای فعال‌سازی: pip install "mediapipe==0.10.14" یا مسیر مدل .task را در POSTURE_AI_POSE_MODEL بگذار.';
+      'برای فعال‌سازی: pip install "mediapipe==0.10.15" یا مسیر مدل .task را در POSTURE_AI_POSE_MODEL بگذار.';
   } else if (!h.vision_available) {
     document.getElementById('notice').textContent =
       'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. مدل بینایی محلی در دسترس نیست (' + (h.vision_reason || 'unknown') + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';

@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added — کلیپ انیمیشنی خط لوله (تولید با کد)
+- `tools/make_demo_animation.py`: شش صحنه (عکس ← گیت کیفیت ← نقاط ← هندسه ← لباس گشاد ← گزارش) به صورت GIF.
+- همهٔ اعداد داخل فریم‌ها از `geometry_engine.compute_measurements` خوانده می‌شوند؛ هیچ عددی دستی نوشته نشده است.
+- صحنهٔ ۵ همان قاعدهٔ پوشیدگی را نشان می‌دهد: نقاط لگن حلقهٔ کهربایی می‌شوند و F02/F03/L02 بدون عدد `not_assessable` می‌مانند.
+- `docs/assets/lab-demo.gif` (حدود ۵۴۰ کیلوبایت، ۱۲٫۸ ثانیه، ۱۰ fps) و `docs/DEMO_ANIMATION_FA.md`؛ ۱۶ تست در `tests/test_demo_animation.py`.
+
+### Changed — پین MediaPipe روی نسخهٔ موجود در PyPI
+- `mediapipe==0.10.14` از PyPI برداشته شده بود و نصب `.[lab]` شکست می‌خورد؛ پین به `0.10.15` (همان API قدیمی، تأییدشده با اجرای کامل تست‌ها) منتقل شد.
+
 ### Added — پوشیدگی لباس و نقاط تخمینی
 - تفکیک `observed` / `estimated` / `missing` برای هر نقطه (`OBSERVED_VISIBILITY_MIN = 0.70`).
 - شاخص وابسته به نقطهٔ تخمینی `not_assessable` می‌شود (`landmark_estimated_not_observed`)، نه محاسبه با حدس.

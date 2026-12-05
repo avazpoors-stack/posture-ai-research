@@ -75,7 +75,7 @@ python -m pip install -e ".[dev]"         # Capture، قراردادها، اب�
 python -m pip install -e ".[dev,lab]"     # + MediaPipe/OpenCV برای Lab
 ```
 
-نسخهٔ `mediapipe==0.10.14` عمداً pin شده است؛ نسخه‌های جدیدتر ممکن است API لازم برای برخی backendها را حذف کنند.
+نسخهٔ `mediapipe==0.10.15` عمداً pin شده است؛ نسخه‌های جدیدتر ممکن است API لازم برای برخی backendها را حذف کنند.
 
 ## ۱. Capture و Pilot در ویندوز
 
@@ -124,6 +124,14 @@ python tools/run_lab_mvp.py path/to/front.jpg --no-vision \
   --out ~/posture-ai-outputs/lab \
   --save --db ~/posture-ai-outputs/lab.sqlite
 ```
+
+### کلیپ خط لوله (تولید با کد)
+
+![نمایش خط لوله: عکس ← کیفیت ← نقاط ← هندسه ← پوشیدگی ← گزارش](docs/assets/lab-demo.gif)
+
+این کلیپ ضبط صفحه نیست؛ با `python tools/make_demo_animation.py` از همان ماژول‌های واقعی ساخته می‌شود
+و در صحنهٔ پنجم نشان می‌دهد با مانتو یا لباس گشاد، نقاط لگن «تخمینی» می‌شوند و F02/F03/L02 بدون عدد
+`not_assessable` می‌مانند. توضیح کامل: [`docs/DEMO_ANIMATION_FA.md`](docs/DEMO_ANIMATION_FA.md).
 
 **جریان تحلیل:** حذف EXIF/GPS و ساخت نسخهٔ پاک ← کنترل کیفیت ← استخراج landmarks ← بررسی کادر ← محاسبهٔ F01/F02/F03 و نمایش L01/L02 ← سیلوئت با backend نام‌دار ← توصیف اختیاری Qwen ← گزارش JSON/Markdown/HTML و چاپ/PDF از مرورگر.
 

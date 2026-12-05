@@ -291,6 +291,7 @@ python -m pytest -q
 | دادهٔ متخصص چطور جمع‌آوری شود؟ | [`LAB_EXPERT_PROTOCOL_FA.md`](docs/LAB_EXPERT_PROTOCOL_FA.md) |
 | چرا همین حالا آموزش نمی‌دهیم و چه چیزی لازم است؟ | [`LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md) |
 | لباس گشاد یا مانتو چه اثری دارد؟ | [`LAB_CLOTHING_OCCLUSION_FA.md`](docs/LAB_CLOTHING_OCCLUSION_FA.md) |
+| ارتقای چندنمایی از کجا شروع شد و چه چیزی هنوز ساخته نشده؟ | [`MULTIVIEW_AUDIT_FA.md`](docs/MULTIVIEW_AUDIT_FA.md) · [`MULTIVIEW_ARCHITECTURE_FA.md`](docs/MULTIVIEW_ARCHITECTURE_FA.md) |
 | سیاست نگهداری و حذف داده چیست؟ | [`data_handling.md`](docs/data_handling.md) |
 | فهرست کامل اسناد | [`INDEX_FA.md`](docs/INDEX_FA.md) |
 

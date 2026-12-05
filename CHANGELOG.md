@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added — ممیزی و طرح ارتقای چندنمایی (فاز ۰)
+- `docs/MULTIVIEW_AUDIT_FA.md`: baseline ثبت‌شده (۳۶۷ تست، ۷ گیت) و شکاف هر ۱۵ بند مأموریت با شاهد کد.
+- `docs/MULTIVIEW_ARCHITECTURE_FA.md`: مدل داده (`ViewName`/`CaptureState`/`MetricStatus`)، کاتالوگ شاخص‌ها (جلو/پشت/پهلو + K01–K06 همیشه ارزیابی‌نشده)، Aggregator بدون میانگین‌گیری، نقشهٔ خطا→پیام فارسی، API چندنمایی، مهاجرت v5 و طرح PDF.
+- هیچ کدی برای چندنمایی در این فاز نوشته نشد؛ چیزی Completed اعلام نشد.
+
 ### Added — کلیپ انیمیشنی خط لوله (تولید با کد)
 - `tools/make_demo_animation.py`: شش صحنه (عکس ← گیت کیفیت ← نقاط ← هندسه ← لباس گشاد ← گزارش) به صورت GIF.
 - همهٔ اعداد داخل فریم‌ها از `geometry_engine.compute_measurements` خوانده می‌شوند؛ هیچ عددی دستی نوشته نشده است.

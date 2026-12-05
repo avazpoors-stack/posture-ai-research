@@ -106,9 +106,13 @@ def check_artifacts() -> list[str]:
         "tests/test_prepare_training_export.py",
         "tests/test_clothing_occlusion.py",
         "tests/test_demo_animation.py",
+        "tests/test_multiview_model.py",
     ):
         if not (ROOT / test).is_file():
             problems.append(f"missing lab test: {test}")
+    for artefact in ("multiview/__init__.py", "multiview/views.py", "multiview/catalog.py"):
+        if not (LAB_PACKAGE / artefact).is_file():
+            problems.append(f"missing lab multiview artefact: {artefact}")
     for artefact in ("database/schema.sql", "database/repository.py", "database/migrations.py"):
         if not (LAB_PACKAGE / artefact).is_file():
             problems.append(f"missing lab database artefact: {artefact}")

@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "4"
+SCHEMA_VERSION = "5"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -31,6 +31,11 @@ V3_COLUMNS = {
 
 V4_COLUMNS = {
     "occlusion_json": "TEXT",
+}
+
+# v5: a run can be tagged with the view it came from. Old rows stay NULL.
+V5_COLUMNS = {
+    "view": "TEXT",
 }
 
 
@@ -62,12 +67,21 @@ def _upgrade_to_v4(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE analysis_runs ADD COLUMN {name} {kind}")
 
 
+def _upgrade_to_v5(connection: sqlite3.Connection) -> None:
+    """analysis_runs gains the view tag (v5); multi-view tables live in schema.sql."""
+    existing = _columns(connection, "analysis_runs")
+    for name, kind in V5_COLUMNS.items():
+        if name not in existing:
+            connection.execute(f"ALTER TABLE analysis_runs ADD COLUMN {name} {kind}")
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
     _upgrade_to_v2(connection)
     _upgrade_to_v3(connection)
     _upgrade_to_v4(connection)
+    _upgrade_to_v5(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

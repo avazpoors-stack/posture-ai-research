@@ -119,6 +119,37 @@ CREATE TABLE IF NOT EXISTS audit_events (
     details    TEXT
 );
 
+-- v5 (multi-view, additive): a run may belong to one of three captures.
+-- Rows written before v5 keep view = NULL and stay valid.
+CREATE TABLE IF NOT EXISTS multiview_sessions (
+    session_id    TEXT PRIMARY KEY,
+    created_at    TEXT NOT NULL,
+    lab_version   TEXT NOT NULL,
+    summary_json  TEXT,
+    coverage_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS multiview_views (
+    session_id      TEXT NOT NULL REFERENCES multiview_sessions(session_id) ON DELETE CASCADE,
+    view            TEXT NOT NULL,
+    state           TEXT NOT NULL,
+    quality_status  TEXT,
+    run_id          TEXT REFERENCES analysis_runs(run_id),
+    messages_json   TEXT,
+    PRIMARY KEY (session_id, view)
+);
+
+CREATE TABLE IF NOT EXISTS multiview_metrics (
+    session_id        TEXT NOT NULL REFERENCES multiview_sessions(session_id) ON DELETE CASCADE,
+    metric_id         TEXT NOT NULL,
+    status            TEXT NOT NULL,
+    value             REAL,
+    unit              TEXT,
+    source_views_json TEXT,
+    reason            TEXT,
+    PRIMARY KEY (session_id, metric_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_runs_created ON analysis_runs(created_at);
 CREATE INDEX IF NOT EXISTS idx_vision_run ON vision_observations(run_id);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events(created_at);

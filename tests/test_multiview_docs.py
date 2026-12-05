@@ -173,3 +173,47 @@ def test_no_cjk_characters_in_project_text():
         if CJK.search(path.read_text(encoding="utf-8", errors="ignore")):
             offenders.append(str(path.relative_to(ROOT)))
     assert not offenders, offenders
+
+
+# --------------------------------------------------------------------------- #
+# Phase 4: the reader-facing documents must exist and stay honest
+# --------------------------------------------------------------------------- #
+GUIDE = ROOT / "docs" / "IMAGE_QUALITY_GUIDE_FA.md"
+INTEGRITY = ROOT / "docs" / "SCIENTIFIC_INTEGRITY_FA.md"
+UPGRADE = ROOT / "docs" / "UPGRADE_CHANGELOG_FA.md"
+
+
+def test_phase_four_documents_exist_and_are_indexed():
+    index_text = INDEX.read_text(encoding="utf-8")
+    for document in (GUIDE, INTEGRITY, UPGRADE):
+        assert document.is_file(), document
+        assert len(document.read_text(encoding="utf-8")) > 1200
+        assert f"({document.name})" in index_text
+    isolation = ISOLATION.read_text(encoding="utf-8")
+    assert "docs/SCIENTIFIC_INTEGRITY_FA.md" in isolation
+
+
+def test_quality_guide_covers_every_view_and_what_happens_to_a_bad_image():
+    text = GUIDE.read_text(encoding="utf-8")
+    for view in ("نمای روبه‌رو", "نمای جانبی", "نمای پشت"):
+        assert view in text
+    assert "جعل نمی‌شود" in text  # no invented points for a rejected capture
+    assert "دوباره" in text  # retake is the remedy
+    assert "ویدئو" in text  # the guide says out loud what is not supported
+
+
+def test_integrity_contract_bounds_every_unsupported_metric():
+    text = INTEGRITY.read_text(encoding="utf-8")
+    for metric in ("K01", "K02", "K03", "K04", "K05", "K06"):
+        assert metric in text
+    assert "NOT_EVALUABLE" in text
+    assert "میانگین" in text
+    assert "تشخیص" in text
+    assert "۰٫۷۰" in text  # the observed/estimated boundary is stated
+
+
+def test_upgrade_changelog_separates_done_work_from_what_is_missing():
+    text = UPGRADE.read_text(encoding="utf-8")
+    assert "انجام نشده" in text
+    for absent in ("ویدئو", "آموزش مدل", "برنامهٔ تمرین"):
+        assert absent in text

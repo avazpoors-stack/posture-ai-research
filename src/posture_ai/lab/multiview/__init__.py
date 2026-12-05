@@ -1,4 +1,4 @@
-"""Multi-view assessment layer: vocabulary, catalogue, per-view engine, aggregator.
+"""Multi-view assessment layer: vocabulary, catalogue, engine, sessions, aggregator, report.
 
     from posture_ai.lab.multiview import analyze_view, aggregate, ViewName
 
@@ -26,6 +26,8 @@ from .aggregator import (
     aggregate,
 )
 from .engine import analyze_view
+from .report import render_multiview_html_fa
+from .session import MultiViewSession, MultiViewSessionStore, SessionNotFound
 from .messages import MESSAGE_FA, message_for, messages_for
 from .views import (
     TERMINAL_CAPTURE_STATES,
@@ -44,6 +46,10 @@ __all__ = [
     "MultiViewReport",
     "STATE_LABEL_FA",
     "aggregate",
+    "MultiViewSession",
+    "MultiViewSessionStore",
+    "SessionNotFound",
+    "render_multiview_html_fa",
     "MESSAGE_FA",
     "analyze_view",
     "message_for",

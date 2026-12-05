@@ -206,9 +206,8 @@ upload(bytes)
 `shoulder_span_ratio:0.41`) در `limitations` گزارش ثبت می‌شوند تا خواننده بداند
 تشخیص بر چه پایه‌ای بوده است. آستانهٔ ۰.۳۵ یک نقطهٔ شروع مهندسی است، نه حد اعتبارسنجی‌شده.
 
-**آنچه هنوز نیست:** Aggregator (فاز ۳)، رابط شش‌مرحله‌ای (فاز ۴). موتور هر نما امروز
-فقط از طریق کد و تست قابل استفاده است؛ هیچ‌جای UI به آن وصل نشده و هیچ قابلیتی
-«آمادهٔ کاربر» اعلام نمی‌شود.
+**وضعیت اتصال:** Aggregator در فاز ۳ و رابط شش‌صفحه‌ای در فاز ۴ ساخته شد؛ جزئیات در
+§۷.۱. هیچ شاخصی هنوز اعتبارسنجی بالینی نشده است.
 
 ## ۵. Aggregator (فاز ۳)
 
@@ -265,19 +264,46 @@ def aggregate(views: dict[ViewName, ViewReport], catalog) -> MultiViewReport
 
 | صفحه | محتوا | نکته |
 | --- | --- | --- |
-| ۱ | راهنمای تصویربرداری با سه کارت تصویری (جلو/پهلو/پشت) | همان `docs/IMAGE_QUALITY_GUIDE_FA.md` |
-| ۲–۴ | آپلود مستقل هر نما + علامت وضعیت همان تصویر | جایگزینی تنها همان تصویر، بدون تکرار کل فرآیند |
-| ۵ | مرور کیفیت سه تصویر | «مناسب / نیازمند اصلاح / نامناسب» + دلیل فارسی |
-| ۶ | نتیجه | کارت خلاصه، شاخص‌های ارزیابی‌شده، ارزیابی‌نشده‌ها با دلیل، دکمهٔ چاپ/PDF |
+| ۱ | راهنمای تصویربرداری با سه کارت (جلو/جانبی/پشت) | متن همان `docs/IMAGE_QUALITY_GUIDE_FA.md` |
+| ۲ | نمای روبه‌رو: راهنمای همان نما + آپلود + بررسی + وضعیت | جایگزینی همین تصویر، بدون تکرار بقیه |
+| ۳ | نمای جانبی، همان الگو | «نگه‌داشتن و ادامه» یا «جایگزینی با عکس دیگر» |
+| ۴ | نمای پشت، همان الگو | پس از این صفحه، بازبینی کیفیت |
+| ۵ | بازبینی کیفیت سه تصویر | «مناسب / نیازمند اصلاح» + اولین دلیل فارسی + دکمهٔ اصلاح همان نما |
+| ۶ | نتیجه | کارت خلاصه، شمارش ارزیابی‌شده/نشده، جدول شاخص‌ها، تعارض‌ها، محدودیت‌ها، چاپ/دانلود |
 
-پیاده‌سازی بدون فریم‌ورک جدید: همان HTML/JS تک‌فایلی، با تقسیم به بخش‌های قابل‌نمایش
-و مدیریت وضعیت محلی (`state.views.front/side/back`). API جدید:
+صفحه‌های ۲ تا ۴ یک قالب مشترک دارند که با نمای جاری پر می‌شود (`data-steps="2 3 4"`)؛ هر
+نما وضعیت مستقل خودش را دارد، بنابراین یک عکس بد بقیه را از بین نمی‌برد.
+
+**API واقعی (همان بدنهٔ JSON، بدون پارامتر در مسیر):**
 
 ```
-POST /api/multiview/session           # ایجاد نشست، برمی‌گرداند session_id
-POST /api/multiview/{session}/view    # {view, image_b64} → ViewReport سبک
-POST /api/multiview/{session}/report  # گزارش نهایی + summary
+POST /api/multiview/session   {}                                   → {session_id}
+POST /api/multiview/view      {session_id, view, image_base64}     → ViewReport سبک + وضعیت نشست
+POST /api/multiview/report    {session_id}                         → report + summary_fa + html
+POST /api/multiview/save      {session_id, db_path?}               → ذخیرهٔ صریح گزارش
 ```
+
+خطاها با کد ۴۰۰ و پیام فارسی برمی‌گردند (`missing_session`, `unknown_view`, `session_not_found`,
+`save_unavailable`). تصویر ناخوانا خطا نمی‌دهد؛ یک `ViewReport` با وضعیت `PROCESSING_FAILED`
+می‌سازد تا بقیهٔ نماها ادامه پیدا کنند.
+
+## ۷.۱. آنچه در فاز ۴ ساخته شد
+
+| نیاز مأموریت | اجرا در کد | تست |
+| --- | --- | --- |
+| راهنمای عکس‌برداری پیش از آپلود، برای هر نما | `PAGE` (`MV_GUIDE`) + `docs/IMAGE_QUALITY_GUIDE_FA.md` | `test_page_offers_six_page_wizard_in_persian` |
+| جریان سه‌مرحله‌ای با نگه‌داشتن/جایگزینی/ادامه | `mvNext`, `mvRetake`, `session.replace_view` | `test_replacing_one_capture_keeps_the_other_two` |
+| یک عکس بد، بقیه را خراب نمی‌کند | نشست هر نما را جدا نگه می‌دارد؛ Aggregator فقط خرابی همان نما را منعکس می‌کند | `test_unsuitable_side_capture_keeps_front_and_back_results` |
+| هر خطای فنی یک پیام فارسی دارد | `MESSAGE_FA` + `_IMAGE_ERRORS_FA` | `test_view_endpoint_rejects_missing_session_and_unknown_view` |
+| گزارش با کارت خلاصه و وضعیت سه تصویر | `multiview/report.py` (بخش‌های ۱ تا ۷) | `test_three_good_captures_produce_summary_and_report` |
+| تاریخ/ساعت خوانا و راست‌به‌چپ | `format_datetime_fa` داخل گزارش | `test_report_renderer_is_pure_and_accepts_a_timestamp` |
+| چاپ با سه تصویر و نقاط معتبر | `mvPrintableHtml` سه جایگاه `data-mv-figure` را پر می‌کند | `test_low_confidence_overlay_is_not_injected_into_the_printout` |
+| ذخیره فقط با درخواست صریح | `multiview_save_payload` بدون `db_path`/متغیر محیطی رد می‌شود | `test_save_is_refused_without_a_configured_database` |
+| تصویر خام ذخیره نمی‌شود | `MultiViewSession` فقط `views` دارد | `test_session_never_keeps_image_bytes` |
+
+**PDF:** همچنان چاپ مرورگر است (iframe + `srcdoc`)، نه تولید PDF سمت سرور. تصاویر پیش از چاپ
+از حافظهٔ صفحه به گزارش تزریق می‌شوند؛ تصویری که وضعیتش «نیازمند اصلاح» است بدون اسکلت چاپ
+می‌شود تا نقطهٔ کم‌اطمینان رسم نشود.
 
 ## ۸. پایگاه داده (فاز ۱–۳)
 

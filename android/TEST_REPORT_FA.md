@@ -75,16 +75,19 @@
 ```
 path     : android/app/build/outputs/apk/debug/app-debug.apk
 bytes    : 67127883
-sha256   : c30ecdb8d0f0dfecdd1584a17641fc32916fbc253e52aecaadbb120432c4b572
-release  : tag android-debug-a0086658
+sha256   : 224499d0382894efae07afa6edfcf0cc49de5a95d189562a40fa5885c2fc2909
+release  : tag android-debug-06655791 (اجرای 47612900658)
 assets   : assets/models/pose_landmarker_full.task         9398198 bytes
 native   : lib/arm64-v8a/libimage_processing_util_jni.so     28944 bytes
            lib/arm64-v8a/libmediapipe_tasks_vision_jni.so 14027656 bytes
 dex      : 11 file(s)
 zip      : 581 entries, 88011067 bytes uncompressed
 signature: V2 Signer, certificate DN "C=US, O=Android, CN=Android Debug"
-           SHA-256 51092982b13d8cde7d8ac80b3b05231c6cd6fb87517cc2141c66e52e6b9364d6
+           certificate SHA-256 c102adaa331fe17b887672ba25495352f9c1ec30ab75b2649b25ef1a6cb091ac
 ```
+
+هر push یک APK هم‌اندازه ولی با امضای تازه می‌سازد؛ بنابراین SHA-256 فایل در هر بیلد عوض می‌شود
+(اندازهٔ ۶۷٬۱۲۷٬۸۸۳ بایت و فهرست محتوا ثابت است). اعداد بالا مخصوص همان اجرا هستند.
 
 امضا با کلید **دیباگ** است (همان کلیدی که Android SDK می‌سازد). این یعنی نصب دستی روی گوشی ممکن است،
 ولی APK برای انتشار در فروشگاه امضا نشده و ادعای امضای انتشار هم نمی‌شود.
@@ -102,7 +105,8 @@ signature: V2 Signer, certificate DN "C=US, O=Android, CN=Android Debug"
 | `47610815920` | خطاهای کامپایل ماژول `app` | بدنهٔ بلوکی، `Margins(0,0,0,0)`، شکل تابع الحاقی |
 | `47611224105` | `asImageBitmap` با نام کامل صدا زده شده بود | `import androidx.compose.ui.graphics.asImageBitmap` |
 | `47611610929` | — | **موفق: آزمون‌ها سبز، APK ساخته شد** |
-| `47612463032` | — | **موفق: بیلد نهایی + تأیید امضا با `apksigner` + کامپایل موفق بیلد اختیاری VLM** |
+| `47612463032` | — | **موفق: تأیید امضا با `apksigner` + کامپایل موفق بیلد اختیاری VLM** |
+| `47612900658` | — | **موفق: بیلد نهایی (همان APK، مستندات نهایی) — مبنای این گزارش** |
 
 ## ۶. آنچه آزمایش نشده (و در گزارش‌ها سبز حساب نمی‌شود)
 

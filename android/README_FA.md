@@ -37,6 +37,8 @@
    `https://github.com/avazpoors-stack/posture-ai-research/releases` (برچسب `android-debug-…`)،
    یا از خروجی Artifact گردش‌کار «Android APK and Python regression».
 2. روی گوشی، «نصب برنامه‌های ناشناس» را برای فایل‌منیجر یا مرورگر فعال کنید.
+   آخرین بیلد: برچسب `android-debug-a0086658`، فایل `app-debug.apk`، ۶۷٬۱۲۷٬۸۸۳ بایت،
+   `sha256 c30ecdb8d0f0dfecdd1584a17641fc32916fbc253e52aecaadbb120432c4b572`.
 3. فایل را باز کنید و نصب کنید. بستهٔ برنامه: `ir.postureai.android`، حداقل اندروید ۸٫۰ (API 26).
 4. اولین اجرا: اجازهٔ دوربین بدهید. مدل نقاط بدن اگر در APK باشد، بی‌درنگ آماده است؛ وگرنه از **تنظیمات → مدل استخراج نقاط بدن → نصب از فایل** فایل `.task` را نصب کنید.
 
@@ -91,8 +93,8 @@ gradle :app:assembleDebug    # ساخت APK
 | آزمون | وضعیت |
 |---|---|
 | آزمون‌های پایتون پروژه (`tests/`) | ۵۰۵ آزمون، همه موفق |
-| آزمون‌های برابری Kotlin ↔ پایتون (`:core:test`) | در CI اجرا می‌شود؛ نتیجه در [`TEST_REPORT_FA.md`](TEST_REPORT_FA.md) |
-| بیلد APK دیباگ | در CI ساخته می‌شود؛ مسیر و حجم در [`TEST_REPORT_FA.md`](TEST_REPORT_FA.md) |
+| آزمون‌های برابری Kotlin ↔ پایتون (`:core:test`) | ۲۸ آزمون، همه موفق (CI، اجرای `47611610929`) |
+| بیلد APK دیباگ | موفق — ۶۷٬۱۲۷٬۸۸۳ بایت، `android/app/build/outputs/apk/debug/app-debug.apk` (اجرای `47612463032`) |
 | آزمون روی دستگاه فیزیکی | **انجام نشده — تأیید نشده (NOT VERIFIED)** |
 
 ## نقشهٔ مستندات

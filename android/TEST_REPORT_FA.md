@@ -73,14 +73,21 @@
 نمونهٔ اجرای موفق: `47611610929` — APK با اندازهٔ ۶۷٬۱۲۷٬۸۸۳ بایت.
 
 ```
-path  : android/app/build/outputs/apk/debug/app-debug.apk
-bytes : 67127883
-sha256: c839453db71a437d99eedae1d81d19967177a157c66e741a28a1d4bf88cb2c44
-assets: models/pose_landmarker_full.task           9398198 bytes
-native: lib/arm64-v8a/libimage_processing_util_jni.so    28944 bytes
-        lib/arm64-v8a/libmediapipe_tasks_vision_jni.so 14027656 bytes
-dex   : 11 file(s)
+path     : android/app/build/outputs/apk/debug/app-debug.apk
+bytes    : 67127883
+sha256   : c30ecdb8d0f0dfecdd1584a17641fc32916fbc253e52aecaadbb120432c4b572
+release  : tag android-debug-a0086658
+assets   : assets/models/pose_landmarker_full.task         9398198 bytes
+native   : lib/arm64-v8a/libimage_processing_util_jni.so     28944 bytes
+           lib/arm64-v8a/libmediapipe_tasks_vision_jni.so 14027656 bytes
+dex      : 11 file(s)
+zip      : 581 entries, 88011067 bytes uncompressed
+signature: V2 Signer, certificate DN "C=US, O=Android, CN=Android Debug"
+           SHA-256 51092982b13d8cde7d8ac80b3b05231c6cd6fb87517cc2141c66e52e6b9364d6
 ```
+
+امضا با کلید **دیباگ** است (همان کلیدی که Android SDK می‌سازد). این یعنی نصب دستی روی گوشی ممکن است،
+ولی APK برای انتشار در فروشگاه امضا نشده و ادعای امضای انتشار هم نمی‌شود.
 
 ### زنجیرهٔ خطاهای واقعی که رفع شد
 
@@ -95,13 +102,15 @@ dex   : 11 file(s)
 | `47610815920` | خطاهای کامپایل ماژول `app` | بدنهٔ بلوکی، `Margins(0,0,0,0)`، شکل تابع الحاقی |
 | `47611224105` | `asImageBitmap` با نام کامل صدا زده شده بود | `import androidx.compose.ui.graphics.asImageBitmap` |
 | `47611610929` | — | **موفق: آزمون‌ها سبز، APK ساخته شد** |
+| `47612463032` | — | **موفق: بیلد نهایی + تأیید امضا با `apksigner` + کامپایل موفق بیلد اختیاری VLM** |
 
 ## ۶. آنچه آزمایش نشده (و در گزارش‌ها سبز حساب نمی‌شود)
 
 1. **نصب و اجرا روی POCO X6 Pro**: هیچ دستگاه فیزیکی نبود. وضعیت: **NOT VERIFIED**.
 2. **زمان پردازش، مصرف رم، گرم شدن** روی دستگاه: هیچ عددی اندازه‌گیری نشده.
 3. **آزمون‌های ابزاری (instrumentation / Espresso / UI Automator)**: نوشته نشده‌اند؛ آزمون‌های موجود JVM هستند.
-4. **اجرای واقعی مدل Gemma 3n**: نه روی دستگاه و نه در شبیه‌ساز. فقط قرارداد و اعتبارسنجی خروجی آزموده شده است.
+4. **اجرای واقعی مدل Gemma 3n**: نه روی دستگاه و نه در شبیه‌ساز. قرارداد و اعتبارسنجی خروجی آزموده شده‌اند و
+   **کامپایل بیلد اختیاری** (`-PwithGenai=true`) در CI موفق بود؛ ولی بارگذاری و اجرای مدل انجام نشده است.
 5. **چاپ و اشتراک‌گذاری گزارش**: کد مسیر دارد، ولی روی دستگاه اجرا نشده است.
 6. **استخراج نقاط بدن با MediaPipe در همین بیلد**: کلاس‌ها کامپایل شده‌اند، ولی خروجی آن‌ها روی دستگاه
    با پایتون مقایسه نشده است. (مقایسهٔ نقاط، کار یک آزمون میدانی است که در فهرست «راستی‌آزمایی روی دستگاه» آمده.)

@@ -13,6 +13,9 @@ plugins {
     kotlin("plugin.serialization")
 }
 
+/** Set `-PwithGenai=true` to bundle the optional MediaPipe LLM Inference runtime. */
+val withGenai: Boolean = (providers.gradleProperty("withGenai").orNull ?: "false").toBoolean()
+
 android {
     namespace = "ir.postureai.android"
     compileSdk = 34
@@ -102,6 +105,14 @@ dependencies {
 
     // Local persistence
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+
+    // The vision-language runtime is opt-in (`-PwithGenai=true`) on purpose: it
+    // adds ~30 MB of native code that nobody in this project could verify on a
+    // physical device, and the geometric engine never needs it. Without the flag
+    // the app still builds, and VisionScreen reports `runtime_missing`.
+    if (withGenai) {
+        implementation("com.google.mediapipe:tasks-genai:0.10.27")
+    }
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")

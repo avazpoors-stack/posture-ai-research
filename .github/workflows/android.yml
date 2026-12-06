@@ -184,14 +184,52 @@ jobs:
             echo "native libraries:"
             unzip -l "$APK" | grep -E "lib/arm64-v8a/.*\.so" | awk '{print "  " $4 " " $1}' || echo "  (none)"
             echo "verification:"
-            echo "  signature: $(unzip -l "$APK" | grep -cE 'META-INF/.*\.(RSA|SF)') signing block(s)"
+            APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+            if [ -n "${APKSIGNER:-}" ]; then
+              echo "  apksigner: $APKSIGNER"
+              "$APKSIGNER" verify --print-certs "$APK" | sed 's/^/  /' || echo "  apksigner verify FAILED"
+            else
+              echo "  apksigner: not found on this runner"
+            fi
             echo "  dex: $(unzip -l "$APK" | grep -cE 'classes.*\.dex') file(s)"
             echo "  manifest: $(unzip -p "$APK" AndroidManifest.xml | wc -c) bytes (binary xml)"
+            echo "  zip entries: $(unzip -l "$APK" | tail -n 1)"
           } > /home/runner/apk-summary.md
           cat /home/runner/apk-summary.md
           head -c 20000 /home/runner/apk-summary.md > /home/runner/apk-summary.trim
           gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
             -f body="$(cat /home/runner/apk-summary.trim)" || echo "could not publish the summary"
+
+      # Optional: does the VLM runtime resolve and compile? This must never fail
+      # the default build, so the outcome is reported, not enforced.
+      - name: Compile with the optional VLM runtime
+        id: genai
+        continue-on-error: true
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain :app:compileDebugKotlin -PwithGenai=true 2>&1 \
+            | tee /home/runner/genai-compile.log
+
+      - name: Publish the VLM compile outcome
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          {
+            echo "<!-- ci-log:genai -->"
+            if [ "${{ steps.genai.outcome }}" = "success" ]; then
+              echo "optional VLM runtime (tasks-genai) compiled with -PwithGenai=true"
+            else
+              echo "optional VLM runtime (tasks-genai) did NOT compile with -PwithGenai=true"
+              grep -E "^(e|w): |Could not (find|resolve)|What went wrong|FAILURE" /home/runner/genai-compile.log | head -n 40 || true
+            fi
+          } > /home/runner/genai.md
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat /home/runner/genai.md)" || echo "could not publish the outcome"
 
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4

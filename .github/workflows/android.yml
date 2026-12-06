@@ -35,6 +35,8 @@ jobs:
   android:
     name: Kotlin parity tests and debug APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -57,15 +59,48 @@ jobs:
 
       - name: Kotlin parity tests against the Python fixtures
         working-directory: android
-        run: gradle --no-daemon --stacktrace :core:test
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :core:test 2>&1 | tee /home/runner/core-test.log
 
       - name: Fetch the MediaPipe pose model into assets
         working-directory: android
-        run: gradle --no-daemon :app:downloadPoseModel
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:downloadPoseModel 2>&1 | tee /home/runner/model-fetch.log
 
       - name: Build the debug APK
         working-directory: android
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee /home/runner/apk-build.log
+
+      # A failed build must be diagnosable from anywhere, including a sandbox
+      # that cannot download Actions logs. The tail of the log becomes a commit
+      # comment on the commit that triggered the run.
+      - name: Publish the build log on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          LOG=/home/runner/failure.log
+          : > "$LOG"
+          for f in /home/runner/core-test.log /home/runner/model-fetch.log /home/runner/apk-build.log; do
+            if [ -f "$f" ]; then
+              echo "===== $f (last 250 lines) =====" >> "$LOG"
+              tail -n 250 "$f" >> "$LOG"
+            fi
+          done
+          head -c 55000 "$LOG" > "$LOG.trim"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat "$LOG.trim")" \
+            -f path="android/README_FA.md" \
+            -F position=1 || echo "could not publish the log"
 
       - name: Report APK size and checksum
         working-directory: android

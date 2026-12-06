@@ -105,6 +105,34 @@ internal fun qualityFrom(json: JsonObject?): ImageQuality? {
     )
 }
 
+/**
+ * The occlusion block is all-or-nothing in the Python engine: a capture that
+ * never reached the landmark stage carries `{}`, while every later stage carries
+ * the full observed / estimated / missing record. Compare exactly that, so a
+ * silently dropped block fails the test instead of being skipped.
+ */
+internal fun assertOcclusion(expected: JsonObject?, actual: Map<String, Any?>, context: String) {
+    val policy = expected?.stringOrNull("policy")
+    if (policy == null) {
+        assertTrue("$context: occlusion must stay empty when the landmark stage never ran", actual.isEmpty())
+        return
+    }
+    assertEquals("$context: occlusion policy", policy, actual["policy"])
+    assertEquals("$context: observed threshold", expected.doubleOrNull("observed_visibility_min"), actual["observed_visibility_min"])
+    assertEquals("$context: observed", expected.array("observed").strings(), actual.stringList("observed"))
+    assertEquals("$context: estimated", expected.array("estimated").strings(), actual.stringList("estimated"))
+    assertEquals("$context: missing", expected.array("missing").strings(), actual.stringList("missing"))
+    assertEquals(
+        "$context: occlusion suspected",
+        expected["clothing_occlusion_suspected"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content?.toBoolean(),
+        actual["clothing_occlusion_suspected"],
+    )
+    assertEquals("$context: occlusion note", expected.stringOrNull("note_fa"), actual["note_fa"])
+}
+
+internal fun Map<String, Any?>.stringList(key: String): List<String> =
+    (this[key] as? List<*>)?.map { it.toString() } ?: emptyList()
+
 internal fun assertMeasurements(expected: JsonArray, actual: List<Measurement>, context: String) {
     assertEquals("$context: measurement count", expected.size, actual.size)
     expected.forEachIndexed { index, element ->

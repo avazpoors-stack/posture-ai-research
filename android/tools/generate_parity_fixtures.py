@@ -561,6 +561,14 @@ def build_image_stats_cases(tmp: Path) -> dict:
     stat = ImageStat.Stat(gray_photo)
     sharpness = _python_sharpness(gray_photo)
 
+    # 3) the same pipeline above the 512px sample width, where Pillow resamples
+    #    with a scaled triangle filter before the edge pass. A 2x2 bilinear
+    #    downscale would give a different standard deviation, so this case keeps
+    #    the Kotlin resampler honest.
+    wide = make_photo("front", width=640, height=900)
+    gray_wide = wide.convert("L")
+    wide_stat = ImageStat.Stat(gray_wide)
+
     return {
         "luminance": {
             "width": pattern.width,
@@ -579,7 +587,18 @@ def build_image_stats_cases(tmp: Path) -> dict:
                     "contrast": round(float(stat.stddev[0]), 2),
                     "sharpness": sharpness,
                 },
-            }
+            },
+            {
+                "name": "synthetic_standing_front_downscaled",
+                "width": gray_wide.width,
+                "height": gray_wide.height,
+                "gray_base64": base64.b64encode(gray_wide.tobytes()).decode("ascii"),
+                "expected": {
+                    "brightness": round(float(wide_stat.mean[0]), 2),
+                    "contrast": round(float(wide_stat.stddev[0]), 2),
+                    "sharpness": _python_sharpness(gray_wide),
+                },
+            },
         ],
     }
 

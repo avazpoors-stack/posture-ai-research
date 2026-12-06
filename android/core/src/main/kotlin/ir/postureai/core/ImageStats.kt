@@ -17,7 +17,6 @@ package ir.postureai.core
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 data class GrayImage(val width: Int, val height: Int, val pixels: ByteArray) {
@@ -68,36 +67,92 @@ object ImageStats {
         return histogram
     }
 
-    /** Bilinear resize to a target width, keeping the aspect ratio. */
+    /**
+     * Bilinear downscale to a target width, reproducing Pillow's resampler.
+     *
+     * `Image.resize(..., BILINEAR)` in Pillow is not a 2x2 interpolation: the
+     * triangle filter is widened by the downscale factor (support 1.0 * scale),
+     * every source pixel inside that support contributes, the weights are
+     * normalised to 1, and the two passes run in 8-bit with `floor(v + 0.5)`.
+     * Because the sharpness number is a standard deviation over the edge image,
+     * a different resampler changes it by whole units — hence this exact port.
+     */
     fun resizeToWidth(gray: GrayImage, targetWidth: Int): GrayImage {
         if (gray.width <= targetWidth) return gray
         val ratio = targetWidth.toDouble() / gray.width
-        val targetHeight = max(1, (gray.height * ratio).roundToInt())
-        val out = ByteArray(targetWidth * targetHeight)
-        val scaleX = gray.width.toDouble() / targetWidth
-        val scaleY = gray.height.toDouble() / targetHeight
-        for (y in 0 until targetHeight) {
-            val sourceY = (y + 0.5) * scaleY - 0.5
-            val y0 = sourceY.toInt().coerceIn(0, gray.height - 1)
-            val y1 = (y0 + 1).coerceAtMost(gray.height - 1)
-            val fy = (sourceY - y0).coerceIn(0.0, 1.0)
+        val targetHeight = max(1, (gray.height * ratio).toInt())
+        val horizontal = coefficients(gray.width, targetWidth)
+        val vertical = coefficients(gray.height, targetHeight)
+
+        // Horizontal pass: 8-bit intermediate, exactly like Pillow's first pass.
+        val intermediate = IntArray(gray.height * targetWidth)
+        for (y in 0 until gray.height) {
+            val rowOffset = y * gray.width
             for (x in 0 until targetWidth) {
-                val sourceX = (x + 0.5) * scaleX - 0.5
-                val x0 = sourceX.toInt().coerceIn(0, gray.width - 1)
-                val x1 = (x0 + 1).coerceAtMost(gray.width - 1)
-                val fx = (sourceX - x0).coerceIn(0.0, 1.0)
-                val p00 = gray.pixels[y0 * gray.width + x0].toInt() and 0xFF
-                val p10 = gray.pixels[y0 * gray.width + x1].toInt() and 0xFF
-                val p01 = gray.pixels[y1 * gray.width + x0].toInt() and 0xFF
-                val p11 = gray.pixels[y1 * gray.width + x1].toInt() and 0xFF
-                val top = p00 + (p10 - p00) * fx
-                val bottom = p01 + (p11 - p01) * fx
-                val value = top + (bottom - top) * fy
-                out[y * targetWidth + x] = value.roundToInt().coerceIn(0, 255).toByte()
+                val weights = horizontal.weights[x]
+                val start = horizontal.starts[x]
+                var total = 0.0
+                for (index in weights.indices) {
+                    total += weights[index] * (gray.pixels[rowOffset + start + index].toInt() and 0xFF)
+                }
+                intermediate[y * targetWidth + x] = clipToByte(total)
+            }
+        }
+
+        // Vertical pass.
+        val out = ByteArray(targetWidth * targetHeight)
+        for (y in 0 until targetHeight) {
+            val weights = vertical.weights[y]
+            val start = vertical.starts[y]
+            for (x in 0 until targetWidth) {
+                var total = 0.0
+                for (index in weights.indices) {
+                    total += weights[index] * intermediate[(start + index) * targetWidth + x]
+                }
+                out[y * targetWidth + x] = clipToByte(total).toByte()
             }
         }
         return GrayImage(targetWidth, targetHeight, out)
     }
+
+    /** Pillow's `precompute_coeffs` for the triangle (bilinear) filter. */
+    private class Coeffs(val starts: IntArray, val weights: Array<DoubleArray>)
+
+    private fun coefficients(inSize: Int, outSize: Int): Coeffs {
+        val scale = inSize.toDouble() / outSize
+        val filterScale = max(1.0, scale)
+        val support = filterScale // triangle support is 1.0
+        val starts = IntArray(outSize)
+        val weights = arrayOfNulls<DoubleArray>(outSize)
+        for (outIndex in 0 until outSize) {
+            val centre = (outIndex + 0.5) * scale
+            var min = (centre - support + 0.5).toInt()
+            if (min < 0) min = 0
+            var max = (centre + support + 0.5).toInt()
+            if (max > inSize) max = inSize
+            if (max < min) max = min
+            val count = max - min
+            val raw = DoubleArray(count)
+            var total = 0.0
+            for (index in 0 until count) {
+                val distance = (min + index - centre + 0.5) / filterScale
+                val absolute = abs(distance)
+                val value = if (absolute < 1.0) 1.0 - absolute else 0.0
+                raw[index] = value
+                total += value
+            }
+            if (total != 0.0) {
+                for (index in raw.indices) raw[index] /= total
+            }
+            starts[outIndex] = min
+            weights[outIndex] = raw
+        }
+        @Suppress("UNCHECKED_CAST")
+        return Coeffs(starts, weights as Array<DoubleArray>)
+    }
+
+    /** `(int)(value + 0.5)` clipped to 0..255, as Pillow's 8-bit resample does. */
+    private fun clipToByte(value: Double): Int = (value + 0.5).toInt().coerceIn(0, 255)
 
     /**
      * 3x3 FIND_EDGES convolution, replicating Pillow's kernel
@@ -109,15 +164,16 @@ object ImageStats {
         val height = gray.height
         val out = ByteArray(width * height)
         val kernel = intArrayOf(-1, -1, -1, -1, 8, -1, -1, -1, -1)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
+        // Pillow's 3x3 convolution leaves the border ring untouched: the edge
+        // pixels come back as a copy of the source, not as a filtered value.
+        gray.pixels.copyInto(out)
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
                 var total = 0
                 var index = 0
                 for (ky in -1..1) {
-                    val sy = (y + ky).coerceIn(0, height - 1)
                     for (kx in -1..1) {
-                        val sx = (x + kx).coerceIn(0, width - 1)
-                        total += kernel[index] * (gray.pixels[sy * width + sx].toInt() and 0xFF)
+                        total += kernel[index] * (gray.pixels[(y + ky) * width + (x + kx)].toInt() and 0xFF)
                         index++
                     }
                 }

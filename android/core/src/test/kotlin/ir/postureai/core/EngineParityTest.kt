@@ -36,18 +36,7 @@ class EngineParityTest {
             assertEquals("$label messages", expected.array("messages_fa").strings(), report.messagesFa)
             assertEquals("$label limitations", expected.array("limitations").strings(), report.limitations)
             val expectedOcclusion = expected["occlusion"]?.let { it as JsonObject }
-            if (expectedOcclusion != null) {
-                assertEquals(
-                    "$label occlusion estimated",
-                    expectedOcclusion.array("estimated").strings(),
-                    (report.occlusion["estimated"] as List<*>).map { it.toString() },
-                )
-                assertEquals(
-                    "$label occlusion suspected",
-                    expectedOcclusion["clothing_occlusion_suspected"]?.toString()?.toBoolean(),
-                    report.occlusion["clothing_occlusion_suspected"],
-                )
-            }
+            assertOcclusion(expectedOcclusion, report.occlusion, label)
             states += report.state.wire
         }
         assertTrue(

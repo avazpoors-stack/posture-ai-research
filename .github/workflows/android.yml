@@ -124,6 +124,25 @@ jobs:
           set -euo pipefail
           LOG=/home/runner/failure.log
           : > "$LOG"
+          # JUnit XML carries the assertion message and the expected/actual values,
+          # which the Gradle console never prints.
+          python3 - <<'PY' > /home/runner/test-xml.log 2>&1 || true
+          import glob, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("android/core/build/test-results/test/*.xml"))
+          print("test result files:", len(files))
+          for path in files:
+              root = ET.parse(path).getroot()
+              for case in root.iter("testcase"):
+                  for failure in list(case.findall("failure")) + list(case.findall("error")):
+                      print("---")
+                      print(case.get("classname"), "::", case.get("name"))
+                      print("message:", (failure.get("message") or "")[:600])
+                      print((failure.text or "")[:900])
+          PY
+          if [ -s /home/runner/test-xml.log ]; then
+            echo "===== junit xml failures =====" >> "$LOG"
+            head -c 20000 /home/runner/test-xml.log >> "$LOG"
+          fi
           for f in /home/runner/core-test.log /home/runner/model-fetch.log /home/runner/apk-build.log; do
             if [ -f "$f" ]; then
               echo "===== $f : errors =====" >> "$LOG"

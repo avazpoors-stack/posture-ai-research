@@ -175,6 +175,7 @@ def view_payload(view: ViewName, report) -> dict:
             "estimated": report.occlusion.get("estimated", []),
             "missing": report.occlusion.get("missing", []),
             "clothing_occlusion_suspected": report.occlusion.get("clothing_occlusion_suspected"),
+            "note_fa": report.occlusion.get("note_fa"),
         },
     }
 

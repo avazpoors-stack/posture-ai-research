@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -356,5 +357,6 @@ private fun CameraPanel(view: ViewName, busy: Boolean, onImageCaptured: (ByteArr
     }
 }
 
+/** Bridge for the module that still uses the platform bitmap type. */
 private fun android.graphics.Bitmap.asImageBitmapCompat(): androidx.compose.ui.graphics.ImageBitmap =
-    androidx.compose.ui.graphics.asImageBitmap(this)
+    asImageBitmap()

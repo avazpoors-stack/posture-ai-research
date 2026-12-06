@@ -49,7 +49,7 @@ class ImageStatsParityTest {
     @Test
     fun `photo statistics stay inside the documented tolerance`() {
         val photos = Fixtures.load("image_stats.json")["photos"] as JsonArray
-        assertTrue(photos.asList().isNotEmpty())
+        assertTrue(photos.isNotEmpty())
         for (element in photos) {
             val photo = element.jsonObject
             val width = photo["width"]!!.jsonPrimitive.content.toInt()

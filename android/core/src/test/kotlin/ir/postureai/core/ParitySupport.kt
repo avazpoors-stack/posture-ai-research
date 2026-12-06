@@ -106,7 +106,7 @@ internal fun qualityFrom(json: JsonObject?): ImageQuality? {
 }
 
 internal fun assertMeasurements(expected: JsonArray, actual: List<Measurement>, context: String) {
-    assertEquals("$context: measurement count", expected.size(), actual.size)
+    assertEquals("$context: measurement count", expected.size, actual.size)
     expected.forEachIndexed { index, element ->
         val want = element.jsonObject
         val got = actual[index]

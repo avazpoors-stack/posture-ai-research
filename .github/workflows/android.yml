@@ -20,6 +20,8 @@ jobs:
   python-regression:
     name: Python tests and parity fixtures
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,9 +30,41 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install --upgrade pip pytest pyyaml pillow numpy
       - name: Run the existing research test suite
-        run: python -m pytest tests/ -q
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest tests/ -q 2>&1 | tee /home/runner/pytest.log
       - name: Parity fixtures must match the current engine
-        run: python android/tools/generate_parity_fixtures.py --check
+        shell: bash
+        run: |
+          set -o pipefail
+          python android/tools/generate_parity_fixtures.py --check 2>&1 | tee /home/runner/fixtures-check.log
+
+      # Same reason as the Android job: a failure must be diagnosable from a
+      # sandbox that cannot read Actions logs.
+      - name: Publish the test log on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          LOG=/home/runner/python-failure.log
+          {
+            echo "<!-- ci-log:python -->"
+            echo "Python regression failure on ${GITHUB_SHA}"
+            for f in /home/runner/pytest.log /home/runner/fixtures-check.log; do
+              if [ -f "$f" ]; then
+                echo "===== $f : failures ====="
+                grep -nE "^(FAILED|ERROR)|^E  |assert|Traceback|short test summary" "$f" | head -n 120 || true
+                echo "===== $f : last 60 lines ====="
+                tail -n 60 "$f" || true
+              fi
+            done
+          } > "$LOG"
+          head -c 55000 "$LOG" > "$LOG.trim"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat "$LOG.trim")" || echo "could not publish the log"
 
   android:
     name: Kotlin parity tests and debug APK
@@ -100,11 +134,10 @@ jobs:
               tail -n 40 "$f" >> "$LOG" || true
             fi
           done
-          head -c 55000 "$LOG" > "$LOG.trim"
+          { echo "<!-- ci-log:android -->"; cat "$LOG"; } > "$LOG.md"
+          head -c 55000 "$LOG.md" > "$LOG.trim"
           gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
-            -f body="$(cat "$LOG.trim")" \
-            -f path="android/README_FA.md" \
-            -F position=1 || echo "could not publish the log"
+            -f body="$(cat "$LOG.trim")" || echo "could not publish the log"
 
       - name: Report APK size and checksum
         working-directory: android

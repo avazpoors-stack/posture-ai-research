@@ -4,6 +4,7 @@
  * The deterministic engine lives in `:core` (pure Kotlin/JVM) and is verified
  * against the Python implementation by the parity tests in that module.
  */
+import java.net.URI
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -143,7 +144,7 @@ tasks.register("downloadPoseModel") {
         }
         target.parentFile.mkdirs()
         logger.lifecycle("downloading pose model from $poseModelUrl")
-        java.net.URI(poseModelUrl).toURL().openStream().use { input ->
+        URI(poseModelUrl).toURL().openStream().use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         }
         logger.lifecycle("pose model saved: ${target.length()} bytes")

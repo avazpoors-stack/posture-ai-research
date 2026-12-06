@@ -158,14 +158,40 @@ jobs:
           gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
             -f body="$(cat "$LOG.trim")" || echo "could not publish the log"
 
-      - name: Report APK size and checksum
+      # The sandbox that reviews this build cannot download Actions logs, so the
+      # facts that matter about the artefact (path, size, hash, contents) are
+      # published as a commit comment instead.
+      - name: Report APK size, checksum and contents
         working-directory: android
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           echo "APK path: $APK"
           ls -l "$APK"
           sha256sum "$APK" | tee apk-sha256.txt
           du -h "$APK" | tee apk-size.txt
+          {
+            echo "<!-- ci-log:apk -->"
+            echo "APK build for ${GITHUB_SHA}"
+            echo "path: android/${APK}"
+            echo "bytes: $(stat -c%s "$APK")"
+            echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "pose model in assets:"
+            unzip -l "$APK" | grep -E "assets/.*\.(task|tflite)" || echo "  (none)"
+            echo "native libraries:"
+            unzip -l "$APK" | grep -E "lib/arm64-v8a/.*\.so" | awk '{print "  " $4 " " $1}' || echo "  (none)"
+            echo "verification:"
+            echo "  signature: $(unzip -l "$APK" | grep -cE 'META-INF/.*\.(RSA|SF)') signing block(s)"
+            echo "  dex: $(unzip -l "$APK" | grep -cE 'classes.*\.dex') file(s)"
+            echo "  manifest: $(unzip -p "$APK" AndroidManifest.xml | wc -c) bytes (binary xml)"
+          } > /home/runner/apk-summary.md
+          cat /home/runner/apk-summary.md
+          head -c 20000 /home/runner/apk-summary.md > /home/runner/apk-summary.trim
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat /home/runner/apk-summary.trim)" || echo "could not publish the summary"
 
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4
@@ -206,9 +232,11 @@ jobs:
           APK=$(find apk -name "*.apk" | head -n 1)
           SIZE=$(stat -c%s "$APK")
           TAG="android-debug-${GITHUB_SHA::8}"
-          NOTES=$(printf 'Debug APK built from %s\n\nAPK: %s bytes\nBranch: %s\n' "$GITHUB_SHA" "$SIZE" "$GITHUB_REF_NAME")
+          HASH=$(sha256sum "$APK" | cut -d' ' -f1)
+          NOTES=$(printf 'Debug APK built from %s\n\nAPK: %s bytes\nSHA-256: %s\nBranch: %s\nInstalled-model note: the MediaPipe pose model is bundled in assets;\nthe Gemma 3n / LiteRT model is never bundled and must be imported by the user.\n' "$GITHUB_SHA" "$SIZE" "$HASH" "$GITHUB_REF_NAME")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
           else
             gh release create "$TAG" "$APK" --title "Posture AI Android debug ($TAG)" --notes "$NOTES" --prerelease
           fi

@@ -1,0 +1,2862 @@
+{
+  "cases": [
+    {
+      "name": "all_three_good",
+      "generated_at": "2024-05-21T09:30:00+00:00",
+      "version": "lab-mvp/0.4",
+      "inputs": [
+        {
+          "view": "front",
+          "quality": {
+            "status": "q3_protocol_compliant",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 24.93,
+            "brightness": 203.49,
+            "contrast": 57.71,
+            "reasons": [],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "nose",
+              "x": 0.5,
+              "y": 0.12,
+              "z": 0.0,
+              "visibility": 0.95,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ear",
+              "x": 0.462,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.538,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.87,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.4,
+              "y": 0.245,
+              "z": 0.0,
+              "visibility": 0.94,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.6,
+              "y": 0.248,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.43,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.57,
+              "y": 0.523,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "view": "side",
+          "quality": {
+            "status": "q3_protocol_compliant",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 24.93,
+            "brightness": 203.49,
+            "contrast": 57.71,
+            "reasons": [],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "nose",
+              "x": 0.545,
+              "y": 0.12,
+              "z": 0.0,
+              "visibility": 0.95,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ear",
+              "x": 0.52,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.86,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.556,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.85,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.462,
+              "y": 0.245,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.538,
+              "y": 0.247,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.478,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.522,
+              "y": 0.522,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "view": "back",
+          "quality": {
+            "status": "q3_protocol_compliant",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 24.93,
+            "brightness": 203.49,
+            "contrast": 57.71,
+            "reasons": [],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "left_ear",
+              "x": 0.462,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.538,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.87,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.398,
+              "y": 0.246,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.604,
+              "y": 0.25,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.43,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.57,
+              "y": 0.523,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        }
+      ],
+      "expected": {
+        "views": {
+          "front": {
+            "view": "front",
+            "state": "ACCEPTED",
+            "quality": {
+              "status": "q3_protocol_compliant",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 24.93,
+              "brightness": 203.49,
+              "contrast": 57.71,
+              "reasons": [],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "F01",
+                "name_fa": "شیب خط شانه",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 0.859,
+                "reason": null,
+                "registry_id": "F01",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F02",
+                "name_fa": "شیب خط لگن",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 1.228,
+                "reason": null,
+                "registry_id": "F02",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+                "limitations": [
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F03",
+                "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": "F03",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "L01",
+                "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+                ]
+              },
+              {
+                "measurement_id": "L02",
+                "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+                ]
+              }
+            ],
+            "messages_fa": [],
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "occlusion": {
+              "policy": "measurements_require_observed_landmarks",
+              "observed_visibility_min": 0.7,
+              "observed": [
+                "nose",
+                "left_ear",
+                "right_ear",
+                "left_shoulder",
+                "right_shoulder",
+                "left_hip",
+                "right_hip",
+                "left_knee",
+                "right_knee",
+                "left_ankle",
+                "right_ankle"
+              ],
+              "estimated": [],
+              "missing": [],
+              "clothing_occlusion_suspected": false
+            }
+          },
+          "side": {
+            "view": "side",
+            "state": "ACCEPTED",
+            "quality": {
+              "status": "q3_protocol_compliant",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 24.93,
+              "brightness": 203.49,
+              "contrast": 57.71,
+              "reasons": [],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "S01",
+                "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.164,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "abs(nose.x - midpoint(shoulders).x) / (midpoint(hips).y - midpoint(shoulders).y)",
+                "limitations": [
+                  "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+                  "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+                  "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+                ]
+              },
+              {
+                "measurement_id": "S02",
+                "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.058,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "abs(left_shoulder.x - left_hip.x) / (midpoint(hips).y - midpoint(shoulders).y)",
+                "limitations": [
+                  "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+                  "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+                  "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+                ]
+              }
+            ],
+            "messages_fa": [],
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "occlusion": {
+              "policy": "measurements_require_observed_landmarks",
+              "observed_visibility_min": 0.7,
+              "observed": [
+                "nose",
+                "left_ear",
+                "right_ear",
+                "left_shoulder",
+                "right_shoulder",
+                "left_hip",
+                "right_hip",
+                "left_knee",
+                "right_knee",
+                "left_ankle",
+                "right_ankle"
+              ],
+              "estimated": [],
+              "missing": [],
+              "clothing_occlusion_suspected": false
+            }
+          },
+          "back": {
+            "view": "back",
+            "state": "ACCEPTED",
+            "quality": {
+              "status": "q3_protocol_compliant",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 24.93,
+              "brightness": 203.49,
+              "contrast": 57.71,
+              "reasons": [],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "B01",
+                "name_fa": "شیب خط شانه در نمای پشت",
+                "unit": "degrees",
+                "status": "valid",
+                "value": -1.112,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "fold(-atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x))",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+                  "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+                  "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+                ]
+              },
+              {
+                "measurement_id": "B02",
+                "name_fa": "شیب خط لگن در نمای پشت",
+                "unit": "degrees",
+                "status": "valid",
+                "value": -1.228,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "fold(-atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x))",
+                "limitations": [
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+                  "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+                  "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+                ]
+              }
+            ],
+            "messages_fa": [],
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند."
+            ],
+            "occlusion": {
+              "policy": "measurements_require_observed_landmarks",
+              "observed_visibility_min": 0.7,
+              "observed": [
+                "left_ear",
+                "right_ear",
+                "left_shoulder",
+                "right_shoulder",
+                "left_hip",
+                "right_hip",
+                "left_knee",
+                "right_knee",
+                "left_ankle",
+                "right_ankle"
+              ],
+              "estimated": [],
+              "missing": [
+                "nose"
+              ],
+              "clothing_occlusion_suspected": true
+            }
+          }
+        },
+        "metrics": [
+          {
+            "metric_id": "F01",
+            "name_fa": "شیب خط شانه",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 0.859,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F02",
+            "name_fa": "شیب خط لگن",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 1.228,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F03",
+            "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "L01",
+            "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "L02",
+            "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B01",
+            "name_fa": "شیب خط شانه در نمای پشت",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": -1.112,
+            "reason": null,
+            "source_views": [
+              "back"
+            ],
+            "required_view": "back",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B02",
+            "name_fa": "شیب خط لگن در نمای پشت",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": -1.228,
+            "reason": null,
+            "source_views": [
+              "back"
+            ],
+            "required_view": "back",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S01",
+            "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.164,
+            "reason": null,
+            "source_views": [
+              "side"
+            ],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S02",
+            "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.058,
+            "reason": null,
+            "source_views": [
+              "side"
+            ],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K01",
+            "name_fa": "کیفوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K02",
+            "name_fa": "لوردوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K03",
+            "name_fa": "اسکولیوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K04",
+            "name_fa": "چرخش لگن",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K05",
+            "name_fa": "اختلاف طول پا",
+            "unit": "millimetres",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K06",
+            "name_fa": "انحنای ستون فقرات",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند."
+            ],
+            "registry_status": "not_registered_display_only"
+          }
+        ],
+        "conflicts": [],
+        "summary_fa": "تصاویر نمای جلو، نمای جانبی و نمای پشت از نظر فنی قابل پردازش بودند. ۹ شاخص ارزیابی شد و ۶ شاخص ارزیابی نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.",
+        "coverage": {
+          "evaluated": 9,
+          "not_evaluated": 6,
+          "total": 15,
+          "not_evaluable": 6,
+          "low_confidence": 0,
+          "insufficient_visibility": 0,
+          "unsupported_view": 0,
+          "processing_failed": 0
+        },
+        "limitations": [
+          "شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند."
+        ],
+        "html": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<title>گزارش ارزیابی چندنمایی</title>\n<style>\n  @page { size: A4; margin: 14mm; }\n  body { font-family: \"Vazirmatn\",\"Segoe UI\",Tahoma,sans-serif; line-height: 1.85; color:#111827; background:#fff; }\n  header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }\n  h1 { font-size: 20px; margin: 0 0 6px; }\n  h2 { font-size: 15px; margin: 20px 0 6px; border-right: 3px solid #0ea5e9; padding-right: 8px;\n        break-after: avoid; page-break-after: avoid; }\n  .card { border:1px solid #d1d5db; border-radius:10px; padding:10px 14px; background:#f9fafb; }\n  .card p { margin: 6px 0; }\n  .figures { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }\n  figure { margin:0; border:1px solid #d1d5db; border-radius:10px; padding:8px; background:#fff; }\n  figure img { width:100%; border-radius:6px; display:block; }\n  figure .fig-skel { position:relative; }\n  figure .fig-skel svg { position:absolute; inset:0; width:100%; height:100%; }\n  figcaption { font-size:11.5px; color:#374151; margin-bottom:4px; }\n  .disclaimer { background:#fff7ed; border:1px solid #fdba74; padding:8px 12px; border-radius:8px; font-size:12px; }\n  table { width:100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }\n  th, td { border:1px solid #d1d5db; padding:5px 7px; text-align:right; vertical-align:top; }\n  th { background:#f3f4f6; }\n  tr { break-inside: avoid; page-break-inside: avoid; }\n  .n { direction:ltr; unicode-bidi:isolate; white-space:nowrap; }\n  .muted { color:#6b7280; font-size:11.5px; }\n  footer { margin-top:22px; border-top:1px solid #d1d5db; padding-top:8px; font-size:11px; color:#6b7280; }\n</style>\n</head>\n<body>\n<header>\n  <h1>گزارش ارزیابی چندنمایی — نمای جلو، جانبی، پشت</h1>\n  <div class=\"muted\">تاریخ و ساعت: <bdi class=\"n\">۱۴۰۳/۰۳/۰۱ · ۰۹:۳۰</bdi>\n   · نسخه: <bdi class=\"n\">lab-mvp/0.4</bdi></div>\n  <p class=\"disclaimer\">این گزارش خروجی یک نمونهٔ پژوهشی است و ابزار پزشکی نیست. هیچ تشخیص، زاویهٔ رادیولوژیک یا توصیهٔ درمانی در آن تولید نمی‌شود.</p>\n</header>\n\n<section>\n  <h2>۱. کارت خلاصه</h2>\n  <div class=\"card\">\n    <p>تصاویر نمای جلو، نمای جانبی و نمای پشت از نظر فنی قابل پردازش بودند. ۹ شاخص ارزیابی شد و ۶ شاخص ارزیابی نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.</p>\n    <p class=\"muted\"><span class='n'>9</span> شاخص ارزیابی شد و <span class='n'>6</span> شاخص ارزیابی نشد.</p>\n  </div>\n  <table>\n    <tr><th>نما</th><th>وضعیت تصویر</th><th>کیفیت</th><th>توضیح</th></tr>\n    <tr><td>نمای روبه‌رو</td><td>مناسب</td><td>منطبق با پروتکل</td><td class='muted'>مشکلی ثبت نشد.</td></tr><tr><td>نمای جانبی</td><td>مناسب</td><td>منطبق با پروتکل</td><td class='muted'>مشکلی ثبت نشد.</td></tr><tr><td>نمای پشت</td><td>مناسب</td><td>منطبق با پروتکل</td><td class='muted'>مشکلی ثبت نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۲. شاخص‌های ارزیابی‌شده</h2>\n  <table>\n    <tr><th>شاخص</th><th>مقدار</th><th>نما</th><th>محدودیت</th></tr>\n    <tr><td>شیب خط شانه</td><td><span class='n'>0.859</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>شیب خط لگن</td><td><span class='n'>1.228</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.</td></tr><tr><td>انحراف افقی مرکز شانه نسبت به مرکز لگن</td><td><span class='n'>0</span> نسبت</td><td>نمای روبه‌رو</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>انحراف جانبی سر نسبت به مرکز شانه</td><td><span class='n'>0</span> نسبت</td><td>نمای روبه‌رو</td><td class='muted'>شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.</td></tr><tr><td>شیب جانبی تنه (خط شانه به لگن)</td><td><span class='n'>0</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.</td></tr><tr><td>شیب خط شانه در نمای پشت</td><td><span class='n'>-1.112</span> درجه</td><td>نمای پشت</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>شیب خط لگن در نمای پشت</td><td><span class='n'>-1.228</span> درجه</td><td>نمای پشت</td><td class='muted'>نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.</td></tr><tr><td>افست افقی سر نسبت به شانه (نمای جانبی)</td><td><span class='n'>0.164</span> نسبت</td><td>نمای جانبی</td><td class='muted'>این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.</td></tr><tr><td>افست افقی شانه نسبت به لگن (نمای جانبی)</td><td><span class='n'>0.058</span> نسبت</td><td>نمای جانبی</td><td class='muted'>این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۳. شاخص‌های ارزیابی‌نشده و دلیل آن‌ها</h2>\n  <table>\n    <tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr>\n    <tr><td>کیفوز</td><td>قابل ارزیابی نیست</td><td class='muted'>زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.</td></tr><tr><td>لوردوز</td><td>قابل ارزیابی نیست</td><td class='muted'>لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.</td></tr><tr><td>اسکولیوز</td><td>قابل ارزیابی نیست</td><td class='muted'>ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.</td></tr><tr><td>چرخش لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.</td></tr><tr><td>اختلاف طول پا</td><td>قابل ارزیابی نیست</td><td class='muted'>اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.</td></tr><tr><td>انحنای ستون فقرات</td><td>قابل ارزیابی نیست</td><td class='muted'>ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.</td></tr>\n  </table>\n</section>\n\n\n\n<section>\n  <h2>۴. تصاویر و نقاط معتبر</h2>\n  <div class=\"figures\"><figure data-mv-figure='front'><figcaption>نمای روبه‌رو — مناسب</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='side'><figcaption>نمای جانبی — مناسب</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='back'><figcaption>نمای پشت — مناسب</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure></div>\n</section>\n\n<section>\n  <h2>۶. پیشنهاد اصلاح تصاویر</h2>\n  <ul><li>همهٔ تصاویر از نظر فنی قابل استفاده بودند.</li></ul>\n</section>\n\n<section>\n  <h2>۷. محدودیت‌های علمی</h2>\n  <ul><li>شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند.</li></ul>\n</section>\n\n<footer>\n  این خروجی نمونهٔ پژوهشی است و ابزار تشخیص پزشکی نیست. تصویر خام در سرور ذخیره نشده است؛\n  برای نگه‌داری گزارش، خودتان آن را ذخیره کنید.\n</footer>\n</body>\n</html>\n"
+      }
+    },
+    {
+      "name": "front_and_back_conflict",
+      "generated_at": "2024-05-21T09:30:00+00:00",
+      "version": "lab-mvp/0.4",
+      "inputs": [
+        {
+          "view": "front",
+          "quality": {
+            "status": "q3_protocol_compliant",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 24.93,
+            "brightness": 203.49,
+            "contrast": 57.71,
+            "reasons": [],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "nose",
+              "x": 0.5,
+              "y": 0.12,
+              "z": 0.0,
+              "visibility": 0.95,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ear",
+              "x": 0.462,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.538,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.87,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.4,
+              "y": 0.205,
+              "z": 0.0,
+              "visibility": 0.94,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.6,
+              "y": 0.248,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.43,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.57,
+              "y": 0.523,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "view": "back",
+          "quality": {
+            "status": "q3_protocol_compliant",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 24.93,
+            "brightness": 203.49,
+            "contrast": 57.71,
+            "reasons": [],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "left_ear",
+              "x": 0.462,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.538,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.87,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.398,
+              "y": 0.246,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.604,
+              "y": 0.246,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.43,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.57,
+              "y": 0.523,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        }
+      ],
+      "expected": {
+        "views": {
+          "front": {
+            "view": "front",
+            "state": "ACCEPTED",
+            "quality": {
+              "status": "q3_protocol_compliant",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 24.93,
+              "brightness": 203.49,
+              "contrast": 57.71,
+              "reasons": [],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "F01",
+                "name_fa": "شیب خط شانه",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 12.134,
+                "reason": null,
+                "registry_id": "F01",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F02",
+                "name_fa": "شیب خط لگن",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 1.228,
+                "reason": null,
+                "registry_id": "F02",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+                "limitations": [
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F03",
+                "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": "F03",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "L01",
+                "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+                ]
+              },
+              {
+                "measurement_id": "L02",
+                "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+                ]
+              }
+            ],
+            "messages_fa": [],
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "occlusion": {
+              "policy": "measurements_require_observed_landmarks",
+              "observed_visibility_min": 0.7,
+              "observed": [
+                "nose",
+                "left_ear",
+                "right_ear",
+                "left_shoulder",
+                "right_shoulder",
+                "left_hip",
+                "right_hip",
+                "left_knee",
+                "right_knee",
+                "left_ankle",
+                "right_ankle"
+              ],
+              "estimated": [],
+              "missing": [],
+              "clothing_occlusion_suspected": false
+            }
+          },
+          "back": {
+            "view": "back",
+            "state": "ACCEPTED",
+            "quality": {
+              "status": "q3_protocol_compliant",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 24.93,
+              "brightness": 203.49,
+              "contrast": 57.71,
+              "reasons": [],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "B01",
+                "name_fa": "شیب خط شانه در نمای پشت",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "fold(-atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x))",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+                  "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+                  "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+                ]
+              },
+              {
+                "measurement_id": "B02",
+                "name_fa": "شیب خط لگن در نمای پشت",
+                "unit": "degrees",
+                "status": "valid",
+                "value": -1.228,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "fold(-atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x))",
+                "limitations": [
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+                  "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+                  "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+                ]
+              }
+            ],
+            "messages_fa": [],
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند."
+            ],
+            "occlusion": {
+              "policy": "measurements_require_observed_landmarks",
+              "observed_visibility_min": 0.7,
+              "observed": [
+                "left_ear",
+                "right_ear",
+                "left_shoulder",
+                "right_shoulder",
+                "left_hip",
+                "right_hip",
+                "left_knee",
+                "right_knee",
+                "left_ankle",
+                "right_ankle"
+              ],
+              "estimated": [],
+              "missing": [
+                "nose"
+              ],
+              "clothing_occlusion_suspected": true
+            }
+          }
+        },
+        "metrics": [
+          {
+            "metric_id": "F01",
+            "name_fa": "شیب خط شانه",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 12.134,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F02",
+            "name_fa": "شیب خط لگن",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 1.228,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F03",
+            "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "L01",
+            "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "L02",
+            "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B01",
+            "name_fa": "شیب خط شانه در نمای پشت",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "back"
+            ],
+            "required_view": "back",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B02",
+            "name_fa": "شیب خط لگن در نمای پشت",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": -1.228,
+            "reason": null,
+            "source_views": [
+              "back"
+            ],
+            "required_view": "back",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S01",
+            "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S02",
+            "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K01",
+            "name_fa": "کیفوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K02",
+            "name_fa": "لوردوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K03",
+            "name_fa": "اسکولیوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K04",
+            "name_fa": "چرخش لگن",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K05",
+            "name_fa": "اختلاف طول پا",
+            "unit": "millimetres",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K06",
+            "name_fa": "انحنای ستون فقرات",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند."
+            ],
+            "registry_status": "not_registered_display_only"
+          }
+        ],
+        "conflicts": [
+          {
+            "metrics": [
+              "F01",
+              "B01"
+            ],
+            "values": [
+              12.134,
+              0.0
+            ],
+            "delta": 12.134,
+            "threshold": 5.0,
+            "note_fa": "F01 و B01 در دو نما با هم اختلاف دارند (اختلاف 12.13 درجه، آستانه 5.0). هیچ عددی میانگین گرفته نشد؛ هر دو مقدار جدا گزارش می‌شوند."
+          }
+        ],
+        "summary_fa": "تصاویر نمای جلو و نمای پشت از نظر فنی قابل پردازش بودند. تصویری برای نمای جانبی دریافت نشد. ۷ شاخص ارزیابی شد و ۸ شاخص ارزیابی نشد. ۱ تعارض بین دو نما ثبت شد؛ هیچ مقداری میانگین گرفته نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.",
+        "coverage": {
+          "evaluated": 7,
+          "not_evaluated": 8,
+          "total": 15,
+          "not_evaluable": 6,
+          "low_confidence": 0,
+          "insufficient_visibility": 0,
+          "unsupported_view": 2,
+          "processing_failed": 0
+        },
+        "limitations": [
+          "شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند."
+        ],
+        "html": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<title>گزارش ارزیابی چندنمایی</title>\n<style>\n  @page { size: A4; margin: 14mm; }\n  body { font-family: \"Vazirmatn\",\"Segoe UI\",Tahoma,sans-serif; line-height: 1.85; color:#111827; background:#fff; }\n  header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }\n  h1 { font-size: 20px; margin: 0 0 6px; }\n  h2 { font-size: 15px; margin: 20px 0 6px; border-right: 3px solid #0ea5e9; padding-right: 8px;\n        break-after: avoid; page-break-after: avoid; }\n  .card { border:1px solid #d1d5db; border-radius:10px; padding:10px 14px; background:#f9fafb; }\n  .card p { margin: 6px 0; }\n  .figures { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }\n  figure { margin:0; border:1px solid #d1d5db; border-radius:10px; padding:8px; background:#fff; }\n  figure img { width:100%; border-radius:6px; display:block; }\n  figure .fig-skel { position:relative; }\n  figure .fig-skel svg { position:absolute; inset:0; width:100%; height:100%; }\n  figcaption { font-size:11.5px; color:#374151; margin-bottom:4px; }\n  .disclaimer { background:#fff7ed; border:1px solid #fdba74; padding:8px 12px; border-radius:8px; font-size:12px; }\n  table { width:100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }\n  th, td { border:1px solid #d1d5db; padding:5px 7px; text-align:right; vertical-align:top; }\n  th { background:#f3f4f6; }\n  tr { break-inside: avoid; page-break-inside: avoid; }\n  .n { direction:ltr; unicode-bidi:isolate; white-space:nowrap; }\n  .muted { color:#6b7280; font-size:11.5px; }\n  footer { margin-top:22px; border-top:1px solid #d1d5db; padding-top:8px; font-size:11px; color:#6b7280; }\n</style>\n</head>\n<body>\n<header>\n  <h1>گزارش ارزیابی چندنمایی — نمای جلو، جانبی، پشت</h1>\n  <div class=\"muted\">تاریخ و ساعت: <bdi class=\"n\">۱۴۰۳/۰۳/۰۱ · ۰۹:۳۰</bdi>\n   · نسخه: <bdi class=\"n\">lab-mvp/0.4</bdi></div>\n  <p class=\"disclaimer\">این گزارش خروجی یک نمونهٔ پژوهشی است و ابزار پزشکی نیست. هیچ تشخیص، زاویهٔ رادیولوژیک یا توصیهٔ درمانی در آن تولید نمی‌شود.</p>\n</header>\n\n<section>\n  <h2>۱. کارت خلاصه</h2>\n  <div class=\"card\">\n    <p>تصاویر نمای جلو و نمای پشت از نظر فنی قابل پردازش بودند. تصویری برای نمای جانبی دریافت نشد. ۷ شاخص ارزیابی شد و ۸ شاخص ارزیابی نشد. ۱ تعارض بین دو نما ثبت شد؛ هیچ مقداری میانگین گرفته نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.</p>\n    <p class=\"muted\"><span class='n'>7</span> شاخص ارزیابی شد و <span class='n'>8</span> شاخص ارزیابی نشد.</p>\n  </div>\n  <table>\n    <tr><th>نما</th><th>وضعیت تصویر</th><th>کیفیت</th><th>توضیح</th></tr>\n    <tr><td>نمای روبه‌رو</td><td>مناسب</td><td>منطبق با پروتکل</td><td class='muted'>مشکلی ثبت نشد.</td></tr><tr><td>نمای جانبی</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr><tr><td>نمای پشت</td><td>مناسب</td><td>منطبق با پروتکل</td><td class='muted'>مشکلی ثبت نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۲. شاخص‌های ارزیابی‌شده</h2>\n  <table>\n    <tr><th>شاخص</th><th>مقدار</th><th>نما</th><th>محدودیت</th></tr>\n    <tr><td>شیب خط شانه</td><td><span class='n'>12.134</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>شیب خط لگن</td><td><span class='n'>1.228</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.</td></tr><tr><td>انحراف افقی مرکز شانه نسبت به مرکز لگن</td><td><span class='n'>0</span> نسبت</td><td>نمای روبه‌رو</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>انحراف جانبی سر نسبت به مرکز شانه</td><td><span class='n'>0</span> نسبت</td><td>نمای روبه‌رو</td><td class='muted'>شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.</td></tr><tr><td>شیب جانبی تنه (خط شانه به لگن)</td><td><span class='n'>0</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.</td></tr><tr><td>شیب خط شانه در نمای پشت</td><td><span class='n'>0</span> درجه</td><td>نمای پشت</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>شیب خط لگن در نمای پشت</td><td><span class='n'>-1.228</span> درجه</td><td>نمای پشت</td><td class='muted'>نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۳. شاخص‌های ارزیابی‌نشده و دلیل آن‌ها</h2>\n  <table>\n    <tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr>\n    <tr><td>افست افقی سر نسبت به شانه (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی شانه نسبت به لگن (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>کیفوز</td><td>قابل ارزیابی نیست</td><td class='muted'>زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.</td></tr><tr><td>لوردوز</td><td>قابل ارزیابی نیست</td><td class='muted'>لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.</td></tr><tr><td>اسکولیوز</td><td>قابل ارزیابی نیست</td><td class='muted'>ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.</td></tr><tr><td>چرخش لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.</td></tr><tr><td>اختلاف طول پا</td><td>قابل ارزیابی نیست</td><td class='muted'>اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.</td></tr><tr><td>انحنای ستون فقرات</td><td>قابل ارزیابی نیست</td><td class='muted'>ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.</td></tr>\n  </table>\n</section>\n\n<section><h2>۵. تعارض بین نماها</h2><ul><li>F01 و B01 در دو نما با هم اختلاف دارند (اختلاف 12.13 درجه، آستانه 5.0). هیچ عددی میانگین گرفته نشد؛ هر دو مقدار جدا گزارش می‌شوند.</li></ul></section>\n\n<section>\n  <h2>۴. تصاویر و نقاط معتبر</h2>\n  <div class=\"figures\"><figure data-mv-figure='front'><figcaption>نمای روبه‌رو — مناسب</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='side'><figcaption>نمای جانبی — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='back'><figcaption>نمای پشت — مناسب</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure></div>\n</section>\n\n<section>\n  <h2>۶. پیشنهاد اصلاح تصاویر</h2>\n  <ul><li>تصویری برای این نما دریافت نشد.</li></ul>\n</section>\n\n<section>\n  <h2>۷. محدودیت‌های علمی</h2>\n  <ul><li>شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند.</li></ul>\n</section>\n\n<footer>\n  این خروجی نمونهٔ پژوهشی است و ابزار تشخیص پزشکی نیست. تصویر خام در سرور ذخیره نشده است؛\n  برای نگه‌داری گزارش، خودتان آن را ذخیره کنید.\n</footer>\n</body>\n</html>\n"
+      }
+    },
+    {
+      "name": "front_only",
+      "generated_at": "2024-05-21T09:30:00+00:00",
+      "version": "lab-mvp/0.4",
+      "inputs": [
+        {
+          "view": "front",
+          "quality": {
+            "status": "q3_protocol_compliant",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 24.93,
+            "brightness": 203.49,
+            "contrast": 57.71,
+            "reasons": [],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "nose",
+              "x": 0.5,
+              "y": 0.12,
+              "z": 0.0,
+              "visibility": 0.95,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ear",
+              "x": 0.462,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.538,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.87,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.4,
+              "y": 0.245,
+              "z": 0.0,
+              "visibility": 0.94,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.6,
+              "y": 0.248,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.43,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.57,
+              "y": 0.523,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        }
+      ],
+      "expected": {
+        "views": {
+          "front": {
+            "view": "front",
+            "state": "ACCEPTED",
+            "quality": {
+              "status": "q3_protocol_compliant",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 24.93,
+              "brightness": 203.49,
+              "contrast": 57.71,
+              "reasons": [],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "F01",
+                "name_fa": "شیب خط شانه",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 0.859,
+                "reason": null,
+                "registry_id": "F01",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F02",
+                "name_fa": "شیب خط لگن",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 1.228,
+                "reason": null,
+                "registry_id": "F02",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+                "limitations": [
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F03",
+                "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": "F03",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "L01",
+                "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+                "unit": "ratio",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+                ]
+              },
+              {
+                "measurement_id": "L02",
+                "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+                "unit": "degrees",
+                "status": "valid",
+                "value": 0.0,
+                "reason": null,
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+                ]
+              }
+            ],
+            "messages_fa": [],
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "occlusion": {
+              "policy": "measurements_require_observed_landmarks",
+              "observed_visibility_min": 0.7,
+              "observed": [
+                "nose",
+                "left_ear",
+                "right_ear",
+                "left_shoulder",
+                "right_shoulder",
+                "left_hip",
+                "right_hip",
+                "left_knee",
+                "right_knee",
+                "left_ankle",
+                "right_ankle"
+              ],
+              "estimated": [],
+              "missing": [],
+              "clothing_occlusion_suspected": false
+            }
+          }
+        },
+        "metrics": [
+          {
+            "metric_id": "F01",
+            "name_fa": "شیب خط شانه",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 0.859,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F02",
+            "name_fa": "شیب خط لگن",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 1.228,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F03",
+            "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "L01",
+            "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+            "unit": "ratio",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "L02",
+            "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+            "unit": "degrees",
+            "status": "EVALUATED",
+            "value": 0.0,
+            "reason": null,
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B01",
+            "name_fa": "شیب خط شانه در نمای پشت",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "back",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B02",
+            "name_fa": "شیب خط لگن در نمای پشت",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "back",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S01",
+            "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S02",
+            "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K01",
+            "name_fa": "کیفوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K02",
+            "name_fa": "لوردوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K03",
+            "name_fa": "اسکولیوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K04",
+            "name_fa": "چرخش لگن",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K05",
+            "name_fa": "اختلاف طول پا",
+            "unit": "millimetres",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K06",
+            "name_fa": "انحنای ستون فقرات",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند."
+            ],
+            "registry_status": "not_registered_display_only"
+          }
+        ],
+        "conflicts": [],
+        "summary_fa": "تصاویر نمای جلو از نظر فنی قابل پردازش بودند. تصویری برای نمای جانبی و نمای پشت دریافت نشد. ۵ شاخص ارزیابی شد و ۱۰ شاخص ارزیابی نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.",
+        "coverage": {
+          "evaluated": 5,
+          "not_evaluated": 10,
+          "total": 15,
+          "not_evaluable": 6,
+          "low_confidence": 0,
+          "insufficient_visibility": 0,
+          "unsupported_view": 4,
+          "processing_failed": 0
+        },
+        "limitations": [
+          "شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند."
+        ],
+        "html": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<title>گزارش ارزیابی چندنمایی</title>\n<style>\n  @page { size: A4; margin: 14mm; }\n  body { font-family: \"Vazirmatn\",\"Segoe UI\",Tahoma,sans-serif; line-height: 1.85; color:#111827; background:#fff; }\n  header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }\n  h1 { font-size: 20px; margin: 0 0 6px; }\n  h2 { font-size: 15px; margin: 20px 0 6px; border-right: 3px solid #0ea5e9; padding-right: 8px;\n        break-after: avoid; page-break-after: avoid; }\n  .card { border:1px solid #d1d5db; border-radius:10px; padding:10px 14px; background:#f9fafb; }\n  .card p { margin: 6px 0; }\n  .figures { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }\n  figure { margin:0; border:1px solid #d1d5db; border-radius:10px; padding:8px; background:#fff; }\n  figure img { width:100%; border-radius:6px; display:block; }\n  figure .fig-skel { position:relative; }\n  figure .fig-skel svg { position:absolute; inset:0; width:100%; height:100%; }\n  figcaption { font-size:11.5px; color:#374151; margin-bottom:4px; }\n  .disclaimer { background:#fff7ed; border:1px solid #fdba74; padding:8px 12px; border-radius:8px; font-size:12px; }\n  table { width:100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }\n  th, td { border:1px solid #d1d5db; padding:5px 7px; text-align:right; vertical-align:top; }\n  th { background:#f3f4f6; }\n  tr { break-inside: avoid; page-break-inside: avoid; }\n  .n { direction:ltr; unicode-bidi:isolate; white-space:nowrap; }\n  .muted { color:#6b7280; font-size:11.5px; }\n  footer { margin-top:22px; border-top:1px solid #d1d5db; padding-top:8px; font-size:11px; color:#6b7280; }\n</style>\n</head>\n<body>\n<header>\n  <h1>گزارش ارزیابی چندنمایی — نمای جلو، جانبی، پشت</h1>\n  <div class=\"muted\">تاریخ و ساعت: <bdi class=\"n\">۱۴۰۳/۰۳/۰۱ · ۰۹:۳۰</bdi>\n   · نسخه: <bdi class=\"n\">lab-mvp/0.4</bdi></div>\n  <p class=\"disclaimer\">این گزارش خروجی یک نمونهٔ پژوهشی است و ابزار پزشکی نیست. هیچ تشخیص، زاویهٔ رادیولوژیک یا توصیهٔ درمانی در آن تولید نمی‌شود.</p>\n</header>\n\n<section>\n  <h2>۱. کارت خلاصه</h2>\n  <div class=\"card\">\n    <p>تصاویر نمای جلو از نظر فنی قابل پردازش بودند. تصویری برای نمای جانبی و نمای پشت دریافت نشد. ۵ شاخص ارزیابی شد و ۱۰ شاخص ارزیابی نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.</p>\n    <p class=\"muted\"><span class='n'>5</span> شاخص ارزیابی شد و <span class='n'>10</span> شاخص ارزیابی نشد.</p>\n  </div>\n  <table>\n    <tr><th>نما</th><th>وضعیت تصویر</th><th>کیفیت</th><th>توضیح</th></tr>\n    <tr><td>نمای روبه‌رو</td><td>مناسب</td><td>منطبق با پروتکل</td><td class='muted'>مشکلی ثبت نشد.</td></tr><tr><td>نمای جانبی</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr><tr><td>نمای پشت</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۲. شاخص‌های ارزیابی‌شده</h2>\n  <table>\n    <tr><th>شاخص</th><th>مقدار</th><th>نما</th><th>محدودیت</th></tr>\n    <tr><td>شیب خط شانه</td><td><span class='n'>0.859</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>شیب خط لگن</td><td><span class='n'>1.228</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.</td></tr><tr><td>انحراف افقی مرکز شانه نسبت به مرکز لگن</td><td><span class='n'>0</span> نسبت</td><td>نمای روبه‌رو</td><td class='muted'>نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.</td></tr><tr><td>انحراف جانبی سر نسبت به مرکز شانه</td><td><span class='n'>0</span> نسبت</td><td>نمای روبه‌رو</td><td class='muted'>شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.</td></tr><tr><td>شیب جانبی تنه (خط شانه به لگن)</td><td><span class='n'>0</span> درجه</td><td>نمای روبه‌رو</td><td class='muted'>شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۳. شاخص‌های ارزیابی‌نشده و دلیل آن‌ها</h2>\n  <table>\n    <tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr>\n    <tr><td>شیب خط شانه در نمای پشت</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>شیب خط لگن در نمای پشت</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی سر نسبت به شانه (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی شانه نسبت به لگن (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>کیفوز</td><td>قابل ارزیابی نیست</td><td class='muted'>زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.</td></tr><tr><td>لوردوز</td><td>قابل ارزیابی نیست</td><td class='muted'>لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.</td></tr><tr><td>اسکولیوز</td><td>قابل ارزیابی نیست</td><td class='muted'>ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.</td></tr><tr><td>چرخش لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.</td></tr><tr><td>اختلاف طول پا</td><td>قابل ارزیابی نیست</td><td class='muted'>اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.</td></tr><tr><td>انحنای ستون فقرات</td><td>قابل ارزیابی نیست</td><td class='muted'>ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.</td></tr>\n  </table>\n</section>\n\n\n\n<section>\n  <h2>۴. تصاویر و نقاط معتبر</h2>\n  <div class=\"figures\"><figure data-mv-figure='front'><figcaption>نمای روبه‌رو — مناسب</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='side'><figcaption>نمای جانبی — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='back'><figcaption>نمای پشت — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure></div>\n</section>\n\n<section>\n  <h2>۶. پیشنهاد اصلاح تصاویر</h2>\n  <ul><li>تصویری برای این نما دریافت نشد.</li><li>تصویری برای این نما دریافت نشد.</li></ul>\n</section>\n\n<section>\n  <h2>۷. محدودیت‌های علمی</h2>\n  <ul><li>شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند.</li></ul>\n</section>\n\n<footer>\n  این خروجی نمونهٔ پژوهشی است و ابزار تشخیص پزشکی نیست. تصویر خام در سرور ذخیره نشده است؛\n  برای نگه‌داری گزارش، خودتان آن را ذخیره کنید.\n</footer>\n</body>\n</html>\n"
+      }
+    },
+    {
+      "name": "front_dark_only",
+      "generated_at": "2024-05-21T09:30:00+00:00",
+      "version": "lab-mvp/0.4",
+      "inputs": [
+        {
+          "view": "front",
+          "quality": {
+            "status": "q1_retake_required",
+            "width": 1200,
+            "height": 1600,
+            "sharpness": 3.08,
+            "brightness": 23.94,
+            "contrast": 6.96,
+            "reasons": [
+              "blur_retake_required",
+              "underexposed",
+              "low_contrast"
+            ],
+            "details": {
+              "policy_version": "lab-quality/0.1"
+            }
+          },
+          "landmarks": [
+            {
+              "name": "nose",
+              "x": 0.5,
+              "y": 0.12,
+              "z": 0.0,
+              "visibility": 0.95,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ear",
+              "x": 0.462,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ear",
+              "x": 0.538,
+              "y": 0.118,
+              "z": 0.0,
+              "visibility": 0.87,
+              "presence": 1.0
+            },
+            {
+              "name": "left_shoulder",
+              "x": 0.4,
+              "y": 0.245,
+              "z": 0.0,
+              "visibility": 0.94,
+              "presence": 1.0
+            },
+            {
+              "name": "right_shoulder",
+              "x": 0.6,
+              "y": 0.248,
+              "z": 0.0,
+              "visibility": 0.93,
+              "presence": 1.0
+            },
+            {
+              "name": "left_hip",
+              "x": 0.43,
+              "y": 0.52,
+              "z": 0.0,
+              "visibility": 0.92,
+              "presence": 1.0
+            },
+            {
+              "name": "right_hip",
+              "x": 0.57,
+              "y": 0.523,
+              "z": 0.0,
+              "visibility": 0.91,
+              "presence": 1.0
+            },
+            {
+              "name": "left_knee",
+              "x": 0.432,
+              "y": 0.72,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "right_knee",
+              "x": 0.568,
+              "y": 0.722,
+              "z": 0.0,
+              "visibility": 0.9,
+              "presence": 1.0
+            },
+            {
+              "name": "left_ankle",
+              "x": 0.434,
+              "y": 0.93,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            },
+            {
+              "name": "right_ankle",
+              "x": 0.566,
+              "y": 0.932,
+              "z": 0.0,
+              "visibility": 0.88,
+              "presence": 1.0
+            }
+          ],
+          "width": 1200,
+          "height": 1600
+        }
+      ],
+      "expected": {
+        "views": {
+          "front": {
+            "view": "front",
+            "state": "NEEDS_RETAKE",
+            "quality": {
+              "status": "q1_retake_required",
+              "width": 1200,
+              "height": 1600,
+              "sharpness": 3.08,
+              "brightness": 23.94,
+              "contrast": 6.96,
+              "reasons": [
+                "blur_retake_required",
+                "underexposed",
+                "low_contrast"
+              ],
+              "details": {
+                "policy_version": "lab-quality/0.1"
+              }
+            },
+            "measurements": [
+              {
+                "measurement_id": "F01",
+                "name_fa": "شیب خط شانه",
+                "unit": "degrees",
+                "status": "not_assessable",
+                "value": null,
+                "reason": "capture_quality_below_q2_measurement_blocked",
+                "registry_id": "F01",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F02",
+                "name_fa": "شیب خط لگن",
+                "unit": "degrees",
+                "status": "not_assessable",
+                "value": null,
+                "reason": "capture_quality_below_q2_measurement_blocked",
+                "registry_id": "F02",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+                "limitations": [
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "F03",
+                "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+                "unit": "ratio",
+                "status": "not_assessable",
+                "value": null,
+                "reason": "capture_quality_below_q2_measurement_blocked",
+                "registry_id": "F03",
+                "registry_status": "candidate_proxy_display_only",
+                "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+                  "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+                  "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+                  "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+                  "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+                ]
+              },
+              {
+                "measurement_id": "L01",
+                "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+                "unit": "ratio",
+                "status": "not_assessable",
+                "value": null,
+                "reason": "capture_quality_below_q2_measurement_blocked",
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+                ]
+              },
+              {
+                "measurement_id": "L02",
+                "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+                "unit": "degrees",
+                "status": "not_assessable",
+                "value": null,
+                "reason": "capture_quality_below_q2_measurement_blocked",
+                "registry_id": null,
+                "registry_status": "not_registered_display_only",
+                "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+                "limitations": [
+                  "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+                  "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+                ]
+              }
+            ],
+            "messages_fa": [
+              "تصویر تار است. دوربین را ثابت نگه دارید و دوباره عکس بگیرید.",
+              "نور تصویر کم است. به سمت نور بایستید یا چراغ را روشن کنید.",
+              "تضاد تصویر کم است؛ بدن و پس‌زمینه از هم جدا نیستند. پس‌زمینهٔ ساده‌تر انتخاب کنید."
+            ],
+            "limitations": [],
+            "occlusion": {
+              "policy": null,
+              "observed_visibility_min": null,
+              "observed": [],
+              "estimated": [],
+              "missing": [],
+              "clothing_occlusion_suspected": null
+            }
+          }
+        },
+        "metrics": [
+          {
+            "metric_id": "F01",
+            "name_fa": "شیب خط شانه",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "capture_quality_below_q2_measurement_blocked",
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F02",
+            "name_fa": "شیب خط لگن",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "capture_quality_below_q2_measurement_blocked",
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F03",
+            "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+            "unit": "ratio",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "capture_quality_below_q2_measurement_blocked",
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "L01",
+            "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+            "unit": "ratio",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "capture_quality_below_q2_measurement_blocked",
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "L02",
+            "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "capture_quality_below_q2_measurement_blocked",
+            "source_views": [
+              "front"
+            ],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B01",
+            "name_fa": "شیب خط شانه در نمای پشت",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "back",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B02",
+            "name_fa": "شیب خط لگن در نمای پشت",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "back",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S01",
+            "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S02",
+            "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K01",
+            "name_fa": "کیفوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K02",
+            "name_fa": "لوردوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K03",
+            "name_fa": "اسکولیوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K04",
+            "name_fa": "چرخش لگن",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K05",
+            "name_fa": "اختلاف طول پا",
+            "unit": "millimetres",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K06",
+            "name_fa": "انحنای ستون فقرات",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند."
+            ],
+            "registry_status": "not_registered_display_only"
+          }
+        ],
+        "conflicts": [],
+        "summary_fa": "برای این نماها ارزیابی انجام نشد (نمای جلو: نیازمند اصلاح). تصویری برای نمای جانبی و نمای پشت دریافت نشد. هیچ شاخصی ارزیابی نشد و هیچ عددی تولید نشد. ۰ شاخص ارزیابی شد و ۱۵ شاخص ارزیابی نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.",
+        "coverage": {
+          "evaluated": 0,
+          "not_evaluated": 15,
+          "total": 15,
+          "not_evaluable": 11,
+          "low_confidence": 0,
+          "insufficient_visibility": 0,
+          "unsupported_view": 4,
+          "processing_failed": 0
+        },
+        "limitations": [
+          "تصویر تار است. دوربین را ثابت نگه دارید و دوباره عکس بگیرید.",
+          "نور تصویر کم است. به سمت نور بایستید یا چراغ را روشن کنید.",
+          "تضاد تصویر کم است؛ بدن و پس‌زمینه از هم جدا نیستند. پس‌زمینهٔ ساده‌تر انتخاب کنید.",
+          "شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند."
+        ],
+        "html": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<title>گزارش ارزیابی چندنمایی</title>\n<style>\n  @page { size: A4; margin: 14mm; }\n  body { font-family: \"Vazirmatn\",\"Segoe UI\",Tahoma,sans-serif; line-height: 1.85; color:#111827; background:#fff; }\n  header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }\n  h1 { font-size: 20px; margin: 0 0 6px; }\n  h2 { font-size: 15px; margin: 20px 0 6px; border-right: 3px solid #0ea5e9; padding-right: 8px;\n        break-after: avoid; page-break-after: avoid; }\n  .card { border:1px solid #d1d5db; border-radius:10px; padding:10px 14px; background:#f9fafb; }\n  .card p { margin: 6px 0; }\n  .figures { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }\n  figure { margin:0; border:1px solid #d1d5db; border-radius:10px; padding:8px; background:#fff; }\n  figure img { width:100%; border-radius:6px; display:block; }\n  figure .fig-skel { position:relative; }\n  figure .fig-skel svg { position:absolute; inset:0; width:100%; height:100%; }\n  figcaption { font-size:11.5px; color:#374151; margin-bottom:4px; }\n  .disclaimer { background:#fff7ed; border:1px solid #fdba74; padding:8px 12px; border-radius:8px; font-size:12px; }\n  table { width:100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }\n  th, td { border:1px solid #d1d5db; padding:5px 7px; text-align:right; vertical-align:top; }\n  th { background:#f3f4f6; }\n  tr { break-inside: avoid; page-break-inside: avoid; }\n  .n { direction:ltr; unicode-bidi:isolate; white-space:nowrap; }\n  .muted { color:#6b7280; font-size:11.5px; }\n  footer { margin-top:22px; border-top:1px solid #d1d5db; padding-top:8px; font-size:11px; color:#6b7280; }\n</style>\n</head>\n<body>\n<header>\n  <h1>گزارش ارزیابی چندنمایی — نمای جلو، جانبی، پشت</h1>\n  <div class=\"muted\">تاریخ و ساعت: <bdi class=\"n\">۱۴۰۳/۰۳/۰۱ · ۰۹:۳۰</bdi>\n   · نسخه: <bdi class=\"n\">lab-mvp/0.4</bdi></div>\n  <p class=\"disclaimer\">این گزارش خروجی یک نمونهٔ پژوهشی است و ابزار پزشکی نیست. هیچ تشخیص، زاویهٔ رادیولوژیک یا توصیهٔ درمانی در آن تولید نمی‌شود.</p>\n</header>\n\n<section>\n  <h2>۱. کارت خلاصه</h2>\n  <div class=\"card\">\n    <p>برای این نماها ارزیابی انجام نشد (نمای جلو: نیازمند اصلاح). تصویری برای نمای جانبی و نمای پشت دریافت نشد. هیچ شاخصی ارزیابی نشد و هیچ عددی تولید نشد. ۰ شاخص ارزیابی شد و ۱۵ شاخص ارزیابی نشد. این گزارش توصیفی-هندسی است و ابزار تشخیص پزشکی نیست.</p>\n    <p class=\"muted\"><span class='n'>0</span> شاخص ارزیابی شد و <span class='n'>15</span> شاخص ارزیابی نشد.</p>\n  </div>\n  <table>\n    <tr><th>نما</th><th>وضعیت تصویر</th><th>کیفیت</th><th>توضیح</th></tr>\n    <tr><td>نمای روبه‌رو</td><td>نیازمند اصلاح</td><td>نیازمند تکرار عکس</td><td class='muted'>تصویر تار است. دوربین را ثابت نگه دارید و دوباره عکس بگیرید. نور تصویر کم است. به سمت نور بایستید یا چراغ را روشن کنید. تضاد تصویر کم است؛ بدن و پس‌زمینه از هم جدا نیستند. پس‌زمینهٔ ساده‌تر انتخاب کنید.</td></tr><tr><td>نمای جانبی</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr><tr><td>نمای پشت</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۲. شاخص‌های ارزیابی‌شده</h2>\n  <table>\n    <tr><th>شاخص</th><th>مقدار</th><th>نما</th><th>محدودیت</th></tr>\n    <tr><td colspan='4'>هیچ شاخصی ارزیابی نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۳. شاخص‌های ارزیابی‌نشده و دلیل آن‌ها</h2>\n  <table>\n    <tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr>\n    <tr><td>شیب خط شانه</td><td>قابل ارزیابی نیست</td><td class='muted'>کیفیت تصویر برای محاسبهٔ هندسی کافی نیست.</td></tr><tr><td>شیب خط لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>کیفیت تصویر برای محاسبهٔ هندسی کافی نیست.</td></tr><tr><td>انحراف افقی مرکز شانه نسبت به مرکز لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>کیفیت تصویر برای محاسبهٔ هندسی کافی نیست.</td></tr><tr><td>انحراف جانبی سر نسبت به مرکز شانه</td><td>قابل ارزیابی نیست</td><td class='muted'>کیفیت تصویر برای محاسبهٔ هندسی کافی نیست.</td></tr><tr><td>شیب جانبی تنه (خط شانه به لگن)</td><td>قابل ارزیابی نیست</td><td class='muted'>کیفیت تصویر برای محاسبهٔ هندسی کافی نیست.</td></tr><tr><td>شیب خط شانه در نمای پشت</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>شیب خط لگن در نمای پشت</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی سر نسبت به شانه (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی شانه نسبت به لگن (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>کیفوز</td><td>قابل ارزیابی نیست</td><td class='muted'>زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.</td></tr><tr><td>لوردوز</td><td>قابل ارزیابی نیست</td><td class='muted'>لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.</td></tr><tr><td>اسکولیوز</td><td>قابل ارزیابی نیست</td><td class='muted'>ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.</td></tr><tr><td>چرخش لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.</td></tr><tr><td>اختلاف طول پا</td><td>قابل ارزیابی نیست</td><td class='muted'>اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.</td></tr><tr><td>انحنای ستون فقرات</td><td>قابل ارزیابی نیست</td><td class='muted'>ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.</td></tr>\n  </table>\n</section>\n\n\n\n<section>\n  <h2>۴. تصاویر و نقاط معتبر</h2>\n  <div class=\"figures\"><figure data-mv-figure='front'><figcaption>نمای روبه‌رو — نیازمند اصلاح</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='side'><figcaption>نمای جانبی — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='back'><figcaption>نمای پشت — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure></div>\n</section>\n\n<section>\n  <h2>۶. پیشنهاد اصلاح تصاویر</h2>\n  <ul><li>تصویر تار است. دوربین را ثابت نگه دارید و دوباره عکس بگیرید. نور تصویر کم است. به سمت نور بایستید یا چراغ را روشن کنید. تضاد تصویر کم است؛ بدن و پس‌زمینه از هم جدا نیستند. پس‌زمینهٔ ساده‌تر انتخاب کنید.</li><li>تصویری برای این نما دریافت نشد.</li><li>تصویری برای این نما دریافت نشد.</li></ul>\n</section>\n\n<section>\n  <h2>۷. محدودیت‌های علمی</h2>\n  <ul><li>تصویر تار است. دوربین را ثابت نگه دارید و دوباره عکس بگیرید.</li><li>نور تصویر کم است. به سمت نور بایستید یا چراغ را روشن کنید.</li><li>تضاد تصویر کم است؛ بدن و پس‌زمینه از هم جدا نیستند. پس‌زمینهٔ ساده‌تر انتخاب کنید.</li><li>شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند.</li></ul>\n</section>\n\n<footer>\n  این خروجی نمونهٔ پژوهشی است و ابزار تشخیص پزشکی نیست. تصویر خام در سرور ذخیره نشده است؛\n  برای نگه‌داری گزارش، خودتان آن را ذخیره کنید.\n</footer>\n</body>\n</html>\n"
+      }
+    },
+    {
+      "name": "no_views",
+      "generated_at": "2024-05-21T09:30:00+00:00",
+      "version": "lab-mvp/0.4",
+      "inputs": [],
+      "expected": {
+        "views": {},
+        "metrics": [
+          {
+            "metric_id": "F01",
+            "name_fa": "شیب خط شانه",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F02",
+            "name_fa": "شیب خط لگن",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "front",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "F03",
+            "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "front",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+            ],
+            "registry_status": "candidate_proxy_display_only"
+          },
+          {
+            "metric_id": "L01",
+            "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "L02",
+            "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "front",
+            "limitations": [
+              "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+              "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B01",
+            "name_fa": "شیب خط شانه در نمای پشت",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "back",
+            "limitations": [
+              "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+              "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "B02",
+            "name_fa": "شیب خط لگن در نمای پشت",
+            "unit": "degrees",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "back",
+            "limitations": [
+              "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+              "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+              "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+              "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+              "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S01",
+            "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "S02",
+            "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+            "unit": "ratio",
+            "status": "UNSUPPORTED_VIEW",
+            "value": null,
+            "reason": "view_not_provided",
+            "source_views": [],
+            "required_view": "side",
+            "limitations": [
+              "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+              "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+              "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K01",
+            "name_fa": "کیفوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K02",
+            "name_fa": "لوردوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K03",
+            "name_fa": "اسکولیوز",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K04",
+            "name_fa": "چرخش لگن",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K05",
+            "name_fa": "اختلاف طول پا",
+            "unit": "millimetres",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است."
+            ],
+            "registry_status": "not_registered_display_only"
+          },
+          {
+            "metric_id": "K06",
+            "name_fa": "انحنای ستون فقرات",
+            "unit": "degrees",
+            "status": "NOT_EVALUABLE",
+            "value": null,
+            "reason": "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.",
+            "source_views": [],
+            "required_view": null,
+            "limitations": [
+              "ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند."
+            ],
+            "registry_status": "not_registered_display_only"
+          }
+        ],
+        "conflicts": [],
+        "summary_fa": "هیچ تصویری برای ارزیابی دریافت نشد؛ گزارشی از وضعیت بدن تولید نشد.",
+        "coverage": {
+          "evaluated": 0,
+          "not_evaluated": 15,
+          "total": 15,
+          "not_evaluable": 6,
+          "low_confidence": 0,
+          "insufficient_visibility": 0,
+          "unsupported_view": 9,
+          "processing_failed": 0
+        },
+        "limitations": [
+          "شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند."
+        ],
+        "html": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<title>گزارش ارزیابی چندنمایی</title>\n<style>\n  @page { size: A4; margin: 14mm; }\n  body { font-family: \"Vazirmatn\",\"Segoe UI\",Tahoma,sans-serif; line-height: 1.85; color:#111827; background:#fff; }\n  header { border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 14px; }\n  h1 { font-size: 20px; margin: 0 0 6px; }\n  h2 { font-size: 15px; margin: 20px 0 6px; border-right: 3px solid #0ea5e9; padding-right: 8px;\n        break-after: avoid; page-break-after: avoid; }\n  .card { border:1px solid #d1d5db; border-radius:10px; padding:10px 14px; background:#f9fafb; }\n  .card p { margin: 6px 0; }\n  .figures { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }\n  figure { margin:0; border:1px solid #d1d5db; border-radius:10px; padding:8px; background:#fff; }\n  figure img { width:100%; border-radius:6px; display:block; }\n  figure .fig-skel { position:relative; }\n  figure .fig-skel svg { position:absolute; inset:0; width:100%; height:100%; }\n  figcaption { font-size:11.5px; color:#374151; margin-bottom:4px; }\n  .disclaimer { background:#fff7ed; border:1px solid #fdba74; padding:8px 12px; border-radius:8px; font-size:12px; }\n  table { width:100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }\n  th, td { border:1px solid #d1d5db; padding:5px 7px; text-align:right; vertical-align:top; }\n  th { background:#f3f4f6; }\n  tr { break-inside: avoid; page-break-inside: avoid; }\n  .n { direction:ltr; unicode-bidi:isolate; white-space:nowrap; }\n  .muted { color:#6b7280; font-size:11.5px; }\n  footer { margin-top:22px; border-top:1px solid #d1d5db; padding-top:8px; font-size:11px; color:#6b7280; }\n</style>\n</head>\n<body>\n<header>\n  <h1>گزارش ارزیابی چندنمایی — نمای جلو، جانبی، پشت</h1>\n  <div class=\"muted\">تاریخ و ساعت: <bdi class=\"n\">۱۴۰۳/۰۳/۰۱ · ۰۹:۳۰</bdi>\n   · نسخه: <bdi class=\"n\">lab-mvp/0.4</bdi></div>\n  <p class=\"disclaimer\">این گزارش خروجی یک نمونهٔ پژوهشی است و ابزار پزشکی نیست. هیچ تشخیص، زاویهٔ رادیولوژیک یا توصیهٔ درمانی در آن تولید نمی‌شود.</p>\n</header>\n\n<section>\n  <h2>۱. کارت خلاصه</h2>\n  <div class=\"card\">\n    <p>هیچ تصویری برای ارزیابی دریافت نشد؛ گزارشی از وضعیت بدن تولید نشد.</p>\n    <p class=\"muted\"><span class='n'>0</span> شاخص ارزیابی شد و <span class='n'>15</span> شاخص ارزیابی نشد.</p>\n  </div>\n  <table>\n    <tr><th>نما</th><th>وضعیت تصویر</th><th>کیفیت</th><th>توضیح</th></tr>\n    <tr><td>نمای روبه‌رو</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr><tr><td>نمای جانبی</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr><tr><td>نمای پشت</td><td>بارگذاری نشده</td><td>—</td><td class='muted'>تصویری برای این نما دریافت نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۲. شاخص‌های ارزیابی‌شده</h2>\n  <table>\n    <tr><th>شاخص</th><th>مقدار</th><th>نما</th><th>محدودیت</th></tr>\n    <tr><td colspan='4'>هیچ شاخصی ارزیابی نشد.</td></tr>\n  </table>\n</section>\n\n<section>\n  <h2>۳. شاخص‌های ارزیابی‌نشده و دلیل آن‌ها</h2>\n  <table>\n    <tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr>\n    <tr><td>شیب خط شانه</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>شیب خط لگن</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>انحراف افقی مرکز شانه نسبت به مرکز لگن</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>انحراف جانبی سر نسبت به مرکز شانه</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>شیب جانبی تنه (خط شانه به لگن)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>شیب خط شانه در نمای پشت</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>شیب خط لگن در نمای پشت</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی سر نسبت به شانه (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>افست افقی شانه نسبت به لگن (نمای جانبی)</td><td>نمای لازم موجود نیست</td><td class='muted'>view_not_provided</td></tr><tr><td>کیفوز</td><td>قابل ارزیابی نیست</td><td class='muted'>زاویهٔ کیفوز نیازمند نمای جانبی کالیبره یا معاینه است؛ یک عکس دوبعدی غیرکالیبره این زاویه را نمی‌دهد.</td></tr><tr><td>لوردوز</td><td>قابل ارزیابی نیست</td><td class='muted'>لوردوز همانند کیفوز نیازمند اندازه‌گیری کالیبره است و از عکس ایستاده استخراج نمی‌شود.</td></tr><tr><td>اسکولیوز</td><td>قابل ارزیابی نیست</td><td class='muted'>ارزیابی اسکولیوز نیازمند معاینه/تصویربرداری و اندازه‌گیری زاویهٔ کاب است؛ چرخش محوری تنه در عکس دوبعدی قابل تفکیک نیست.</td></tr><tr><td>چرخش لگن</td><td>قابل ارزیابی نیست</td><td class='muted'>چرخش لگن نیازمند نشانه‌های استخوانی یا تصویربرداری است و از نقاط سطحی پوستی از چرخش تنه جدا نمی‌شود.</td></tr><tr><td>اختلاف طول پا</td><td>قابل ارزیابی نیست</td><td class='muted'>اختلاف طول پا از عکس ایستاده بدون کنترل جابه‌جایی لگن و کف پا قابل اندازه‌گیری نیست؛ خطای اندازه‌گیری از خود اختلاف بزرگ‌تر است.</td></tr><tr><td>انحنای ستون فقرات</td><td>قابل ارزیابی نیست</td><td class='muted'>ستون فقرات در تصویر تمام‌بدن دیده نمی‌شود؛ نقاط موجود فقط سطح بدن‌اند و انحنای مهره‌ها را نشان نمی‌دهند.</td></tr>\n  </table>\n</section>\n\n\n\n<section>\n  <h2>۴. تصاویر و نقاط معتبر</h2>\n  <div class=\"figures\"><figure data-mv-figure='front'><figcaption>نمای روبه‌رو — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='side'><figcaption>نمای جانبی — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure><figure data-mv-figure='back'><figcaption>نمای پشت — بارگذاری نشده</figcaption><div class='fig-body muted'>تصویر در این نسخهٔ متنی نگه داشته نشده است؛ برای دیدن تصویر و نقاط معتبر از دکمهٔ چاپ در برنامه استفاده کنید.</div></figure></div>\n</section>\n\n<section>\n  <h2>۶. پیشنهاد اصلاح تصاویر</h2>\n  <ul><li>تصویری برای این نما دریافت نشد.</li><li>تصویری برای این نما دریافت نشد.</li><li>تصویری برای این نما دریافت نشد.</li></ul>\n</section>\n\n<section>\n  <h2>۷. محدودیت‌های علمی</h2>\n  <ul><li>شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند.</li></ul>\n</section>\n\n<footer>\n  این خروجی نمونهٔ پژوهشی است و ابزار تشخیص پزشکی نیست. تصویر خام در سرور ذخیره نشده است؛\n  برای نگه‌داری گزارش، خودتان آن را ذخیره کنید.\n</footer>\n</body>\n</html>\n"
+      }
+    }
+  ]
+}

@@ -37,3 +37,17 @@ lab_artifacts/
 
 # Local Windows exhibition environment
 .venv-exhibition/
+
+# Android project build outputs and fetched model bundles.
+# The APK is delivered as a GitHub release asset / CI artefact, not in Git.
+android/.gradle/
+android/build/
+android/app/build/
+android/core/build/
+android/.kotlin/
+android/local.properties
+android/app/src/main/assets/models/*.task
+android/app/src/main/assets/models/*.litertlm
+android/.idea/
+*.apk
+*.aab

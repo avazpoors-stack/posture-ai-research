@@ -1,0 +1,182 @@
+{
+  "cases": [
+    {
+      "name": "sharp_bright",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 24.93,
+      "brightness": 203.49,
+      "contrast": 57.71,
+      "expected": {
+        "status": "q3_protocol_compliant",
+        "reasons": []
+      }
+    },
+    {
+      "name": "normal_light",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 21.72,
+      "brightness": 172.53,
+      "contrast": 48.97,
+      "expected": {
+        "status": "q3_protocol_compliant",
+        "reasons": []
+      }
+    },
+    {
+      "name": "dark",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 4.6,
+      "brightness": 36.12,
+      "contrast": 10.38,
+      "expected": {
+        "status": "q1_retake_required",
+        "reasons": [
+          "blur_retake_required",
+          "underexposed",
+          "low_contrast"
+        ]
+      }
+    },
+    {
+      "name": "very_dark",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 2.06,
+      "brightness": 15.79,
+      "contrast": 4.61,
+      "expected": {
+        "status": "q0_unusable",
+        "reasons": [
+          "severe_blur",
+          "underexposed",
+          "low_contrast"
+        ]
+      }
+    },
+    {
+      "name": "overexposed",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 27.2,
+      "brightness": 232.46,
+      "contrast": 62.99,
+      "expected": {
+        "status": "q1_retake_required",
+        "reasons": [
+          "overexposed"
+        ]
+      }
+    },
+    {
+      "name": "low_light_blur",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 10.06,
+      "brightness": 111.07,
+      "contrast": 11.1,
+      "expected": {
+        "status": "q1_retake_required",
+        "reasons": [
+          "low_contrast"
+        ]
+      }
+    },
+    {
+      "name": "flat_contrast",
+      "width": 1200,
+      "height": 1600,
+      "sharpness": 16.9,
+      "brightness": 202.75,
+      "contrast": 4.71,
+      "expected": {
+        "status": "q1_retake_required",
+        "reasons": [
+          "low_contrast"
+        ]
+      }
+    },
+    {
+      "name": "small",
+      "width": 400,
+      "height": 600,
+      "sharpness": 24.62,
+      "brightness": 136.68,
+      "contrast": 90.42,
+      "expected": {
+        "status": "q0_unusable",
+        "reasons": [
+          "resolution_too_low"
+        ]
+      }
+    },
+    {
+      "name": "below_q2",
+      "width": 700,
+      "height": 1000,
+      "sharpness": 24.91,
+      "brightness": 172.12,
+      "contrast": 82.39,
+      "expected": {
+        "status": "q1_retake_required",
+        "reasons": [
+          "resolution_below_q2_minimum"
+        ]
+      }
+    },
+    {
+      "name": "protocol_size",
+      "width": 1080,
+      "height": 1440,
+      "sharpness": 25.49,
+      "brightness": 198.73,
+      "contrast": 63.07,
+      "expected": {
+        "status": "q3_protocol_compliant",
+        "reasons": []
+      }
+    },
+    {
+      "name": "phone_size",
+      "width": 2400,
+      "height": 3200,
+      "sharpness": 22.15,
+      "brightness": 219.11,
+      "contrast": 31.0,
+      "expected": {
+        "status": "q3_protocol_compliant",
+        "reasons": []
+      }
+    },
+    {
+      "name": "wide_only_too_small",
+      "width": 479,
+      "height": 2000,
+      "sharpness": 20.82,
+      "brightness": 181.93,
+      "contrast": 75.34,
+      "expected": {
+        "status": "q0_unusable",
+        "reasons": [
+          "resolution_too_low"
+        ]
+      }
+    },
+    {
+      "name": "tall_ok",
+      "width": 720,
+      "height": 1200,
+      "sharpness": 24.16,
+      "brightness": 178.67,
+      "contrast": 78.76,
+      "expected": {
+        "status": "q2_acceptable",
+        "reasons": [
+          "resolution_below_protocol_target"
+        ]
+      }
+    }
+  ]
+}

@@ -17,6 +17,9 @@ fun toPersianDigits(value: String): String =
 
 fun toPersianDigits(number: Int): String = toPersianDigits(number.toString())
 
+/** Durations and byte counts are `Long`; the same digits, no truncation. */
+fun toPersianDigits(number: Long): String = toPersianDigits(number.toString())
+
 private val GREGORIAN_DAYS_IN_MONTH = intArrayOf(0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
 
 /** Convert a Gregorian date to the Jalali calendar (arithmetic, no tables). */

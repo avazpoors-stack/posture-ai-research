@@ -56,7 +56,7 @@ object ReportPrinter {
                 val adapter = view.createPrintDocumentAdapter(jobName)
                 val attributes = PrintAttributes.Builder()
                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                    .setMinMargins(PrintAttributes.Margins.NONE)
+                    .setMinMargins(PrintAttributes.Margins(0, 0, 0, 0))
                     .build()
                 printManager.print(jobName, adapter, attributes)
             }

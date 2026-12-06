@@ -58,19 +58,21 @@ class PoseModelStore(private val context: Context) {
     }
 
     /** Copy a picked `.task` file into app storage. Returns null on failure. */
-    fun install(uri: Uri): Boolean = try {
-        val target = File(directory, FILE_NAME)
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
-        } ?: return false
-        if (target.length() <= MIN_BYTES) {
-            target.delete()
+    fun install(uri: Uri): Boolean {
+        return try {
+            val target = File(directory, FILE_NAME)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: return false
+            if (target.length() <= MIN_BYTES) {
+                target.delete()
+                false
+            } else {
+                true
+            }
+        } catch (error: Exception) {
             false
-        } else {
-            true
         }
-    } catch (error: Exception) {
-        false
     }
 
     fun remove() {

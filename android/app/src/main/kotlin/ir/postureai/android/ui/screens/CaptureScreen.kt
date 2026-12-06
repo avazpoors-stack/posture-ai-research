@@ -356,4 +356,5 @@ private fun CameraPanel(view: ViewName, busy: Boolean, onImageCaptured: (ByteArr
     }
 }
 
-private fun android.graphics.Bitmap.asImageBitmapCompat() = androidx.compose.ui.graphics.asImageBitmap(this)
+private fun android.graphics.Bitmap.asImageBitmapCompat(): androidx.compose.ui.graphics.ImageBitmap =
+    androidx.compose.ui.graphics.asImageBitmap(this)

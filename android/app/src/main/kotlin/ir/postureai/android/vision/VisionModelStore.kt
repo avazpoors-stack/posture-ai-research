@@ -42,22 +42,24 @@ class VisionModelStore(
     }
 
     /** Import a `.task` / `.litertlm` file the user picked. */
-    fun install(uri: Uri): String? = try {
-        val displayName = queryName(uri) ?: "vision_model.task"
-        val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val target = File(directory, safeName)
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
-        } ?: return null
-        if (target.length() <= MIN_BYTES) {
-            target.delete()
+    fun install(uri: Uri): String? {
+        return try {
+            val displayName = queryName(uri) ?: "vision_model.task"
+            val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val target = File(directory, safeName)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+            if (target.length() <= MIN_BYTES) {
+                target.delete()
+                null
+            } else {
+                settings.visionModelFile = target.name
+                target.name
+            }
+        } catch (error: Exception) {
             null
-        } else {
-            settings.visionModelFile = target.name
-            target.name
         }
-    } catch (error: Exception) {
-        null
     }
 
     fun remove() {

@@ -92,8 +92,12 @@ jobs:
           : > "$LOG"
           for f in /home/runner/core-test.log /home/runner/model-fetch.log /home/runner/apk-build.log; do
             if [ -f "$f" ]; then
-              echo "===== $f (last 250 lines) =====" >> "$LOG"
-              tail -n 250 "$f" >> "$LOG"
+              echo "===== $f : errors =====" >> "$LOG"
+              grep -nE "^(e|w): |^> Task .*FAILED|What went wrong|Execution failed|Caused by:|^\* Try|Compilation error|Unresolved reference|error:" "$f" | head -n 120 >> "$LOG" || true
+              echo "===== $f : first 60 lines =====" >> "$LOG"
+              head -n 60 "$f" >> "$LOG" || true
+              echo "===== $f : last 40 lines =====" >> "$LOG"
+              tail -n 40 "$f" >> "$LOG" || true
             fi
           done
           head -c 55000 "$LOG" > "$LOG.trim"

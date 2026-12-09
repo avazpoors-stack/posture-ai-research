@@ -41,7 +41,7 @@ from posture_ai.lab.multiview import (
 )
 from posture_ai.lab.multiview.messages import message_for
 from posture_ai.lab.multiview.report import metric_reason_fa, render_multiview_html_fa
-from posture_ai.lab.qwen_service import QwenVisionClient
+from posture_ai.lab.qwen_local import create_vision_client
 from posture_ai.lab.silhouette_engine import (
     SEGMENTATION_BACKENDS,
     binarize,
@@ -58,9 +58,9 @@ PAGE = ""  # assigned below
 def _health() -> dict:
     engine = create_pose_engine()
     pose_ok, pose_reason = engine.available()
-    client = QwenVisionClient()
+    client = create_vision_client()
     vision_ok, vision_reason = client.available()
-    return {
+    health = {
         "version": LAB_VERSION,
         "pose_backend": engine.name,
         "pose_available": pose_ok,
@@ -68,8 +68,12 @@ def _health() -> dict:
         "vision_model": client.model,
         "vision_available": vision_ok,
         "vision_reason": vision_reason,
+        "vision_backend": getattr(client, "backend", "ollama"),
         "notice_fa": LAB_NOTICE_FA,
     }
+    if hasattr(client, "describe_backend"):
+        health["vision_local"] = client.describe_backend()
+    return health
 
 
 def _mask_to_data_uri(image, max_size: int = 720) -> Optional[str]:  # noqa: ANN001 - PIL image
@@ -1047,23 +1051,49 @@ function loadHistory() {
 }
 loadHistory();
 
+const VISION_REASON_FA = {
+  ollama_unreachable: 'سرویس Ollama پاسخ نمی‌دهد.',
+  ollama_has_no_models: 'هیچ مدلی در Ollama نصب نشده است.',
+  model_not_pulled: 'مدل خواسته‌شده در Ollama دریافت نشده است.',
+  model_dir_not_configured: 'پوشهٔ مدل محلی تنظیم نشده است.',
+  model_dir_missing: 'پوشهٔ مدل محلی پیدا نشد.',
+  manifest_missing: 'فایل شناسنامهٔ مدل در پوشه نیست (tools/prepare_qwen_local.py را اجرا کنید).',
+  manifest_unreadable: 'فایل شناسنامهٔ مدل خوانده نشد.',
+  manifest_has_no_files: 'شناسنامهٔ مدل هیچ فایلی فهرست نکرده است.',
+  file_missing: 'یکی از فایل‌های مدل در پوشه نیست.',
+  file_hash_mismatch: 'فایل مدل با نسخهٔ ثبت‌شده نمی‌خواند.',
+  llama_server_unreachable: 'سرور محلی llama.cpp پاسخ نمی‌دهد.',
+  transformers_missing: 'کتابخانهٔ transformers روی این دستگاه نصب نیست.',
+  capture_unusable: 'کیفیت عکس برای مدل بینایی کافی نبود.',
+  retake_required_before_vision: 'پیش از توصیف تصویری باید عکس تکرار شود.'
+};
+
+function visionReasonFa(reason) {
+  if (!reason) return '—';
+  const key = String(reason).split(':')[0];
+  return VISION_REASON_FA[key] || 'دلیل فنی در بخش پشتیبانی ثبت شد.';
+}
+
 fetch('/api/health').then((r) => r.json()).then((h) => {
   const rows = [
     ['موتور نقاط بدن', h.pose_backend + (h.pose_available ? ' ✅' : ' ⛔')],
-    ['دلیل نبود موتور', h.pose_reason || '—'],
+    ['دلیل نبود موتور', visionReasonFa(h.pose_reason)],
     ['مدل بینایی', h.vision_model + (h.vision_available ? ' ✅' : ' ⛔')],
-    ['دلیل نبود مدل', h.vision_reason || '—'],
+    ['دلیل نبود مدل', visionReasonFa(h.vision_reason)],
+    ['مسیر اجرای مدل بینایی', h.vision_backend === 'llama_server' ? 'سرور محلی llama.cpp'
+      : (h.vision_backend === 'transformers' ? 'درون‌برنامه‌ای (transformers)' : 'Ollama')],
+    ['پروانهٔ مدل محلی', (h.vision_local && h.vision_local.licence) || '—'],
     ['نسخه', h.version]
   ];
   $('health').innerHTML = '<table><tbody>' + rows.map(([k, v]) =>
     '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>').join('') + '</tbody></table>';
   if (!h.pose_available) {
     document.getElementById('notice').textContent =
-      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. موتور نقاط بدن در این محیط فعال نیست (' + (h.pose_reason || 'unknown') + '). ' +
+      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. موتور نقاط بدن در این محیط فعال نیست (' + visionReasonFa(h.pose_reason) + '). ' +
       'برای فعال‌سازی: pip install "mediapipe==0.10.15" یا مسیر مدل .task را در POSTURE_AI_POSE_MODEL بگذار.';
   } else if (!h.vision_available) {
     document.getElementById('notice').textContent =
-      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. مدل بینایی محلی در دسترس نیست (' + (h.vision_reason || 'unknown') + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';
+      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. مدل بینایی محلی در دسترس نیست (' + visionReasonFa(h.vision_reason) + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';
   }
 }).catch(() => { $('health').textContent = 'وضعیت موتورها قابل خواندن نیست.'; });
 /* ---------------- ارزیابی سه‌نمایی: شش صفحه ---------------- */

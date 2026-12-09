@@ -182,9 +182,18 @@ def _metric_from_view(spec: MetricSpec, report: ViewReport):
     measurement = report.metrics_by_id.get(spec.metric_id)
     if measurement is None:
         return None, MetricStatus.PROCESSING_FAILED, "metric_missing_from_view"
-    if report.state in (CaptureState.NOT_UPLOADED, CaptureState.UPLOADED, CaptureState.QUALITY_CHECKING):
-        return None, MetricStatus.NOT_EVALUABLE, f"view_state_{report.state.value.lower()}"
-    return measurement, metric_status_for(measurement), measurement.reason
+
+    state = report.state
+    if state is CaptureState.ACCEPTED:
+        return measurement, metric_status_for(measurement), measurement.reason
+    if state is CaptureState.PROCESSING_FAILED:
+        return None, MetricStatus.PROCESSING_FAILED, "view_state_processing_failed"
+    if state is CaptureState.NEEDS_RETAKE:
+        # The capture exists; it was refused (bad frame, wrong view, blur). Saying
+        # "the view is missing" would be false, so it is reported as not evaluated
+        # and the reason points at the retake, not at a missing upload.
+        return None, MetricStatus.NOT_EVALUABLE, "view_state_needs_retake"
+    return None, MetricStatus.NOT_EVALUABLE, f"view_state_{state.value.lower()}"
 
 
 def aggregate(
@@ -299,9 +308,9 @@ def _collect_limitations(
 ) -> tuple[str, ...]:
     texts: list[str] = []
     for view, report in views.items():
-        for message in report.messages_fa:
-            if message not in texts:
-                texts.append(message)
+        for note in report.limitations:
+            if note not in texts:
+                texts.append(note)
     texts.append(
         "شاخص‌های کیفوز، لوردوز، اسکولیوز، چرخش لگن، اختلاف طول پا و انحنای ستون فقرات "
         "از تصویر دوبعدی ارزیابی نمی‌شوند؛ وجود سه تصویر این محدودیت را برطرف نمی‌کند."
@@ -331,12 +340,20 @@ def build_summary_fa(
 
     parts: list[str] = []
     if accepted:
-        parts.append("تصاویر " + _join_fa([_VIEW_LABEL[view] for view in accepted]) + " از نظر فنی قابل پردازش بودند.")
-    if failed:
-        details = "؛ ".join(
-            f"{_VIEW_LABEL[view]}: {STATE_LABEL_FA[views[view].state]}" for view in failed
+        parts.append(
+            "تصاویر " + _join_fa([_VIEW_LABEL[view] for view in accepted])
+            + " قابل پردازش بودند و شاخص‌های خودشان محاسبه شد."
         )
-        parts.append("برای این نماها ارزیابی انجام نشد (" + details + ").")
+    for view in failed:
+        state = views[view].state
+        if state is CaptureState.NEEDS_RETAKE:
+            parts.append(
+                _VIEW_LABEL[view] + " نیازمند اصلاح است؛ شاخص‌های وابسته به آن ارزیابی نشد."
+            )
+        else:
+            parts.append(
+                _VIEW_LABEL[view] + " پردازش نشد؛ شاخص‌های وابسته به آن ارزیابی نشد."
+            )
     if missing:
         parts.append("تصویری برای " + _join_fa([_VIEW_LABEL[view] for view in missing]) + " دریافت نشد.")
 

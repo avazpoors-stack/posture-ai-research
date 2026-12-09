@@ -40,7 +40,7 @@ from posture_ai.lab.multiview import (
     analyze_view,
 )
 from posture_ai.lab.multiview.messages import message_for
-from posture_ai.lab.multiview.report import render_multiview_html_fa
+from posture_ai.lab.multiview.report import metric_reason_fa, render_multiview_html_fa
 from posture_ai.lab.qwen_service import QwenVisionClient
 from posture_ai.lab.silhouette_engine import (
     SEGMENTATION_BACKENDS,
@@ -331,9 +331,12 @@ def multiview_report_payload(payload: dict) -> dict:
         report = MULTIVIEW_SESSIONS.build_report(session_id)
     except SessionNotFound as exc:
         raise ImageRejected("session_not_found") from exc
+    report_dict = report.as_dict()
+    for row, metric in zip(report_dict["metrics"], report.metrics):
+        row["reason_fa"] = metric_reason_fa(metric, report)
     return {
         "session_id": session_id,
-        "report": report.as_dict(),
+        "report": report_dict,
         "summary_fa": report.summary_fa,
         "html": render_multiview_html_fa(report),
     }
@@ -1309,7 +1312,7 @@ function mvRenderResult() {
   html += '<h3>شاخص‌های ارزیابی‌نشده و دلیل</h3><table><thead><tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr></thead><tbody>' +
     (blocked.map((item) => '<tr><td>' + esc(item.name_fa) + '</td><td>' +
       esc(item.status === 'NOT_EVALUABLE' ? 'قابل ارزیابی نیست' : 'ارزیابی نشد') + '</td><td class="hint">' +
-      esc(item.limitations && item.limitations.length ? item.limitations[0] : 'دادهٔ کافی برای این شاخص وجود ندارد.') +
+      esc(item.reason_fa || (item.limitations && item.limitations.length ? item.limitations[0] : 'دادهٔ کافی برای این شاخص وجود ندارد.')) +
       '</td></tr>').join('') || '<tr><td colspan="3">همهٔ شاخص‌ها ارزیابی شدند.</td></tr>') + '</tbody></table>';
   if (report.conflicts && report.conflicts.length) {
     html += '<h3>تعارض بین نماها</h3><ul>' +

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-__all__ = ["MESSAGE_FA", "message_for", "messages_for"]
+__all__ = ["GUESS_LABEL_FA", "MESSAGE_FA", "fa_number", "guess_note_fa", "message_for", "messages_for"]
 
 MESSAGE_FA: dict[str, str] = {
     # framing
@@ -52,6 +52,62 @@ _PREFIX_MESSAGES = (
 )
 
 _DEFAULT = "این تصویر برای تحلیل مناسب نیست. لطفاً شرایط عکس‌برداری را بررسی کنید و دوباره تلاش کنید."
+
+
+#: How the automatic view guess is described to the reader.
+GUESS_LABEL_FA = {
+    "front": "نمای روبه‌رو",
+    "side": "نمای جانبی",
+    "back": "نمای پشت",
+    "unknown": "نامشخص",
+}
+
+_PERSIAN_DIGITS = str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫")
+
+
+def fa_number(value, decimals: int = 2) -> str:
+    """A number written the way the report writes it: Persian digits, «٫» point."""
+    return f"{value:.{decimals}f}".translate(_PERSIAN_DIGITS)
+
+
+def guess_note_fa(guess: str, evidence=()) -> str:
+    """One Persian sentence explaining what the view check saw.
+
+    Codes such as ``shoulder_span_ratio:0.62`` never reach the reader; the ratio is
+    turned into a sentence a person can act on.
+    """
+    ratio = None
+    points = None
+    for item in evidence or ():
+        key, _, value = str(item).partition(":")
+        if key == "shoulder_span_ratio":
+            ratio = value
+        elif key == "face_points_visible":
+            points = value
+    bits: list[str] = []
+    if ratio is not None:
+        try:
+            bits.append(f"نسبت پهنای شانه به تنه: {fa_number(float(ratio))}")
+        except ValueError:
+            ratio = None
+    if points is not None:
+        try:
+            bits.append(f"نقاط صورتِ دیده‌شده: {str(int(points)).translate(_PERSIAN_DIGITS)}")
+        except ValueError:
+            points = None
+    detail = f" ({'؛ '.join(bits)})" if bits else ""
+
+    if guess == "unknown":
+        return (
+            "تشخیص خودکار نما قطعی نبود" + detail +
+            "؛ تصویر پذیرفته شد، اما اگر وضعیت بدن غیرعادی گزارش شد، عکس را با فاصله و "
+            "زاویهٔ درست تکرار کنید."
+        )
+    label = GUESS_LABEL_FA.get(guess, "نامشخص")
+    return (
+        f"تشخیص خودکار نما: این تصویر بیشتر شبیه {label} دیده شد" + detail +
+        "؛ همین تصویر برای محاسبهٔ نمای خواسته‌شده استفاده نشد."
+    )
 
 
 def message_for(code: str) -> str:

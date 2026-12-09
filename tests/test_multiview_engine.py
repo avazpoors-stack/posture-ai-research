@@ -216,6 +216,36 @@ def test_side_photo_in_the_front_slot_is_refused(tmp_path):
     assert all(item.value is None for item in report.measurements)
 
 
+def test_back_capture_with_a_weakly_detected_face_is_not_thrown_away(tmp_path):
+    """A pose model often emits a mid-confidence nose on a back of a head.
+
+    That used to read as "front view" and the whole capture was refused, losing
+    B01/B02 even though the photo was a correct back view. A face that is not
+    clear must not be treated as proof of a front view.
+    """
+    rows = back_rows()
+    rows["nose"]["visibility"] = 0.70  # between the landmark floor and a clear face
+    report = analyze_view(
+        synthetic_photo(), ViewName.BACK, pose_backend=pose(_write(tmp_path, rows, "back_soft.json"))
+    )
+    assert report.state is CaptureState.ACCEPTED
+    assert {item.measurement_id for item in report.measurements} == {"B01", "B02"}
+    assert any("قطعی نبود" in text for text in report.limitations)
+
+
+def test_front_photo_in_the_back_slot_is_refused_and_says_why(tmp_path):
+    report = analyze_view(
+        synthetic_photo(), ViewName.BACK, pose_backend=pose(_write(tmp_path, front_rows(), "front.json"))
+    )
+    assert report.state is CaptureState.NEEDS_RETAKE
+    assert any("نمای خواسته‌شده" in text for text in report.messages_fa)
+    joined = " ".join(report.limitations)
+    assert "روبه‌رو" in joined  # names the view it actually looks like
+    for text in (*report.messages_fa, *report.limitations):
+        assert "view_mismatch" not in text
+        assert "shoulder_span_ratio" not in text
+
+
 def test_view_estimate_reports_its_evidence(tmp_path):
     rows = side_rows()
     path = _write(tmp_path, rows, "side.json")

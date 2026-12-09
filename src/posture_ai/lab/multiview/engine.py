@@ -40,7 +40,7 @@ from posture_ai.lab.image_service import (
 )
 from posture_ai.lab.pose_engine import PoseBackend, create_pose_engine
 
-from .messages import messages_for
+from .messages import guess_note_fa, messages_for
 from .views import CaptureState, MetricStatus, ViewName, ViewReport, metric_status_for
 
 __all__ = ["analyze_view", "VIEW_CHECK_TOLERANCE"]
@@ -228,8 +228,8 @@ def analyze_view(
             occlusion=occlusion_block(landmarks, observed_min=settings["observed_min"]),
             codes=("view_mismatch",),
             limitations=(
-                f"تشخیص نما تقریبی است؛ شاهدها: {', '.join(evidence)}.",
-                "شاخص‌های هندسی با نمای نادرست گزارش نمی‌شوند.",
+                guess_note_fa(guess, evidence),
+                "شاخص‌های هندسی‌ای که به این نما وابسته‌اند با نمای نادرست گزارش نمی‌شوند.",
             ),
         )
 
@@ -249,7 +249,8 @@ def analyze_view(
         codes=blocked_codes,
         limitations=tuple(
             dict.fromkeys(
-                limitation for item in measurements for limitation in item.limitations
+                [limitation for item in measurements for limitation in item.limitations]
+                + ([guess_note_fa(guess, evidence)] if guess == "unknown" else [])
             )
         ),
     )

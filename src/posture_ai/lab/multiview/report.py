@@ -17,8 +17,8 @@ from posture_ai.lab.assessment_engine import QUALITY_LABEL_FA, UNIT_LABEL_FA
 from posture_ai.lab.report_generator import format_datetime_fa
 
 from .aggregator import STATE_LABEL_FA, MultiViewReport
-from .messages import message_for
-from .views import MetricStatus, ViewName
+from .messages import fa_number, message_for
+from .views import CaptureState, MetricStatus, ViewName
 
 __all__ = ["render_multiview_html_fa", "metric_status_label_fa", "view_rows_fa"]
 
@@ -32,6 +32,20 @@ STATUS_LABEL_FA = {
 }
 
 _VIEW_ORDER = (ViewName.FRONT, ViewName.SIDE, ViewName.BACK)
+
+#: One short line for the summary table; the actionable sentence is written once,
+#: in the "retake suggestions" section, instead of being repeated in every cell.
+_STATE_NOTE_FA = {
+    CaptureState.ACCEPTED: "مشکلی ثبت نشد.",
+    CaptureState.NEEDS_RETAKE: "این تصویر برای محاسبهٔ هندسی پذیرفته نشد.",
+    CaptureState.PROCESSING_FAILED: "پردازش این تصویر انجام نشد.",
+}
+
+#: Short reason for a metric blocked by its own capture.
+_STATE_REASON_FA = {
+    CaptureState.NEEDS_RETAKE: "تصویر این نما نیازمند اصلاح است؛ شاخص وابسته به آن ارزیابی نشد.",
+    CaptureState.PROCESSING_FAILED: "پردازش تصویر این نما ناموفق بود؛ شاخص وابسته ارزیابی نشد.",
+}
 
 
 def metric_status_label_fa(status: MetricStatus) -> str:
@@ -50,7 +64,7 @@ def view_rows_fa(report: MultiViewReport) -> list[dict]:
                     "label_fa": view.label_fa,
                     "state_fa": "بارگذاری نشده",
                     "quality_fa": "—",
-                    "message_fa": "تصویری برای این نما دریافت نشد.",
+                    "note_fa": "تصویری برای این نما دریافت نشد.",
                 }
             )
             continue
@@ -61,10 +75,40 @@ def view_rows_fa(report: MultiViewReport) -> list[dict]:
                 "label_fa": view.label_fa,
                 "state_fa": STATE_LABEL_FA[item.state],
                 "quality_fa": quality_fa,
-                "message_fa": " ".join(item.messages_fa) or "مشکلی ثبت نشد.",
+                "note_fa": _STATE_NOTE_FA.get(item.state, "وضعیت این نما ثبت شد."),
             }
         )
     return rows
+
+
+_PERSIAN_RANGE = ("\u0600", "\u06ff")
+
+
+def _is_persian(text: str) -> bool:
+    return any(_PERSIAN_RANGE[0] <= char <= _PERSIAN_RANGE[1] for char in text)
+
+
+def metric_reason_fa(item, report: MultiViewReport) -> str:
+    """Plain Persian for why a metric was not evaluated.
+
+    Internal codes (``view_mismatch``, ``landmark_missing:left_hip``) never reach
+    the report: they are turned into the sentence the capture already produced,
+    and an unknown code falls back to a neutral sentence instead of being echoed.
+    """
+    reason = (item.reason or "").strip()
+    if reason.startswith("view_state_"):
+        view_report = report.view(item.required_view) if item.required_view else None
+        if view_report is not None:
+            return _STATE_REASON_FA.get(
+                view_report.state,
+                "تصویر این نما قابل استفاده نبود؛ شاخص وابسته به آن ارزیابی نشد.",
+            )
+        return "تصویر این نما قابل استفاده نبود؛ شاخص وابسته به آن ارزیابی نشد."
+    if not reason:
+        return "دادهٔ کافی برای این شاخص وجود ندارد."
+    if _is_persian(reason):
+        return reason
+    return message_for(reason)
 
 
 def _value_cell(metric) -> str:
@@ -92,7 +136,7 @@ def render_multiview_html_fa(
         f"<td>{escape(row['label_fa'])}</td>"
         f"<td>{escape(row['state_fa'])}</td>"
         f"<td>{escape(row['quality_fa'])}</td>"
-        f"<td class='muted'>{escape(row['message_fa'])}</td>"
+        f"<td class='muted'>{escape(row['note_fa'])}</td>"
         "</tr>"
         for row in rows
     )
@@ -109,24 +153,37 @@ def render_multiview_html_fa(
 
     blocked_rows = []
     for item in blocked:
-        reason = item.reason or ""
-        if reason.startswith("landmark_") or reason.startswith("pose_") or reason.startswith("capture_"):
-            explanation = message_for(reason)
-        else:
-            explanation = reason
+        explanation = metric_reason_fa(item, report)
+        label = (
+            "ارزیابی نشد"
+            if (item.reason or "").startswith("view_state_")
+            else metric_status_label_fa(item.status)
+        )
         blocked_rows.append(
             "<tr>"
             f"<td>{escape(item.name_fa)}</td>"
-            f"<td>{escape(metric_status_label_fa(item.status))}</td>"
+            f"<td>{escape(label)}</td>"
             f"<td class='muted'>{escape(explanation)}</td>"
             "</tr>"
         )
     blocked_table = "".join(blocked_rows) or "<tr><td colspan='3'>همهٔ شاخص‌ها ارزیابی شدند.</td></tr>"
 
+    # Section numbers stay sequential even when a section is empty.
+    number = 5
+    conflicts_number = None
+    if report.conflicts:
+        conflicts_number = number
+        number += 1
+    suggestions_number = number
+    number += 1
+    limitations_number = number
+
     conflicts_html = ""
     if report.conflicts:
         items = "".join(f"<li>{escape(conflict.note_fa)}</li>" for conflict in report.conflicts)
-        conflicts_html = f"<section><h2>۵. تعارض بین نماها</h2><ul>{items}</ul></section>"
+        conflicts_html = (
+            f"<section><h2>{fa_number(conflicts_number, 0)}. تعارض بین نماها</h2><ul>{items}</ul></section>"
+        )
 
     figures = "".join(
         "<figure data-mv-figure='{key}'>"
@@ -143,13 +200,15 @@ def render_multiview_html_fa(
 
     limitations = "".join(f"<li>{escape(text)}</li>" for text in report.limitations) or "<li>—</li>"
 
-    suggestions = [row["message_fa"] for row in rows if row["message_fa"] and row["message_fa"] != "مشکلی ثبت نشد."]
+    suggestions: list[str] = []
+    for view in _VIEW_ORDER:
+        view_report = report.view(view)
+        if view_report is None:
+            continue
+        for message in view_report.messages_fa:
+            if message not in suggestions:
+                suggestions.append(message)
     suggestions_html = "".join(f"<li>{escape(text)}</li>" for text in suggestions) or "<li>همهٔ تصاویر از نظر فنی قابل استفاده بودند.</li>"
-
-    coverage_text = (
-        f"<span class='n'>{coverage.get('evaluated', 0)}</span> شاخص ارزیابی شد و "
-        f"<span class='n'>{coverage.get('not_evaluated', 0)}</span> شاخص ارزیابی نشد."
-    )
 
     return f"""<!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -193,7 +252,6 @@ def render_multiview_html_fa(
   <h2>۱. کارت خلاصه</h2>
   <div class="card">
     <p>{escape(report.summary_fa)}</p>
-    <p class="muted">{coverage_text}</p>
   </div>
   <table>
     <tr><th>نما</th><th>وضعیت تصویر</th><th>کیفیت</th><th>توضیح</th></tr>
@@ -225,12 +283,12 @@ def render_multiview_html_fa(
 </section>
 
 <section>
-  <h2>۶. پیشنهاد اصلاح تصاویر</h2>
+  <h2>{fa_number(suggestions_number, 0)}. پیشنهاد اصلاح تصاویر</h2>
   <ul>{suggestions_html}</ul>
 </section>
 
 <section>
-  <h2>۷. محدودیت‌های علمی</h2>
+  <h2>{fa_number(limitations_number, 0)}. محدودیت‌های علمی</h2>
   <ul>{limitations}</ul>
 </section>
 

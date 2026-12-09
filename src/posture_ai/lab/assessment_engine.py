@@ -43,7 +43,8 @@ from posture_ai.lab.image_service import (
     sanitize_image,
 )
 from posture_ai.lab.pose_engine import PoseBackend, create_pose_engine
-from posture_ai.lab.qwen_service import PROMPT_VERSION, QwenVisionClient
+from posture_ai.lab.qwen_local import create_vision_client
+from posture_ai.lab.qwen_service import PROMPT_VERSION
 from posture_ai.lab.silhouette_engine import (
     SEGMENTATION_BACKENDS,
     SilhouetteResult,
@@ -325,7 +326,7 @@ def analyze_image(
     image_bytes: bytes,
     *,
     pose_backend: Optional[PoseBackend] = None,
-    vision_client: Optional[QwenVisionClient] = None,
+    vision_client: Optional[object] = None,
     use_vision: bool = True,
     use_silhouette: bool = True,
     segmentation_backend: Optional[str] = None,
@@ -460,17 +461,17 @@ def analyze_image(
 
     vision: Optional[VisionOutput] = None
     if use_vision and quality_status is QualityStatus.Q0_UNUSABLE:
-        client = vision_client or QwenVisionClient()
+        client = vision_client or create_vision_client()
         # An unusable capture must not be sent to the vision model at all.
         vision = VisionOutput(model=client.model, image_description="", status="skipped", reason="capture_unusable")
     elif use_vision and not vision_allowed:
-        client = vision_client or QwenVisionClient()
+        client = vision_client or create_vision_client()
         # A retake-required capture is not interpreted either: fix the photo first.
         vision = VisionOutput(
             model=client.model, image_description="", status="skipped", reason="retake_required_before_vision"
         )
     elif use_vision:
-        client = vision_client or QwenVisionClient()
+        client = vision_client or create_vision_client()
         context_lines = [
             f"وضعیت کیفیت عکس: {quality_status.value}",
             f"تخمین نما: {likelihood}",

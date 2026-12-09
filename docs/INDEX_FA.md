@@ -39,6 +39,7 @@
 | [`SCIENTIFIC_INTEGRITY_FA.md`](SCIENTIFIC_INTEGRITY_FA.md) | قرارداد علمی: نماهای مستقل، بدون میانگین، شاخص‌های ارزیابی‌نشدنی، بدون تشخیص |
 | [`UPGRADE_CHANGELOG_FA.md`](UPGRADE_CHANGELOG_FA.md) | تغییرات ارتقای چندنمایی فاز به فاز و کارهای انجام‌نشده |
 | [`LAB_DATASETS_FA.md`](LAB_DATASETS_FA.md) | دیتاست‌های عمومی و نحوهٔ استفاده از آن‌ها |
+| [`LAB_QWEN_LOCAL_FA.md`](LAB_QWEN_LOCAL_FA.md) | اجرای Qwen3-VL-4B بدون Ollama: وزن‌ها بیرون از مخزن، سه مسیر اجرا و آماده‌سازی |
 
 ## ۴. مسیر دادهٔ ارزیابی (گام‌های ۱–۶)
 

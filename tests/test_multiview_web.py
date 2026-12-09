@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import sys
 import threading
 import urllib.error
@@ -108,6 +109,13 @@ def _metric(report: dict, metric_id: str) -> dict:
     return next(item for item in report["metrics"] if item["metric_id"] == metric_id)
 
 
+def _visible_text(html: str) -> str:
+    """Reader-facing text only: tags and styles stripped."""
+    body = html.split("<body>", 1)[1].split("</body>", 1)[0]
+    body = re.sub(r"<style.*?</style>", " ", body, flags=re.DOTALL)
+    return re.sub(r"<[^>]+>", " ", body)
+
+
 # --------------------------------------------------------------------------- #
 # 1. The page itself: six pages, Persian copy, no internal identifiers
 # --------------------------------------------------------------------------- #
@@ -184,6 +192,16 @@ def test_unknown_session_cannot_build_a_report(server):
 # --------------------------------------------------------------------------- #
 # 3. Three good captures
 # --------------------------------------------------------------------------- #
+def test_section_numbers_are_persian_and_sequential(server):
+    session_id = _start(server)
+    _capture(server, session_id, "front")
+    _, payload = _post(server, "/api/multiview/report", {"session_id": session_id})
+    headings = re.findall(r"<h2>([^<]+)</h2>", payload["html"])
+    numbers = [headline.split(".", 1)[0] for headline in headings]
+    assert numbers == ["۱", "۲", "۳", "۴", "۵", "۶"][: len(numbers)]
+    assert len(headings) >= 5
+
+
 def test_three_good_captures_produce_summary_and_report(server):
     session_id = _start(server)
     for view in ("front", "side", "back"):
@@ -247,6 +265,57 @@ def test_unsuitable_side_capture_keeps_front_and_back_results(server, capture_pa
     assert _metric(report, "F01")["status"] == "EVALUATED"
     assert _metric(report, "B01")["status"] == "EVALUATED"
     assert _metric(report, "S01")["status"] != "EVALUATED"
+
+
+def test_back_capture_with_a_weak_face_still_reaches_the_report(server, capture_paths, tmp_path):
+    """The exact failure a user reported: a correct back photo refused as "front"."""
+    rows = back_rows()
+    rows["nose"]["visibility"] = 0.70
+    capture_paths[ViewName.BACK] = _write(tmp_path, rows, "back_soft.json")
+
+    session_id = _start(server)
+    for view in ("front", "side", "back"):
+        status, payload = _capture(server, session_id, view)
+        assert status == 200
+        assert payload["view_result"]["state"] == "ACCEPTED", view
+
+    _, payload = _post(server, "/api/multiview/report", {"session_id": session_id})
+    assert _metric(payload["report"], "B01")["status"] == "EVALUATED"
+    assert _metric(payload["report"], "B02")["status"] == "EVALUATED"
+    text = _visible_text(payload["html"])
+    assert "نمای لازم موجود نیست" not in text
+    assert "قطعی نبود" in text  # the view check admits it was not certain
+
+
+def test_refused_capture_is_explained_in_persian_without_internal_codes(server, capture_paths):
+    """A back photo sent as the back view but looking frontal must not leak codes."""
+    session_id = _start(server)
+    _capture(server, session_id, "front")
+    _capture(server, session_id, "side")
+    capture_paths[ViewName.BACK] = capture_paths[ViewName.FRONT]
+    _, captured = _capture(server, session_id, "back")
+    assert captured["view_result"]["state"] == "NEEDS_RETAKE"
+
+    _, payload = _post(server, "/api/multiview/report", {"session_id": session_id})
+    text = _visible_text(payload["html"])
+
+    # 1. no internal identifier reaches the reader
+    assert "view_mismatch" not in text
+    assert re.findall(r"[a-z]+_[a-z_]+", text) == []
+    # 2. a provided capture is never described as a missing view
+    assert "نمای لازم موجود نیست" not in text
+    assert _metric(payload["report"], "B01")["status"] == "NOT_EVALUABLE"
+    assert _metric(payload["report"], "B01")["reason"] == "view_state_needs_retake"
+    # 3. the reason names the retake, in Persian
+    assert "نیازمند اصلاح" in text
+    assert "شبیه نمای خواسته‌شده" in text
+    # 4. one sentence, one place: not repeated in the limitations list
+    assert text.count("شبیه نمای خواسته‌شده") == 1
+    # 5. the summary names the refused view instead of saying "these views"
+    assert "این نماها" not in payload["summary_fa"]
+    assert "نمای پشت نیازمند اصلاح است" in payload["summary_fa"]
+    # 6. counts are written with Persian digits
+    assert re.search(r"[۰-۹]+ شاخص ارزیابی شد", text)
 
 
 def test_replacing_one_capture_keeps_the_other_two(server):

@@ -180,6 +180,25 @@ def test_retake_view_blocks_only_its_own_metrics(tmp_path):
     assert report.metric("B01").evaluated and report.metric("B02").evaluated
 
 
+def test_refused_view_is_not_reported_as_a_missing_view(tmp_path):
+    """A capture that was sent and refused is "not evaluated", not "no view"."""
+    front_looking_back = analyze_view(
+        synthetic_photo(), ViewName.BACK, pose_backend=pose(_write(tmp_path, front_rows(), "b.json"))
+    )
+    report = aggregate(
+        {
+            ViewName.FRONT: _report(ViewName.FRONT, tmp_path, front_rows(), "f.json"),
+            ViewName.BACK: front_looking_back,
+        }
+    )
+    for metric_id in ("B01", "B02"):
+        item = report.metric(metric_id)
+        assert item.status is MetricStatus.NOT_EVALUABLE
+        assert item.value is None
+        assert item.reason == "view_state_needs_retake"
+    assert report.metric("F01").evaluated
+
+
 def test_missing_view_is_unsupported_not_borrowed(tmp_path):
     report = aggregate({ViewName.FRONT: _report(ViewName.FRONT, tmp_path, front_rows(), "f.json")})
     for metric_id in ("B01", "B02", "S01", "S02"):

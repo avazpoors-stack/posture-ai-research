@@ -459,6 +459,12 @@ def compute_sideview_measurements(
     )
 
 
+#: A face this clear means the capture is seen from the front. A value between the
+#: configured landmark floor and this line is treated as "not sure" and never
+#: rejects a photo; it only adds a note to the report.
+FRONT_FACE_VISIBILITY = 0.85
+
+
 def estimate_view(
     landmarks: Optional[LandmarkSet], *, min_visibility: float = 0.6
 ) -> tuple[str, tuple[str, ...]]:
@@ -483,13 +489,42 @@ def estimate_view(
     if torso <= 0:
         return "unknown", ("degenerate_torso",)
     span_ratio = span / torso
-    nose = landmarks.visible("nose", min_visibility)
-    evidence = (f"shoulder_span_ratio:{span_ratio:.2f}",)
+    face_names = (
+        "nose",
+        "left_eye",
+        "right_eye",
+        "mouth_left",
+        "mouth_right",
+        "left_ear",
+        "right_ear",
+    )
+
+    def _visibility(name: str) -> float:
+        point = landmarks.get(name)
+        return float(point.visibility) if point is not None else 0.0
+
+    face_points = sum(1 for name in face_names if _visibility(name) >= min_visibility)
+    # Ears are visible from behind as well, so only the front-facing points count.
+    face_visibility = max(
+        _visibility(name)
+        for name in ("nose", "left_eye", "right_eye", "mouth_left", "mouth_right")
+    )
+    evidence = (
+        f"shoulder_span_ratio:{span_ratio:.2f}",
+        f"face_visibility:{face_visibility:.2f}",
+        f"face_points_visible:{face_points}",
+    )
     if span_ratio <= 0.35:
         return "side", evidence + ("shoulders_foreshortened",)
-    if nose is None:
+
+    # A low-confidence face point on the back of a head is a common mistake, so the
+    # front guess needs a *clear* face. Anything in between is ``unknown``: it never
+    # blocks a capture, because throwing away a good photo is worse than a warning.
+    if face_visibility >= FRONT_FACE_VISIBILITY:
+        return "front", evidence + ("face_landmarks_clear",)
+    if face_visibility < min_visibility:
         return "back", evidence + ("face_landmarks_not_visible",)
-    return "front", evidence + ("face_landmarks_visible",)
+    return "unknown", evidence + ("face_evidence_ambiguous",)
 
 
 def _build_measurements(

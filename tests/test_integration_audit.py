@@ -86,12 +86,36 @@ def test_audit_is_indexed_and_allowed_by_the_isolation_gate():
     assert "docs/INTEGRATION_AUDIT_FA.md" in ISOLATION.read_text(encoding="utf-8")
 
 
-def test_numbers_quoted_in_the_audit_match_the_repository(audit_text):
-    """The counts quoted as the baseline must not be invented."""
+#: What the repository actually contained when phase A was written. The audit is a
+#: dated snapshot, so it must keep quoting *these* numbers even as the repository
+#: grows; the second test checks that growth is the only direction that happened.
+PHASE_A_BASELINE = {"tests": 44, "gates": 7, "routes": 11}
+
+
+def _persian(value: int) -> str:
+    return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
+def test_the_audit_quotes_the_phase_a_baseline(audit_text):
+    """The counts the audit prints are the phase-A measurement, not invented ones."""
+    assert f"{_persian(PHASE_A_BASELINE['tests'])} فایل" in audit_text
+    assert f"{_persian(PHASE_A_BASELINE['gates'])} اسکریپت" in audit_text
+    assert f"{_persian(PHASE_A_BASELINE['routes'])} مسیر" in audit_text
+    assert "وضعیت در تاریخ اجرای ممیزی" in audit_text
+
+
+def test_the_repository_has_not_shrunk_below_the_phase_a_baseline():
+    """A drop below the baseline would mean tests or gates were removed."""
     test_files = len(list((ROOT / "tests").glob("test_*.py")))
     gates = len(list((ROOT / "tools").glob("check_*.py")))
-    routes = len(set(re.findall(r'"(/api/[a-z_/]+)"', (ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8"))))
-    persian = lambda value: str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
-    assert f"{persian(test_files)} فایل" in audit_text
-    assert f"{persian(gates)} اسکریپت" in audit_text
-    assert f"{persian(routes)} مسیر" in audit_text
+    routes = len(
+        set(
+            re.findall(
+                r'"(/api/[a-z_/]+)"',
+                (ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8"),
+            )
+        )
+    )
+    assert test_files >= PHASE_A_BASELINE["tests"]
+    assert gates >= PHASE_A_BASELINE["gates"]
+    assert routes >= PHASE_A_BASELINE["routes"]

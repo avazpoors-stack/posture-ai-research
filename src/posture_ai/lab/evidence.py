@@ -41,6 +41,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 __all__ = [
     "AssessmentStatus",
     "ConfidenceLevel",
+    "VisionSeverity",
     "EvidenceBasis",
     "EvidenceSource",
     "FramingStatus",
@@ -111,6 +112,26 @@ class ConfidenceLevel(str, Enum):
             ConfidenceLevel.HIGH: "زیاد",
             ConfidenceLevel.MODERATE: "متوسط",
             ConfidenceLevel.LOW: "کم",
+        }[self]
+
+
+class VisionSeverity(str, Enum):
+    """How marked a visible finding is, as the vision stage declares it.
+
+    Qualitative on purpose: the model says *how obvious* something looks, never
+    *how large* it is. Fusion uses this to lower confidence, never to compute.
+    """
+
+    NONE = "NONE"
+    MINOR = "MINOR"
+    MARKED = "MARKED"
+
+    @property
+    def label_fa(self) -> str:
+        return {
+            VisionSeverity.NONE: "چشمگیر نیست",
+            VisionSeverity.MINOR: "کمی چشمگیر",
+            VisionSeverity.MARKED: "واضح دیده می‌شود",
         }[self]
 
 
@@ -404,6 +425,11 @@ class VisionObservation:
     limitations: tuple[str, ...] = ()
     source: EvidenceSource = EvidenceSource.VISION_MODEL
     model: str = ""
+    #: Which catalogue metrics this observation speaks to. Declared by the vision
+    #: stage; fusion never guesses from the text, so an unlinked observation
+    #: informs nobody rather than everyone.
+    metric_ids: tuple[str, ...] = ()
+    severity: VisionSeverity = VisionSeverity.NONE
 
     def __post_init__(self) -> None:
         for name in ("observation", "visual_evidence"):
@@ -425,6 +451,9 @@ class VisionObservation:
         if self.possible_occlusion is not None:
             occlusion = str(self.possible_occlusion).strip()
             object.__setattr__(self, "possible_occlusion", occlusion or None)
+        object.__setattr__(self, "metric_ids", _clean_tuple(self.metric_ids, "metric ids"))
+        if not isinstance(self.severity, VisionSeverity):
+            raise TypeError("severity must be a VisionSeverity, not a number or a free string")
 
     @property
     def basis(self) -> EvidenceBasis:

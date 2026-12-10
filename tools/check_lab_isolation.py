@@ -35,6 +35,7 @@ REQUIRED_LAB_DOCS = (
     "docs/DEMO_ANIMATION_FA.md",
     "docs/MULTIVIEW_AUDIT_FA.md",
     "docs/MULTIVIEW_ARCHITECTURE_FA.md",
+    "docs/INTEGRATION_AUDIT_FA.md",
     "docs/IMAGE_QUALITY_GUIDE_FA.md",
     "docs/SCIENTIFIC_INTEGRITY_FA.md",
     "docs/UPGRADE_CHANGELOG_FA.md",

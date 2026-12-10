@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added — موتور تلفیق شواهد (مرحلهٔ C)
+- `lab/multiview/fusion.py`: تلفیق شاهد هندسی و تصویری هر شاخص در یک یافته؛ همیشه ۱۵ یافته، حتی با صفر عکس.
+  - عدد فقط از هندسهٔ نمای خودِ شاخص؛ نه تبدیل، نه میانگین، نه پر کردن جای خالی.
+  - تعارض بین دو نما (جفت‌های `CROSS_VIEW_PAIRS` و آستانهٔ `AGGREGATE_CONFLICT_THRESHOLD_DEG`) هر دو شاخص را به `CONFLICTING_EVIDENCE` می‌برد، مقدار را حذف و هر دو کاندید را با نام نما نگه می‌دارد؛ مقایسه بر اساس قدر مطلق، چون نمای پشت علامت را آینه می‌کند.
+  - نقشهٔ کد دلیل → پنج وضعیت: دید ناکافی ⇒ `INSUFFICIENT_EVIDENCE`، کیفیت/قاب/شکست پردازش ⇒ `NOT_EVALUABLE`، نمای اشتباه/غایب ⇒ `UNSUPPORTED_VIEW`.
+  - اطمینان: پایه `MODERATE`؛ مشاهدهٔ «واضح» آن را به `LOW` کاهش می‌دهد و هر دو شاهد در یافته می‌مانند؛ مسیری به `HIGH` وجود ندارد (`PRE_VALIDATION_CONFIDENCE`).
+  - هر یافتهٔ ارزیابی‌نشده یک جملهٔ فارسی از جدول پیام موجود دارد؛ کد خام فقط در `reason` می‌ماند.
+  - هشدار صریح وقتی مدل بینایی نبوده یا مشاهده‌ای به هیچ شاخصی نسبت داده نشده است.
+- `lab/evidence.py`: `VisionObservation` حالا `metric_ids` و `severity` (`NONE|MINOR|MARKED`) دارد؛ تلفیق متن را تفسیر نمی‌کند و مشاهدهٔ بی‌شاخص را استفاده نمی‌کند.
+- `docs/MULTIVIEW_V2_ARCHITECTURE_FA.md`: بخش ۷ به منطق پیاده‌شده بازنویسی شد و صریح می‌گوید تلفیق هنوز به گزارش/UI وصل نشده و `aggregator.py` مسیر فعلی است.
+- ۲۶ تست در `tests/test_multiview_fusion.py`.
+
 ### Added — قرارداد شواهد مشترک و معماری هدف نسخهٔ ۲.۰ (مرحلهٔ B)
 - `lab/evidence.py`: واژگان مشترک سه منبع شاهد — `EvidenceSource`, `EvidenceBasis`, `ConfidenceLevel` (فقط HIGH/MODERATE/LOW، بدون درصد)، `AssessmentStatus` با پنج وضعیت مأموریت (شامل `INSUFFICIENT_EVIDENCE` و `CONFLICTING_EVIDENCE`)، `FramingStatus`، و قالب‌های `LandmarkEvidence`, `FramingEvidence`, `OcclusionEvidence`, `GeometryEvidence`, `VisionObservation`, `VisionEvidence`, `MetricEvidence`, `ViewEvidence`.
 - قواعدی که در سازنده‌ها اجرا می‌شوند: شاخص `ASSESSED` بدون مقدار و سطح اطمینان ساخته نمی‌شود؛ هر وضعیت دیگر مقدار ندارد (ارزیابی‌نشده هرگز صفر نمی‌شود)؛ خروجی بینایی هیچ فیلد عددی ندارد و متن اندازه‌گیری‌مانند رد می‌شود؛ نقطهٔ تخمینی قابل ترسیم و مبنای مستقیم نیست؛ کد قاب‌بندی ناشناخته `UNKNOWN` است نه `OK`.

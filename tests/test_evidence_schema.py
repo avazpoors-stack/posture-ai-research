@@ -501,11 +501,17 @@ def test_the_architecture_document_names_the_pipeline_and_the_real_modules():
 
 
 def test_the_architecture_document_does_not_claim_unfinished_phases():
+    """Each phase reports its real state: built-but-unwired is not the same as done."""
     text = DOC.read_text(encoding="utf-8")
-    for phase in ("C", "D", "E", "F", "G", "H"):
-        row = next(line for line in text.splitlines() if line.startswith(f"| {phase} —"))
-        assert "انجام نشده" in row, row
-    assert "وجود ندارد" in text  # the fusion engine, stated plainly
+    rows = {
+        line.split("|")[1].strip().split(" — ")[0]: line
+        for line in text.splitlines()
+        if line.startswith("| ") and " — " in line
+    }
+    for phase in ("D", "E", "F", "G", "H"):
+        assert "انجام نشده" in rows[phase], rows[phase]
+    assert "پیاده‌سازی شد" in rows["C"], rows["C"]
+    assert "وصل نشده" in rows["C"], rows["C"]  # implemented, not yet in the report path
 
 
 def test_the_document_is_indexed_and_allowed_by_the_isolation_gate():

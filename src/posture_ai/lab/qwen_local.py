@@ -374,13 +374,14 @@ class QwenLocalClient:
         return parse_vision_payload(parsed, self.model)
 
 
-def create_vision_client(**kwargs):
-    """Pick the vision backend from the environment; Ollama stays the default.
+def create_vision_client(*, backend: Optional[str] = None, **kwargs):
+    """Pick the vision backend; Ollama stays the default.
 
-    ``POSTURE_AI_LAB_VISION_BACKEND`` accepts ``ollama`` (default), ``llama_server``
-    (our own GGUF folder) or ``transformers`` (in-process).
+    ``backend`` is an explicit choice from the request (the UI control); when it is
+    ``None`` the value of ``POSTURE_AI_LAB_VISION_BACKEND`` decides, so existing
+    behaviour is unchanged.
     """
-    backend = os.environ.get(BACKEND_ENV, "ollama").strip().lower()
+    backend = (backend or os.environ.get(BACKEND_ENV, "ollama")).strip().lower()
     model_dir = os.environ.get(MODEL_DIR_ENV)
     if backend in LOCAL_BACKENDS or backend in INPROCESS_BACKENDS:
         local_kwargs = {

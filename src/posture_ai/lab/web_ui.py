@@ -54,6 +54,62 @@ from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 PAGE = ""  # assigned below
 
+#: The three ways the vision model can be reached, in the order the UI lists them.
+VISION_BACKENDS = ("ollama", "llama_server", "transformers")
+VISION_BACKEND_LABEL_FA = {
+    "ollama": "Ollama (سرویس محلی)",
+    "llama_server": "پوشهٔ مدل محلی (llama.cpp)",
+    "transformers": "درون‌برنامه‌ای (transformers)",
+}
+
+#: One Persian sentence per technical reason; codes never reach the reader.
+VISION_REASON_FA = {
+    "ollama_unreachable": "سرویس Ollama پاسخ نمی‌دهد.",
+    "ollama_has_no_models": "هیچ مدلی در Ollama نصب نشده است.",
+    "model_not_pulled": "مدل خواسته‌شده در Ollama دریافت نشده است.",
+    "model_dir_not_configured": "پوشهٔ مدل محلی تنظیم نشده است.",
+    "model_dir_missing": "پوشهٔ مدل محلی پیدا نشد.",
+    "manifest_missing": "فایل شناسنامهٔ مدل در پوشه نیست؛ ابزار آماده‌سازی را اجرا کنید.",
+    "manifest_unreadable": "فایل شناسنامهٔ مدل خوانده نشد.",
+    "manifest_has_no_files": "شناسنامهٔ مدل هیچ فایلی فهرست نکرده است.",
+    "file_missing": "یکی از فایل‌های مدل در پوشه نیست.",
+    "file_hash_mismatch": "فایل مدل با نسخهٔ ثبت‌شده نمی‌خواند.",
+    "llama_server_unreachable": "سرور محلی llama.cpp پاسخ نمی‌دهد.",
+    "transformers_missing": "کتابخانهٔ transformers روی این دستگاه نصب نیست.",
+    "capture_unusable": "کیفیت عکس برای مدل بینایی کافی نبود.",
+    "retake_required_before_vision": "پیش از توصیف تصویری باید عکس تکرار شود.",
+}
+
+
+def vision_reason_fa(reason) -> str:  # noqa: ANN001 - str | None
+    if not reason:
+        return "—"
+    key = str(reason).split(":", 1)[0]
+    return VISION_REASON_FA.get(key, "دلیل فنی در گزارش پشتیبانی ثبت شد.")
+
+
+def vision_backends_payload() -> dict:
+    """Availability of every way to reach the vision model, in Persian."""
+    rows = []
+    for name in VISION_BACKENDS:
+        try:
+            client = create_vision_client(backend=name)
+            available, reason = client.available()
+        except Exception as exc:  # a broken runtime must not break the page
+            client, available, reason = None, False, f"backend_error:{type(exc).__name__}"
+        row = {
+            "name": name,
+            "label_fa": VISION_BACKEND_LABEL_FA[name],
+            "model": getattr(client, "model", None),
+            "available": bool(available),
+            "reason": reason,
+            "reason_fa": vision_reason_fa(reason),
+        }
+        if client is not None and hasattr(client, "describe_backend"):
+            row["details"] = client.describe_backend()
+        rows.append(row)
+    return {"backends": rows, "default": os.environ.get("POSTURE_AI_LAB_VISION_BACKEND", "ollama")}
+
 
 def _health() -> dict:
     engine = create_pose_engine()
@@ -68,7 +124,11 @@ def _health() -> dict:
         "vision_model": client.model,
         "vision_available": vision_ok,
         "vision_reason": vision_reason,
+        "vision_reason_fa": vision_reason_fa(vision_reason),
         "vision_backend": getattr(client, "backend", "ollama"),
+        "vision_backend_label_fa": VISION_BACKEND_LABEL_FA.get(
+            getattr(client, "backend", "ollama"), VISION_BACKEND_LABEL_FA["ollama"]
+        ),
         "notice_fa": LAB_NOTICE_FA,
     }
     if hasattr(client, "describe_backend"):
@@ -207,6 +267,17 @@ def analyze_payload(payload: dict, *, pose_backend=None, vision_client=None) -> 
     requested_backend = payload.get("segmentation_backend")
     if requested_backend is not None and requested_backend not in SEGMENTATION_BACKENDS:
         raise ImageRejected("unknown_segmentation_backend")
+
+    # The vision control: an explicit choice beats the environment, and an unknown
+    # name is refused instead of silently falling back to another model path.
+    requested_vision = payload.get("vision_backend")
+    if requested_vision in (None, ""):
+        requested_vision = None
+    elif requested_vision not in VISION_BACKENDS:
+        raise ImageRejected("unknown_vision_backend")
+    if use_vision and requested_vision is not None and vision_client is None:
+        vision_client = create_vision_client(backend=requested_vision)
+
     report = analyze_image(
         raw,
         pose_backend=pose_backend,
@@ -389,6 +460,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
         elif path == "/api/health":
             self._json(200, _health())
+        elif path == "/api/vision_backends":
+            self._json(200, vision_backends_payload())
         elif path == "/api/segmentation_backends":
             self._json(
                 200,
@@ -471,6 +544,7 @@ _IMAGE_ERRORS_FA = {
     "unknown_view": "نمای انتخاب‌شده معتبر نیست.",
     "session_not_found": "جلسهٔ ارزیابی منقضی شده است؛ لطفاً از ابتدا شروع کنید.",
     "save_unavailable": "ذخیره‌سازی در این نسخه فعال نیست؛ گزارش را دانلود کنید.",
+    "unknown_vision_backend": "روش انتخاب‌شده برای مدل بینایی معتبر نیست.",
 }
 
 
@@ -642,6 +716,8 @@ PAGE = r"""<!DOCTYPE html>
       <div class="guides" id="mvGuides"></div>
       <div class="notice">این ابزار تشخیص پزشکی نیست. اگر نقطه‌ای از بدن با لباس پوشیده باشد، ارزیابی می‌شود که آن نقطه دیده نشده
         و شاخص وابسته «ارزیابی نشد» می‌ماند؛ هیچ عددی جای‌گزین نمی‌شود.</div>
+      <p class="hint">این مسیر سه‌نمایی فقط از MediaPipe برای نقاط بدن و از موتور هندسه برای شاخص‌ها استفاده می‌کند و
+        مدل بینایی را صدا نمی‌زند. برای توصیف تصویری، از «تحلیل تک‌عکس» استفاده کنید.</p>
       <div class="row">
         <button class="primary" id="mvStart">شروع ارزیابی سه‌نمایی</button>
         <span class="hint" id="mvSessionHint">برای شروع، دکمهٔ بالا را بزنید.</span>
@@ -699,8 +775,12 @@ PAGE = r"""<!DOCTYPE html>
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp">
       </div>
       <div class="row">
-        <label class="switch"><input type="checkbox" id="useVision" checked> استفاده از مدل بینایی محلی (در صورت نصب)</label>
+        <label class="switch"><input type="checkbox" id="useVision" checked> فراخوانی هوش مصنوعی برای توصیف تصویری (Qwen)</label>
+        <label class="switch">روش اجرای مدل:
+          <select id="visionBackend"></select>
+        </label>
       </div>
+      <div class="hint" id="visionStatus">در حال بررسی وضعیت مدل بینایی…</div>
       <div class="row">
         <label class="switch" style="gap:8px">روش جداسازی بدن:
           <select id="backend"><option value="">پیش‌فرض تنظیمات</option></select>
@@ -835,6 +915,7 @@ $('run').addEventListener('click', async () => {
       body: JSON.stringify({
         image_base64: state.dataUrl,
         use_vision: $('useVision').checked,
+        vision_backend: $('visionBackend').value || null,
         segmentation_backend: $('backend').value || null
       })
     });
@@ -1073,6 +1154,48 @@ function visionReasonFa(reason) {
   const key = String(reason).split(':')[0];
   return VISION_REASON_FA[key] || 'دلیل فنی در بخش پشتیبانی ثبت شد.';
 }
+
+let VISION_BACKENDS = [];
+
+function updateVisionHint() {
+  const on = $('useVision').checked;
+  $('visionBackend').disabled = !on;
+  if (!on) {
+    $('visionStatus').textContent = 'فقط MediaPipe اجرا می‌شود؛ هیچ مدل بینایی صدا زده نمی‌شود.';
+    return;
+  }
+  const chosen = $('visionBackend').value;
+  if (!chosen) {
+    $('visionStatus').textContent = 'روش پیش‌فرض دستگاه استفاده می‌شود.';
+    return;
+  }
+  const item = VISION_BACKENDS.filter((b) => b.name === chosen)[0];
+  if (!item) {
+    $('visionStatus').textContent = '';
+    return;
+  }
+  $('visionStatus').textContent = item.available
+    ? item.label_fa + ' آماده است؛ مدل: ' + (item.model || '—')
+    : item.label_fa + ' در دسترس نیست: ' + (item.reason_fa || 'دلیل نامشخص') +
+      ' تحلیل با MediaPipe و بدون توصیف تصویری اجرا می‌شود.';
+}
+
+function loadVisionBackends() {
+  fetch('/api/vision_backends').then((r) => r.json()).then((data) => {
+    VISION_BACKENDS = data.backends || [];
+    const select = $('visionBackend');
+    select.innerHTML = '<option value="">پیش‌فرض دستگاه</option>' + VISION_BACKENDS.map((b) =>
+      '<option value="' + b.name + '">' + esc(b.label_fa) + (b.available ? ' ✅' : ' ⛔') + '</option>').join('');
+    if (data.default && VISION_BACKENDS.some((b) => b.name === data.default)) select.value = data.default;
+    updateVisionHint();
+  }).catch(() => {
+    $('visionStatus').textContent = 'وضعیت مدل بینایی خوانده نشد؛ تحلیل بدون توصیف تصویری اجرا می‌شود.';
+  });
+}
+
+$('useVision').addEventListener('change', updateVisionHint);
+$('visionBackend').addEventListener('change', updateVisionHint);
+loadVisionBackends();
 
 fetch('/api/health').then((r) => r.json()).then((h) => {
   const rows = [

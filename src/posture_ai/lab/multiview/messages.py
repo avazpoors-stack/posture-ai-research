@@ -12,7 +12,20 @@ from __future__ import annotations
 
 from typing import Iterable
 
-__all__ = ["GUESS_LABEL_FA", "MESSAGE_FA", "fa_number", "guess_note_fa", "message_for", "messages_for"]
+__all__ = [
+    "GUESS_LABEL_FA",
+    "MESSAGE_FA",
+    "LANDMARK_LABEL_FA",
+    "STAGE_LABEL_FA",
+    "STAGE_STATUS_LABEL_FA",
+    "fa_number",
+    "guess_note_fa",
+    "landmark_label_fa",
+    "message_for",
+    "messages_for",
+    "stage_label_fa",
+    "stage_status_label_fa",
+]
 
 MESSAGE_FA: dict[str, str] = {
     # framing
@@ -25,6 +38,11 @@ MESSAGE_FA: dict[str, str] = {
     "pose_landmarks_unavailable": "نقاط کلیدی بدن با اطمینان کافی استخراج نشدند. لطفاً تصویر واضح‌تری تهیه کنید.",
     "pose_model_file_missing": "موتور تشخیص نقاط بدن روی این سیستم آماده نیست؛ تحلیل هندسی انجام نمی‌شود.",
     "pose_backend_unavailable": "موتور تشخیص نقاط بدن روی این سیستم آماده نیست؛ تحلیل هندسی انجام نمی‌شود.",
+    # A missing engine is not the user's fault: the sentence must not tell them
+    # to retake a photo that was fine.
+    "mediapipe_not_installed": "موتور تشخیص نقاط بدن روی این سیستم نصب نیست؛ این مشکل از عکس شما نیست و هیچ شاخصی برای این نما ساخته نمی‌شود.",
+    "mediapipe_solutions_not_available": "موتور تشخیص نقاط بدن روی این سیستم در دسترس نیست؛ این مشکل از عکس شما نیست و هیچ شاخصی برای این نما ساخته نمی‌شود.",
+    "pose_backend_error": "خطای غیرمنتظره در موتور تشخیص نقاط بدن رخ داد؛ این نما پردازش نشد و هیچ عددی برای آن ساخته نمی‌شود.",
     # image quality
     "resolution_too_low": "وضوح تصویر برای تحلیل کافی نیست. با دوربین اصلی و کیفیت بالاتر عکس بگیرید.",
     "resolution_below_q2_minimum": "وضوح تصویر کمتر از حد لازم است. با دوربین اصلی و کیفیت بالاتر عکس بگیرید.",
@@ -43,12 +61,60 @@ MESSAGE_FA: dict[str, str] = {
     "image_unreadable": "فایل تصویر خوانده نشد. لطفاً عکس را دوباره و در قالب JPG یا PNG بارگذاری کنید.",
 }
 
+#: What each BlazePose point is called in Persian. A reader is told «لگن چپ»,
+#: never ``left_hip``: the code belongs in the developer appendix.
+LANDMARK_LABEL_FA: dict[str, str] = {
+    "nose": "بینی",
+    "left_ear": "گوش چپ",
+    "right_ear": "گوش راست",
+    "left_shoulder": "شانهٔ چپ",
+    "right_shoulder": "شانهٔ راست",
+    "left_hip": "لگن چپ",
+    "right_hip": "لگن راست",
+    "left_knee": "زانوی چپ",
+    "right_knee": "زانوی راست",
+    "left_ankle": "مچ پای چپ",
+    "right_ankle": "مچ پای راست",
+}
+
+#: The stages every capture goes through, named for a person.
+STAGE_LABEL_FA: dict[str, str] = {
+    "quality": "کیفیت تصویر",
+    "pose": "استخراج نقاط بدن",
+    "framing": "کادر و کامل‌بودن بدن",
+    "view": "تطبیق نما",
+    "geometry": "محاسبهٔ هندسی",
+}
+
+#: Stage outcome in plain Persian. «اجرا نشد» is not a failure and not a success.
+STAGE_STATUS_LABEL_FA: dict[str, str] = {
+    "ok": "انجام شد",
+    "degraded": "با محدودیت انجام شد",
+    "blocked": "متوقف شد",
+    "skipped": "اجرا نشد",
+}
+
+
+def landmark_label_fa(name: str) -> str:
+    """Persian name of one landmark, falling back to the point name itself."""
+    return LANDMARK_LABEL_FA.get(str(name), str(name))
+
+
+def stage_label_fa(stage: str) -> str:
+    return STAGE_LABEL_FA.get(str(stage), str(stage))
+
+
+def stage_status_label_fa(status: str) -> str:
+    return STAGE_STATUS_LABEL_FA.get(str(status), str(status))
+
+
 #: Reason prefixes produced by ``geometry_engine._require`` carry landmark names.
 _PREFIX_MESSAGES = (
     ("landmark_estimated_not_observed", "landmark_estimated_not_observed"),
     ("landmark_missing", "pose_landmarks_unavailable"),
     ("landmark_visibility_below_threshold", "pose_landmarks_unavailable"),
     ("landmark_out_of_frame", "capture_framing_failed"),
+    ("pose_backend_error", "pose_backend_error"),
 )
 
 _DEFAULT = "این تصویر برای تحلیل مناسب نیست. لطفاً شرایط عکس‌برداری را بررسی کنید و دوباره تلاش کنید."

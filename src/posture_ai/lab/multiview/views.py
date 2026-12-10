@@ -19,7 +19,13 @@ from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids import cycles
-    from posture_ai.lab.contracts import ImageQuality, LandmarkSet, Measurement, PoseEstimate
+    from posture_ai.lab.contracts import (
+        ImageQuality,
+        LandmarkSet,
+        Measurement,
+        PoseEstimate,
+        StageQuality,
+    )
 
 __all__ = [
     "ViewName",
@@ -158,6 +164,34 @@ class ViewReport:
     occlusion: dict[str, object] = field(default_factory=dict)
     messages_fa: tuple[str, ...] = ()
     limitations: tuple[str, ...] = ()
+    #: Which framing gate failed, if any. Kept as codes so the UI can say what
+    #: to fix and the appendix can show the raw value.
+    framing: tuple[str, ...] = ()
+    #: One record per pipeline stage, so a failure names its own stage instead
+    #: of hiding behind a generic «پردازش ناموفق».
+    stages: tuple["StageQuality", ...] = ()
+    #: Real problems the report must not swallow (a backend that raised, a
+    #: measurement that was silently blocked).
+    warnings: tuple[str, ...] = ()
+    #: What the view guess said, and which stage stopped the capture.
+    view_guess: Optional[str] = None
+    failure: Optional[str] = None
+
+    @property
+    def failed_stage(self) -> Optional["StageQuality"]:
+        """The first stage that stopped this view, if any."""
+        for stage in self.stages:
+            if stage.status == "blocked":
+                return stage
+        return None
+
+    @property
+    def stage_status(self) -> dict[str, str]:
+        return {stage.stage: stage.status for stage in self.stages}
+
+    @property
+    def skipped_stages(self) -> tuple[str, ...]:
+        return tuple(stage.stage for stage in self.stages if stage.status == "skipped")
 
     @property
     def accepted(self) -> bool:

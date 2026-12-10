@@ -23,6 +23,7 @@ from posture_ai.lab.contracts import (
     ImageQuality,
     QualityStatus,
     QUALITY_ORDER,
+    StageQuality,
 )
 from posture_ai.lab.geometry_engine import (
     FRONT_VIEW_LANDMARKS,
@@ -84,6 +85,11 @@ def _measurements_for(view: ViewName, landmarks, *, allowed: bool, reason: str, 
     )
 
 
+def _stage(name: str, status: str, reasons: tuple[str, ...] = ()) -> StageQuality:
+    """One pipeline stage's outcome. ``status`` is ok/degraded/blocked/skipped."""
+    return StageQuality(stage=name, status=status, reasons=tuple(reasons))
+
+
 def _report(
     view: ViewName,
     state: CaptureState,
@@ -94,6 +100,11 @@ def _report(
     occlusion: Optional[dict] = None,
     codes: tuple[str, ...] = (),
     limitations: tuple[str, ...] = (),
+    framing: tuple[str, ...] = (),
+    stages: tuple[StageQuality, ...] = (),
+    warnings: tuple[str, ...] = (),
+    view_guess: Optional[str] = None,
+    failure: Optional[str] = None,
 ) -> ViewReport:
     return ViewReport(
         view=view,
@@ -104,7 +115,15 @@ def _report(
         occlusion=dict(occlusion or {}),
         messages_fa=messages_for(codes),
         limitations=limitations,
+        framing=tuple(framing),
+        stages=tuple(stages),
+        warnings=tuple(warnings),
+        view_guess=view_guess,
+        failure=failure,
     )
+
+
+_SKIPPED = (_stage("pose", "skipped"), _stage("geometry", "skipped"))
 
 
 def analyze_view(
@@ -129,6 +148,8 @@ def analyze_view(
                 view, None, allowed=False, reason="capture_quality_below_q2_measurement_blocked", settings=settings
             ),
             codes=("image_unreadable",),
+            stages=(_stage("quality", "blocked", ("image_unreadable",)),) + _SKIPPED,
+            failure="quality",
         )
 
     quality = assess_quality(loaded.image, policy)
@@ -142,13 +163,21 @@ def analyze_view(
                 view, None, allowed=False, reason="capture_quality_below_q2_measurement_blocked", settings=settings
             ),
             codes=tuple(quality.reasons) or ("capture_quality_below_q2_measurement_blocked",),
+            stages=(
+                _stage("quality", "blocked", tuple(quality.reasons) or ("capture_quality_below_q2_measurement_blocked",)),
+            ) + _SKIPPED,
+            failure="quality",
         )
 
     backend = pose_backend or create_pose_engine()
+    pose_error: Optional[str] = None
     try:
         pose = backend.extract(image_bytes)
-    except Exception:  # a backend bug must not take the whole session down
+    except Exception as exc:  # a backend bug must not take the whole session down
         pose = None
+        # Swallowing this silently would let the app say «پردازش ناموفق» and hide
+        # a real defect; the stage record and the warning keep it visible.
+        pose_error = f"pose_backend_error:{type(exc).__name__}"
     if pose is None:
         return _report(
             view,
@@ -158,6 +187,17 @@ def analyze_view(
                 view, None, allowed=False, reason="pose_landmarks_unavailable", settings=settings
             ),
             codes=("pose_landmarks_unavailable",),
+            stages=(
+                _stage("quality", "ok"),
+                _stage("pose", "blocked", (pose_error or "pose_landmarks_unavailable",)),
+                _stage("geometry", "skipped"),
+            ),
+            warnings=(
+                ("خطای غیرمنتظره در موتور نقاط بدن رخ داد؛ این نما پردازش نشد و هیچ عددی برای آن ساخته نمی‌شود.",)
+                if pose_error
+                else ()
+            ),
+            failure="pose",
         )
 
     if not pose.available:
@@ -171,6 +211,12 @@ def analyze_view(
             ),
             codes=(pose.reason or "pose_landmarks_unavailable",),
             limitations=("بدون نقاط بدن هیچ شاخص هندسی محاسبه نمی‌شود.",),
+            stages=(
+                _stage("quality", "ok"),
+                _stage("pose", "blocked", (pose.reason or "pose_landmarks_unavailable",)),
+                _stage("geometry", "skipped"),
+            ),
+            failure="pose",
         )
 
     landmarks = pose.landmarks
@@ -193,6 +239,12 @@ def analyze_view(
             limitations=(
                 f"تنها {observed} نقطه از ۱۱ نقطه با اطمینان دیده شد؛ محاسبهٔ هندسی انجام نشد.",
             ),
+            stages=(
+                _stage("quality", "ok"),
+                _stage("pose", "degraded", ("pose_landmarks_unavailable",)),
+                _stage("geometry", "skipped"),
+            ),
+            failure="pose",
         )
     framing = framing_reasons(
         landmarks,
@@ -213,6 +265,14 @@ def analyze_view(
             occlusion=occlusion_block(landmarks, observed_min=settings["observed_min"]),
             codes=framing,
             limitations=("کادر یا کامل‌بودن بدن اجازهٔ محاسبهٔ هندسی نداد.",),
+            framing=framing,
+            stages=(
+                _stage("quality", "ok"),
+                _stage("pose", "ok"),
+                _stage("framing", "blocked", framing),
+                _stage("geometry", "skipped"),
+            ),
+            failure="framing",
         )
 
     guess, evidence = estimate_view(landmarks, min_visibility=settings["min_visibility"])
@@ -231,6 +291,15 @@ def analyze_view(
                 guess_note_fa(guess, evidence),
                 "شاخص‌های هندسی‌ای که به این نما وابسته‌اند با نمای نادرست گزارش نمی‌شوند.",
             ),
+            stages=(
+                _stage("quality", "ok"),
+                _stage("pose", "ok"),
+                _stage("framing", "ok"),
+                _stage("view", "blocked", ("view_mismatch",)),
+                _stage("geometry", "skipped"),
+            ),
+            view_guess=guess,
+            failure="view",
         )
 
     measurements = _measurements_for(
@@ -253,6 +322,14 @@ def analyze_view(
                 + ([guess_note_fa(guess, evidence)] if guess == "unknown" else [])
             )
         ),
+        stages=(
+            _stage("quality", "ok"),
+            _stage("pose", "ok"),
+            _stage("framing", "ok"),
+            _stage("view", "ok"),
+            _stage("geometry", "degraded" if blocked_codes else "ok", blocked_codes),
+        ),
+        view_guess=guess,
     )
 
 

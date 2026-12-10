@@ -35,6 +35,7 @@
 | [`DEMO_ANIMATION_FA.md`](DEMO_ANIMATION_FA.md) | کلیپ انیمیشنی خط لوله: شش صحنه، تولید با کد، `docs/assets/lab-demo.gif` |
 | [`MULTIVIEW_AUDIT_FA.md`](MULTIVIEW_AUDIT_FA.md) | ممیزی معماری موجود و شکاف‌ها برای ارتقای چندنمایی (فاز ۰) |
 | [`INTEGRATION_AUDIT_FA.md`](INTEGRATION_AUDIT_FA.md) | ممیزی کد موجود برای ارتقا به معماری یکپارچهٔ نسخهٔ ۲.۰ (مرحلهٔ A) |
+| [`MULTIVIEW_V2_ARCHITECTURE_FA.md`](MULTIVIEW_V2_ARCHITECTURE_FA.md) | معماری هدف نسخهٔ ۲.۰: جریان هشت‌مرحله‌ای، قرارداد شواهد مشترک، معناشناسی شکست (مرحلهٔ B) |
 | [`MULTIVIEW_ARCHITECTURE_FA.md`](MULTIVIEW_ARCHITECTURE_FA.md) | طرح فنی چندنمایی: مدل داده، کاتالوگ شاخص، Aggregator، UI، DB v5 |
 | [`IMAGE_QUALITY_GUIDE_FA.md`](IMAGE_QUALITY_GUIDE_FA.md) | راهنمای عکس‌برداری سه نما و اینکه تصویر نامناسب چه می‌شود |
 | [`SCIENTIFIC_INTEGRITY_FA.md`](SCIENTIFIC_INTEGRITY_FA.md) | قرارداد علمی: نماهای مستقل، بدون میانگین، شاخص‌های ارزیابی‌نشدنی، بدون تشخیص |

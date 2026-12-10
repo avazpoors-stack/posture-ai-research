@@ -27,6 +27,7 @@ __all__ = [
     "MetricStatus",
     "ViewReport",
     "metric_status_for",
+    "reason_status_pairs",
     "TERMINAL_CAPTURE_STATES",
 ]
 
@@ -118,6 +119,15 @@ _REASON_STATUS = (
     ("image_unreadable", MetricStatus.PROCESSING_FAILED),
     ("pose_model_file_missing", MetricStatus.PROCESSING_FAILED),
 )
+
+
+def reason_status_pairs() -> tuple[tuple[str, MetricStatus], ...]:
+    """The reason-code table, for other layers that must not retype it.
+
+    ``lab.evidence`` derives each metric's blocking conditions from this, so a
+    new block reason is picked up everywhere instead of drifting between files.
+    """
+    return tuple(_REASON_STATUS)
 
 
 def metric_status_for(measurement: "Measurement") -> MetricStatus:

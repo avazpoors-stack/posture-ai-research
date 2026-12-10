@@ -508,10 +508,12 @@ def test_the_architecture_document_does_not_claim_unfinished_phases():
         for line in text.splitlines()
         if line.startswith("| ") and " — " in line
     }
-    for phase in ("D", "E", "F", "G", "H"):
+    for phase in ("E", "F", "G", "H"):
         assert "انجام نشده" in rows[phase], rows[phase]
-    assert "پیاده‌سازی شد" in rows["C"], rows["C"]
-    assert "وصل نشده" in rows["C"], rows["C"]  # implemented, not yet in the report path
+    # C and D are built but the printable report still runs the old path.
+    for phase in ("C", "D"):
+        assert "پیاده‌سازی شد" in rows[phase], rows[phase]
+    assert "وصل نشده" in rows["C"], rows["C"]
 
 
 def test_the_document_is_indexed_and_allowed_by_the_isolation_gate():

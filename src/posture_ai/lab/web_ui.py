@@ -39,7 +39,15 @@ from posture_ai.lab.multiview import (
     ViewName,
     analyze_view,
 )
-from posture_ai.lab.multiview.messages import message_for
+from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN
+from posture_ai.lab.geometry_engine import FRONT_VIEW_LANDMARKS
+from posture_ai.lab.multiview.messages import (
+    landmark_label_fa,
+    message_for,
+    messages_for,
+    stage_label_fa,
+    stage_status_label_fa,
+)
 from posture_ai.lab.multiview.report import metric_reason_fa, render_multiview_html_fa
 from posture_ai.lab.qwen_local import create_vision_client
 from posture_ai.lab.silhouette_engine import (
@@ -121,6 +129,10 @@ def _health() -> dict:
         "pose_backend": engine.name,
         "pose_available": pose_ok,
         "pose_reason": pose_reason,
+        # Reader-facing: a missing engine is a system fact, and the raw reason
+        # code belongs in the payload for developers, not on the screen.
+        "pose_reason_fa": message_for(str(pose_reason)) if pose_reason else None,
+        "pose_label_fa": "فعال" if pose_ok else "غیرفعال",
         "vision_model": client.model,
         "vision_available": vision_ok,
         "vision_reason": vision_reason,
@@ -327,6 +339,70 @@ def _decode_image(payload: dict) -> bytes:
     return raw
 
 
+LANDMARK_STATE_FA = {
+    "observed": "دیده شد",
+    "estimated": "تخمینی — دیده نشد",
+    "missing": "در تصویر نبود",
+}
+
+
+def _landmarks_payload(report) -> list[dict]:  # noqa: ANN001 - ViewReport
+    """Per-point visibility, so the UI can show what the model actually saw."""
+    landmarks = report.pose.landmarks if report.pose is not None else None
+    payload = []
+    for name in FRONT_VIEW_LANDMARKS:
+        point = landmarks.get(name) if landmarks is not None else None
+        if point is None:
+            state = "missing"
+            visibility = None
+        else:
+            state = "observed" if point.is_observed(OBSERVED_VISIBILITY_MIN) else "estimated"
+            visibility = round(float(point.visibility), 3)
+        payload.append(
+            {
+                "name": name,
+                "name_fa": landmark_label_fa(name),
+                "state": state,
+                "state_fa": LANDMARK_STATE_FA[state],
+                "visibility": visibility,
+            }
+        )
+    return payload
+
+
+def _stages_payload(report) -> list[dict]:  # noqa: ANN001 - ViewReport
+    """One row per pipeline stage: what ran, what stopped, and why — in Persian."""
+    payload = []
+    for stage in report.stages:
+        payload.append(
+            {
+                "stage": stage.stage,
+                "label_fa": stage_label_fa(stage.stage),
+                "status": stage.status,
+                "status_fa": stage_status_label_fa(stage.status),
+                "codes": list(stage.reasons),
+                "reasons_fa": list(messages_for(stage.reasons)) if stage.reasons else [],
+            }
+        )
+    return payload
+
+
+def _failure_payload(report) -> Optional[dict]:  # noqa: ANN001 - ViewReport
+    """Name the stage that stopped this capture instead of a generic failure."""
+    stage = report.failed_stage
+    if stage is None:
+        return None
+    reasons = messages_for(stage.reasons) if stage.reasons else ()
+    if not reasons:
+        reasons = tuple(report.messages_fa[:1]) or ("این مرحله متوقف شد و دلیل آن ثبت نشده است.",)
+    return {
+        "stage": stage.stage,
+        "label_fa": stage_label_fa(stage.stage),
+        "reason_fa": reasons[0],
+        "reasons_fa": list(reasons),
+    }
+
+
 def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
     measurements = []
     for item in report.measurements:
@@ -342,6 +418,9 @@ def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
                 "reason_fa": message_for(item.reason) if item.reason else "ارزیابی نشد.",
             }
         )
+    occlusion = dict(report.occlusion or {})
+    estimated = list(occlusion.get("estimated") or ())
+    missing = list(occlusion.get("missing") or ())
     return {
         "view": view.value,
         "label_fa": view.label_fa,
@@ -357,6 +436,36 @@ def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
             if report.pose is not None and report.pose.landmarks is not None
             else None
         ),
+        # --- what the UI needs to explain a rejection or a partial result ----
+        "landmarks": _landmarks_payload(report),
+        "framing": {
+            "ok": not report.framing,
+            "codes": list(report.framing),
+            "reasons_fa": list(messages_for(report.framing)) if report.framing else [],
+        },
+        "occlusion": {
+            "observed_fa": [landmark_label_fa(name) for name in occlusion.get("observed") or ()],
+            "estimated_fa": [landmark_label_fa(name) for name in estimated],
+            "missing_fa": [landmark_label_fa(name) for name in missing],
+            "suspected": bool(occlusion.get("clothing_occlusion_suspected", False)),
+            "note_fa": occlusion.get("note_fa"),
+        },
+        "stages": _stages_payload(report),
+        "failure": _failure_payload(report),
+        "warnings_fa": list(report.warnings),
+        "limitations_fa": list(report.limitations),
+        "view_guess": report.view_guess,
+        # Developer appendix: internal codes, never shown in the reader copy.
+        "technical": {
+            "state": report.state.value,
+            "quality_status": report.quality.status.value if report.quality else None,
+            "framing_codes": list(report.framing),
+            "stage_codes": {stage.stage: list(stage.reasons) for stage in report.stages},
+            "measurement_reasons": {
+                item.measurement_id: item.reason for item in report.measurements if item.reason
+            },
+            "view_guess": report.view_guess,
+        },
     }
 
 
@@ -678,6 +787,14 @@ PAGE = r"""<!DOCTYPE html>
   .guide ul { font-size:13px; color:var(--muted); }
   .view-card { border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#0f1a2d; }
   .view-card h3 { font-size:14px; margin:0 0 8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .fail { border:1px solid #7d2f34; background:#2a1418; border-radius:12px; padding:9px 12px; margin:8px 0; font-size:13px; }
+  .fail b { color:#ffb4b4; }
+  .warnbox { border:1px solid #7a5c22; background:#251d0f; border-radius:12px; padding:9px 12px; margin:8px 0; font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px; }
+  .chip { border:1px solid var(--line); border-radius:999px; padding:3px 9px; font-size:12px; color:var(--muted); }
+  .chip.bad { border-color:#7d2f34; color:#ffb4b4; }
+  .chip.warn { border-color:#7a5c22; color:#ffd28a; }
+  .chip.good { border-color:#2f6b46; color:#a7e0bd; }
   .fig-slot { position:relative; margin-top:10px; max-width:300px; }
   .fig-slot img { width:100%; border-radius:10px; display:block; }
   .fig-slot .skel { position:absolute; inset:0; pointer-events:none; }
@@ -1199,8 +1316,8 @@ loadVisionBackends();
 
 fetch('/api/health').then((r) => r.json()).then((h) => {
   const rows = [
-    ['موتور نقاط بدن', h.pose_backend + (h.pose_available ? ' ✅' : ' ⛔')],
-    ['دلیل نبود موتور', visionReasonFa(h.pose_reason)],
+    ['موتور نقاط بدن', (h.pose_label_fa || '—') + (h.pose_available ? ' ✅' : ' ⛔')],
+    ['دلیل نبود موتور', h.pose_reason_fa || '—'],
     ['مدل بینایی', h.vision_model + (h.vision_available ? ' ✅' : ' ⛔')],
     ['دلیل نبود مدل', visionReasonFa(h.vision_reason)],
     ['مسیر اجرای مدل بینایی', h.vision_backend === 'llama_server' ? 'سرور محلی llama.cpp'
@@ -1209,11 +1326,16 @@ fetch('/api/health').then((r) => r.json()).then((h) => {
     ['نسخه', h.version]
   ];
   $('health').innerHTML = '<table><tbody>' + rows.map(([k, v]) =>
-    '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>').join('') + '</tbody></table>';
+    '<tr><th>' + esc(k) + '</th><td>' + esc(v) + '</td></tr>').join('') + '</tbody></table>' +
+    (h.pose_available ? '' : '<details class="tech"><summary>راهنمای فنی فعال‌سازی موتور</summary>' +
+      '<div class="hint">' + esc(techHint) + '</div></details>');
+  const techHint = 'برای فعال‌سازی موتور نقاط بدن: pip install "mediapipe==0.10.15" ' +
+    'یا مسیر فایل مدل .task را در POSTURE_AI_POSE_MODEL بگذار.';
   if (!h.pose_available) {
     document.getElementById('notice').textContent =
-      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. موتور نقاط بدن در این محیط فعال نیست (' + visionReasonFa(h.pose_reason) + '). ' +
-      'برای فعال‌سازی: pip install "mediapipe==0.10.15" یا مسیر مدل .task را در POSTURE_AI_POSE_MODEL بگذار.';
+      'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. موتور نقاط بدن در این محیط فعال نیست: ' +
+      (h.pose_reason_fa || 'دلیل آن ثبت نشده است.') +
+      ' تا فعال‌شدن آن، هیچ شاخص هندسی ساخته نمی‌شود. راهنمای فنی در جدول وضعیت موتورها آمده است.';
   } else if (!h.vision_available) {
     document.getElementById('notice').textContent =
       'این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است. مدل بینایی محلی در دسترس نیست (' + visionReasonFa(h.vision_reason) + '); تحلیل هندسی به‌تنهایی اجرا می‌شود.';
@@ -1288,6 +1410,54 @@ function mvShow(step) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function mvStageChip(stage) {
+  const tone = stage.status === 'ok' ? 'good'
+    : (stage.status === 'blocked' ? 'bad' : 'warn');
+  return '<span class="chip ' + tone + '">' + esc(stage.label_fa) + ': ' + esc(stage.status_fa) + '</span>';
+}
+
+function mvLandmarkChip(item) {
+  const tone = item.state === 'observed' ? 'good' : (item.state === 'estimated' ? 'warn' : 'bad');
+  return '<span class="chip ' + tone + '">' + esc(item.name_fa) + ' — ' + esc(item.state_fa) + '</span>';
+}
+
+function mvVisibilityText(value) {
+  if (value === null || value === undefined) return '—';
+  return mvFarsiDigits(String(Math.round(Number(value) * 100))) + '٪';
+}
+
+function mvTechDetails(result) {
+  const tech = result.technical || {};
+  let html = '<details class="tech"><summary>جزئیات فنی (برای پیگیری خطا)</summary>';
+  html += '<div class="hint">این بخش برای عیب‌یابی است و در گزارش خواننده نمی‌آید.</div>';
+  if (result.stages && result.stages.length) {
+    html += '<table><thead><tr><th>مرحله</th><th>وضعیت</th><th>کد</th></tr></thead><tbody>';
+    result.stages.forEach((stage) => {
+      const codes = (stage.codes && stage.codes.length) ? stage.codes.join('، ') : '—';
+      html += '<tr><td>' + esc(stage.label_fa) + '</td><td>' + esc(stage.status) +
+        '</td><td class="hint">' + esc(codes) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  if (result.landmarks && result.landmarks.length) {
+    html += '<table><thead><tr><th>نقطه</th><th>کد</th><th>دید</th><th>وضعیت</th></tr></thead><tbody>';
+    result.landmarks.forEach((item) => {
+      html += '<tr><td>' + esc(item.name_fa) + '</td><td class="hint">' + esc(item.name) +
+        '</td><td>' + esc(mvVisibilityText(item.visibility)) + '</td><td>' + esc(item.state) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  if (result.technical && result.technical.measurement_reasons) {
+    const reasons = Object.keys(result.technical.measurement_reasons);
+    if (reasons.length) {
+      html += '<div class="hint">دلیل خام شاخص‌های ارزیابی‌نشده:</div><ul>' + reasons.map((id) =>
+        '<li class="hint">' + esc(id) + ': ' + esc(result.technical.measurement_reasons[id]) + '</li>').join('') + '</ul>';
+    }
+  }
+  html += '</details>';
+  return html;
+}
+
 function mvBindCard(result) {
   if (!result) return '';
   const tone = result.state === 'ACCEPTED' ? 'b-good'
@@ -1296,20 +1466,43 @@ function mvBindCard(result) {
     '<span class="badge ' + tone + '">' + esc(result.state_label_fa) + '</span>' +
     (result.quality_label_fa ? '<span class="hint">کیفیت تصویر: ' + esc(result.quality_label_fa) + '</span>' : '') +
     '</h3>';
+  if (result.failure) {
+    html += '<div class="fail"><b>تحلیل این نما در مرحلهٔ «' + esc(result.failure.label_fa) + '» متوقف شد.</b><br>' +
+      esc(result.failure.reason_fa) + '</div>';
+  }
   if (result.messages_fa && result.messages_fa.length) {
     html += '<ul>' + result.messages_fa.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+  }
+  if (result.warnings_fa && result.warnings_fa.length) {
+    html += '<div class="warnbox"><b>هشدار اجرایی:</b><ul>' +
+      result.warnings_fa.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul></div>';
+  }
+  if (result.stages && result.stages.length) {
+    html += '<div class="hint">مراحل این تصویر:</div><div class="chips">' +
+      result.stages.map(mvStageChip).join('') + '</div>';
+  }
+  if (result.occlusion && (result.occlusion.estimated_fa.length || result.occlusion.missing_fa.length)) {
+    html += '<div class="chips">' +
+      result.occlusion.estimated_fa.map((name) => '<span class="chip warn">تخمینی: ' + esc(name) + '</span>').join('') +
+      result.occlusion.missing_fa.map((name) => '<span class="chip bad">دیده نشد: ' + esc(name) + '</span>').join('') +
+      '</div>';
   }
   if (result.measurements && result.measurements.length) {
     html += '<table><thead><tr><th>شاخص</th><th>مقدار</th><th>توضیح</th></tr></thead><tbody>';
     result.measurements.forEach((item) => {
       const value = item.value === null || item.value === undefined
         ? '—'
-        : '<span class="n">' + esc(String(item.value)) + '</span> ' + esc(item.unit_label_fa);
+        : '<span class="n">' + esc(mvFarsiDigits(String(item.value))) + '</span> ' + esc(item.unit_label_fa);
       const note = item.reason_fa || '—';
       html += '<tr><td>' + esc(item.name_fa) + '</td><td>' + value + '</td><td class="hint">' + esc(note) + '</td></tr>';
     });
     html += '</tbody></table>';
   }
+  if (result.limitations_fa && result.limitations_fa.length) {
+    html += '<div class="hint">محدودیت‌های این نما:</div><ul class="hint">' +
+      result.limitations_fa.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+  }
+  html += mvTechDetails(result);
   html += '</div>';
   return html;
 }
@@ -1415,8 +1608,11 @@ async function mvReview() {
       const tone = result.state === 'ACCEPTED' ? 'b-good'
         : (result.state === 'NEEDS_RETAKE' ? 'b-bad' : 'b-warn');
       const message = (result.messages_fa || [])[0] || 'مشکلی ثبت نشد.';
+      const where = result.failure
+        ? '<div class="fail">متوقف در مرحلهٔ «' + esc(result.failure.label_fa) + '»</div>'
+        : '';
       return head + '<span class="badge ' + tone + '">' + esc(result.state_label_fa) + '</span></h3>' +
-        '<div class="hint">' + esc(message) + '</div>' +
+        '<div class="hint">' + esc(message) + '</div>' + where +
         '<div class="row"><button data-mv-fix="' + view + '">اصلاح این تصویر</button></div></div>';
     }).join('');
     const coverage = mv.report && mv.report.coverage ? mv.report.coverage : {};

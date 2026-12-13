@@ -18,6 +18,10 @@
 - `tools/export_badane_content.py`: خروجی `programs.json` / `exercises.json` / `manifest.json` بیرون از ریپو.
 - `tests/test_coach_badane.py`: ۸ تست (نگاشت، بازه، واحد، withheld، ادغام).
 - `docs/BADANE_INTEGRATION_FA.md`: بررسی کد اپ بدنه، شکاف‌ها، قرارداد API، فازها و فایل‌های لازم. با ادغام فهرست ۲۸ حرکتی اپ، کاتالوگ به ۱۴۰ حرکت می‌رسد.
+- `coach/api.py`: روتر اختیاری FastAPI با `GET /coach/options` و `POST /coach/program` (فرمت `badane`/`raw`)، وابستگی احراز هویت تزریقی، سقف روزانهٔ هر کاربر، و خطاهای ۴۲۲/۴۲۹ با `message_fa`.
+- `tools/vendor_coach_for_badane.py`: کپی موتور در `server/posture_ai/` اپ بدنه + ساخت `coach_routes.py` با `get_current_user` خود اپ + تست دود.
+- `integrations/badane/`: راهنمای نصب گام‌به‌گام، `CoachService` فلاتر (کش آفلاین، حالت withheld) و صفحهٔ مربی؛ فایل‌های فلاتر در این محیط کامپایل نشده‌اند.
+- `tests/test_coach_api.py`: ۱۱ تست HTTP. مجموع تست‌ها ۷۳۷.
 
 ### Added — دیده‌شدن شکست‌ها در برنامه و اتصال موتورها به قرارداد مشترک (مرحلهٔ D)
 - `multiview/views.py`: `ViewReport` حالا `stages`, `framing`, `warnings`, `view_guess`, `failure` دارد، با خصیصه‌های `failed_stage`, `stage_status`, `skipped_stages`.

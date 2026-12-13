@@ -123,6 +123,17 @@ _SPLIT_6 = (
     ("پای ب", "legs"),
 )
 
+#: Movement patterns whose slot should carry a compound movement when possible.
+COMPOUND_PATTERNS = {
+    "squat",
+    "hinge",
+    "lunge",
+    "horizontal_push",
+    "vertical_push",
+    "horizontal_pull",
+    "vertical_pull",
+}
+
 SPLIT_NAMES_FA = {
     2: "تمام بدن، دو روز در هفته",
     3: "تمام بدن یا پوش/کشش/پا، سه روز در هفته",
@@ -232,6 +243,19 @@ def _select_exercise(
         equipped = [item for item in pool if item.equipment != "bodyweight"]
         if equipped:
             pool = equipped
+        if pattern in COMPOUND_PATTERNS:
+            compounds = [item for item in pool if item.kind == "compound"]
+            if compounds:
+                pool = compounds
+        if ctx.profile.goal.value == "strength" and pattern == "hinge":
+            hamstrings = [item for item in pool if item.muscle == "hamstrings"]
+            if hamstrings:
+                pool = hamstrings
+        if ctx.profile.goal.value == "strength" and pattern in COMPOUND_PATTERNS:
+            best = max(item.difficulty for item in pool)
+            strongest = [item for item in pool if item.difficulty == best]
+            if strongest:
+                pool = strongest
         if ctx.emphasis.prefer_supported:
             pool.sort(key=lambda item: (not item.supported, item.id))
         else:
@@ -270,7 +294,7 @@ def _prescribe(
     if ctx.profile.session_minutes <= 30:
         sets = min(sets, 2)
     elif ctx.profile.session_minutes <= 45:
-        sets = min(sets, 4)
+        sets = min(sets, 3)
     if ctx.conservative:
         sets = max(2, sets - 1)
         rpe = min(rpe, ctx.cap)
@@ -373,7 +397,7 @@ def _build_days(
         selected = slots[:count]
 
         # The core slot is kept whenever the session allows four exercises.
-        if "core" in slots and "core" not in selected and count >= 4:
+        if "core" in slots and "core" not in selected and count >= 5:
             selected[-1] = "core"
 
         # At most one posture-driven extra slot, and only when time permits.

@@ -13,6 +13,12 @@
 - `tools/run_coach_program.py`، `tools/check_coach_policy.py`، `examples/coach_profile.example.json`، صفحهٔ `/coach` و مسیرهای `/api/coach/*` در رابط وب.
 - ۷۵ تست جدید در `tests/test_coach_*.py` و دو سند فارسی `docs/COACH_V1_FA.md` و `docs/COACH_LLM_FA.md`.
 
+### Added — پل اپ «بدنه» و گزارش اتصال
+- `coach/badane.py`: تبدیل برنامهٔ مربی به شمای `WorkoutProgram` اپ بدنه (`reps` = کف بازهٔ فارسی، `repsLabel`/`unitFa`/`nameFa`/`noteFa` برای نمایش)، کاتالوگ ۱۱۶ حرکتی در شمای `exercises.json`، ادغام بدون حذف حرکات قدیمی، و صادرنکردن جلسه برای برنامهٔ withheld.
+- `tools/export_badane_content.py`: خروجی `programs.json` / `exercises.json` / `manifest.json` بیرون از ریپو.
+- `tests/test_coach_badane.py`: ۸ تست (نگاشت، بازه، واحد، withheld، ادغام).
+- `docs/BADANE_INTEGRATION_FA.md`: بررسی کد اپ بدنه، شکاف‌ها، قرارداد API، فازها و فایل‌های لازم. با ادغام فهرست ۲۸ حرکتی اپ، کاتالوگ به ۱۴۰ حرکت می‌رسد.
+
 ### Added — دیده‌شدن شکست‌ها در برنامه و اتصال موتورها به قرارداد مشترک (مرحلهٔ D)
 - `multiview/views.py`: `ViewReport` حالا `stages`, `framing`, `warnings`, `view_guess`, `failure` دارد، با خصیصه‌های `failed_stage`, `stage_status`, `skipped_stages`.
 - `multiview/engine.py`: هر مسیر شکست مرحلهٔ خودش را ثبت می‌کند (کیفیت، نقاط بدن، کادر، تطبیق نما، هندسه) و شکست یک نما دو نمای دیگر را تحت‌تأثیر نمی‌گذارد. استثنای بک‌اند نقاط بدن دیگر بلعیده نمی‌شود: کد `pose_backend_error:<Type>` و هشدار فارسی ثبت می‌شود.

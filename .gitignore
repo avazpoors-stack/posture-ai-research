@@ -37,3 +37,6 @@ lab_artifacts/
 
 # Local Windows exhibition environment
 .venv-exhibition/
+
+# بستهٔ خروجی اپ — داخل گیت نگه داشته نمی‌شود
+/deliverables/

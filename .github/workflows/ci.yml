@@ -44,6 +44,8 @@ jobs:
         run: python tools/check_p1_specification_gate.py
       - name: Enforce lab isolation gate
         run: python tools/check_lab_isolation.py
+      - name: Validate coach policy and narration guardrails
+        run: python tools/check_coach_policy.py
       - name: Validate dataset manifest and licences
         run: python tools/validate_dataset.py
       - name: Validate expert-dataset protocol

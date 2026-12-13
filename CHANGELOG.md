@@ -14,6 +14,7 @@
 - `integrations/badane/flutter/test/local_llm_test.dart` + `fixtures/local_llm_cases.json`: تست Dart با همان مخزن نمونه‌ها؛ در این محیط اجرا نشده (Dart SDK نیست).
 - `tests/test_local_llm_tooling.py` (۱۴ تست) و یک تست Range/`.task` در `tests/test_models_api.py`.
 - `docs/LOCAL_LLM_VALIDATION_FA.md`: گزارش جدولی تست‌ها، شواهد، ایرادهای باقی‌مانده و سطح اطمینان.
+- `tools/colab_local_llm_validation.ipynb`: نوت‌بوک Colab برای همان کارهایی که در این محیط ممکن نبود — نصب Flutter و `flutter analyze`/`flutter test` روی خودِ اپ، دانلود مدل `.task` واقعی و بازرسی ساختار، و گزارش صادقانهٔ نبودِ استنتاج روی Linux. بیلد APK اختیاری و خاموش است.
 
 ### Added — اجرای مدل دانلودشده روی خود گوشی (اندروید)
 - `LlmBridge.kt` (کانال `ir.badane/llm`): بارگذاری `.task` با MediaPipe LLM Inference از `filesDir/models/`، تولید متن روی ترد جدا، رد درخواست هم‌زمان با `busy`، آزادسازی در `onDestroy`؛ بارگذاری یک‌بار و ماندگار بین درخواست‌ها.

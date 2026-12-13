@@ -448,6 +448,10 @@ python tools/local_llm_harness.py inspect --model server/models/<file>.task
 > و «قالب اجرا نمی‌شود».
 >
 > گزارش کامل: `docs/LOCAL_LLM_VALIDATION_FA.md`.
+>
+> **در Google Colab:** `tools/colab_local_llm_validation.ipynb` را باز کن؛ Flutter را نصب
+> می‌کند، `flutter analyze` و `flutter test` را روی خودِ اپ اجرا می‌کند، یک مدل `.task`
+> واقعی را دانلود و بازرسی می‌کند و اگر استنتاج روی Linux ممکن نبود، همان را می‌نویسد.
 
 ## ۱۱. چه چیزی این‌جا کامپایل نشده
 

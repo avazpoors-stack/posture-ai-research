@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -34,6 +35,19 @@ class LlmBridge(
 
     init {
         channel.setMethodCallHandler { call, result -> handle(call, result) }
+    }
+
+    companion object {
+        /** طول کش: ورودی + خروجی. برای دو جمله فارسی کافی و حافظه را کوچک نگه می‌دارد. */
+        private const val MAX_TOKENS = 1024
+
+        /** باید ≤ سقف موتور بماند (پیش‌فرض ۴۰). */
+        private const val TOP_K = 40
+        private const val TOP_P = 0.9f
+
+        /** خروجی کم‌نوسان؛ با seed ثابت تا حد امکان بازتولیدپذیر. */
+        private const val TEMPERATURE = 0.4f
+        private const val RANDOM_SEED = 101
     }
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
@@ -80,12 +94,13 @@ class LlmBridge(
                     throw IllegalStateException("model_missing")
                 }
                 closeEngine()
+                // سطح موتور: فقط مسیر مدل، طول کش و سقف top-K.
+                // دما/top-K/seed روی «نشست» تنظیم می‌شوند، نه اینجا — این سه
+                // متد روی LlmInferenceOptions وجود ندارند و بیلد را می‌شکنند.
                 val options = LlmInference.LlmInferenceOptions.builder()
                     .setModelPath(path)
-                    .setMaxTokens(1024)
-                    .setTopK(40)
-                    .setTemperature(0.7f)
-                    .setRandomSeed(101)
+                    .setMaxTokens(MAX_TOKENS)
+                    .setMaxTopK(TOP_K)
                     .build()
                 created = LlmInference.createFromOptions(context, options)
                 engine = created
@@ -121,13 +136,31 @@ class LlmBridge(
             return
         }
         worker.execute {
+            var session: LlmInferenceSession? = null
             try {
-                val text = current.generateResponse(prompt)
+                // یک نشست تازه برای هر درخواست: زمینه بین درخواست‌ها منتقل نمی‌شود
+                // و دما/seed ثابت، خروجی را تا حد امکان بازتولیدپذیر می‌کند.
+                session = LlmInferenceSession.createFromOptions(
+                    current,
+                    LlmInferenceSession.LlmInferenceSessionOptions.builder()
+                        .setTopK(TOP_K)
+                        .setTopP(TOP_P)
+                        .setTemperature(TEMPERATURE)
+                        .setRandomSeed(RANDOM_SEED)
+                        .build()
+                )
+                session.addQueryChunk(prompt)
+                val text = session.generateResponse()
                 main.post { result.success(text) }
             } catch (problem: Throwable) {
                 val message = problem.message ?: problem.javaClass.simpleName
                 main.post { result.error("generate_failed", message, null) }
             } finally {
+                try {
+                    session?.close()
+                } catch (_: Throwable) {
+                    // close() تنها وقتی خطا می‌دهد که نسل قبلی هنوز قفل باشد
+                }
                 busy.set(false)
             }
         }

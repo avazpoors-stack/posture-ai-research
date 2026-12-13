@@ -163,22 +163,44 @@ class LocalLlmService {
 
   static const MethodChannel _channel = MethodChannel('ir.badane/llm');
 
-  Future<ModelInfo?> readyModel({String? token}) async {
+  /// اولین مدل آمادهٔ قابل اجرا. فقط `.task` — هر قالب دیگری روی گوشی اجرا نمی‌شود
+  /// و اگر همان فایل انتخاب شود، خطای بومی فقط وقت کاربر را می‌گیرد.
+  Future<ModelInfo?> readyModel({String? token}) async => (await pickModel(token: token)).model;
+
+  /// انتخاب مدل + دلیل فارسی وقتی مدلی قابل اجرا نیست.
+  ///
+  /// «مدلی نیست» و «مدل هست ولی قالبش اجرا نمی‌شود» دو پیام متفاوت‌اند؛ یکی
+  /// کاربر را به دانلود می‌فرستد و دیگری به دانلود دوباره با فایل درست.
+  Future<({ModelInfo? model, String reason})> pickModel({String? token}) async {
     try {
       final all = await models.list(token: token);
-      final candidates = all
-          .where((m) => m.kind == 'llm' && m.available)
-          .where((m) => m.fileName.isEmpty || m.fileName.toLowerCase().endsWith('.task'))
+      final llm = all.where((m) => m.kind == 'llm' && m.available).toList();
+      final tasks = llm
+          .where((m) => m.fileName.toLowerCase().endsWith('.task'))
           .toList();
-      for (final model in candidates) {
-        if (await models.status(model) == ModelStatus.ready) return model;
+      for (final model in tasks) {
+        if (await models.status(model) == ModelStatus.ready) {
+          return (model: model, reason: '');
+        }
       }
-    } on ModelException {
-      return null;
+      for (final model in llm) {
+        if (await models.status(model) == ModelStatus.ready) {
+          return (
+            model: null,
+            reason: 'فایل مدل پسوند .task ندارد و روی گوشی اجرا نمی‌شود؛ '
+                'از بخش مدل دوباره دانلودش کن.',
+          );
+        }
+      }
+      return (
+        model: null,
+        reason: 'هنوز مدلی روی گوشی دانلود و آماده نشده است.',
+      );
+    } on ModelException catch (error) {
+      return (model: null, reason: error.messageFa);
     } on Object {
-      return null;
+      return (model: null, reason: 'فهرست مدل‌ها خوانده نشد.');
     }
-    return null;
   }
 
   /// وضعیت بومی (RAM کل، SDK). برای پیش‌بررسی و پیام‌های صادقانه.
@@ -253,12 +275,20 @@ class LocalLlmService {
     String? token,
   }) async {
     final fallback = templateNarration(program);
-    final chosen = model ?? await readyModel(token: token);
+    var chosen = model;
+    var missingReason = '';
+    if (chosen == null) {
+      final picked = await pickModel(token: token);
+      chosen = picked.model;
+      missingReason = picked.reason;
+    }
     if (chosen == null) {
       return CoachNarration(
         text: fallback,
         source: NarrationSource.template,
-        reasonFa: 'هنوز مدلی روی گوشی دانلود و آماده نشده است.',
+        reasonFa: missingReason.isEmpty
+            ? 'هنوز مدلی روی گوشی دانلود و آماده نشده است.'
+            : missingReason,
       );
     }
     try {
@@ -279,6 +309,12 @@ class LocalLlmService {
         text: fallback,
         source: NarrationSource.template,
         reasonFa: 'پاسخ مدل دیر رسید؛ متن آماده نمایش داده شد.',
+      );
+    } on ModelException catch (error) {
+      return CoachNarration(
+        text: fallback,
+        source: NarrationSource.template,
+        reasonFa: error.messageFa,
       );
     } on LocalLlmException catch (error) {
       return CoachNarration(

@@ -351,6 +351,7 @@
 - `src/posture_ai/lab/api.py` — endpoint پاسچر یک تا سه‌عکسی با پشتیبانی پشت/نیم‌رخ.
 - `src/posture_ai/coach/models_api.py` — manifest (به‌همراه `fileName`) و دانلود مدل با بررسی SHA-256.
 - `integrations/badane/android/` + `local_llm.dart` — اجرای مدل روی گوشی: پل `ir.badane/llm`، بارگذاری `.task`، تولید متن روی ترد جدا، بازبینی خروجی و بازگشت صادقانه به متن آماده.
+- `tools/check_local_llm_android.py` + `tools/local_llm_harness.py` — گیت و harness مستقل: تطابق با API واقعی MediaPipe، سازهٔ `.task`، گارد خروجی، ماتریس جایگزینی. گزارش: `docs/LOCAL_LLM_VALIDATION_FA.md`.
 - اجرای واقعی روی `exercises.json` خود اپ: ۱۴۰ حرکت، ۳ جلسه، خروجی معتبر.
 
 > فایل‌های فلاتر و کاتلین در این محیط کامپایل نشده‌اند (Flutter/Dart/Android SDK موجود نیست)؛ Dart فقط با tree-sitter parse شده (۰ خطا). پیش از merge باید `flutter analyze && flutter test` و `./gradlew assembleDebug` در چک‌اوت اپ اجرا شود. سرور با ۷۵۵ تست + `TestClient` روی manifest تأیید شده است.

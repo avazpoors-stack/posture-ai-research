@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Fixed — دو ایراد پیش از بیلد در مسیر مدل روی دستگاه
+- `LlmBridge.kt`: `setTopK`/`setTemperature`/`setRandomSeed` روی `LlmInferenceOptions` وجود ندارند و بیلد را می‌شکستند؛ تنظیمات نمونه‌برداری به `LlmInferenceSessionOptions` منتقل شد و برای هر درخواست یک نشست تازه با seed ثابت ساخته و بسته می‌شود.
+- `local_llm.dart`: انتخاب مدل فقط `.task` را قبول می‌کند و «مدلی نیست» را از «قالب اجرا نمی‌شود» جدا می‌کند (دلیل فارسی صریح).
+
+### Added — اعتبارسنجی هوش مصنوعی محلی و ابزار قابل اجرا در CI
+- `tools/check_local_llm_android.py`: ۳۵ چک ایستا — هم‌خوانی با API واقعی MediaPipe (سورس رسمی)، Gradle (`tasks-genai`، `minSdk 24`)، ProGuard، Manifest، قرارداد کانال Dart↔Kotlin، جداسازی ترد اصلی و قفل تک‌درخواستی؛ دو تست منفی هم دارد.
+- `tools/local_llm_harness.py`: بازرسی ساختار `.task` (ZIP با `TF_LITE_PREFILL_DECODE`/`TOKENIZER_MODEL`/`METADATA`)، اجرای مخزن گارد، هم‌نظری regex با ECMAScript در Node، بررسی پرامپت/متن آماده، ماتریس خطا→متن آماده، و گزارش صریح وقتی استنتاج در محیط ممکن نیست.
+- `integrations/badane/flutter/test/local_llm_test.dart` + `fixtures/local_llm_cases.json`: تست Dart با همان مخزن نمونه‌ها؛ در این محیط اجرا نشده (Dart SDK نیست).
+- `tests/test_local_llm_tooling.py` (۱۴ تست) و یک تست Range/`.task` در `tests/test_models_api.py`.
+- `docs/LOCAL_LLM_VALIDATION_FA.md`: گزارش جدولی تست‌ها، شواهد، ایرادهای باقی‌مانده و سطح اطمینان.
+
 ### Added — اجرای مدل دانلودشده روی خود گوشی (اندروید)
 - `LlmBridge.kt` (کانال `ir.badane/llm`): بارگذاری `.task` با MediaPipe LLM Inference از `filesDir/models/`، تولید متن روی ترد جدا، رد درخواست هم‌زمان با `busy`، آزادسازی در `onDestroy`؛ بارگذاری یک‌بار و ماندگار بین درخواست‌ها.
 - گِرِیدل: `com.google.mediapipe:tasks-genai:0.10.27`، `minSdkVersion = 24` (پیش‌فرض فلاتر ۲۱ بود و بارگذاری مدل را می‌شکست)، قواعد ProGuard برای JNI، و `largeHeap` در manifest.

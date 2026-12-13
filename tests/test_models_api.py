@@ -105,3 +105,37 @@ def test_auth_can_be_required(tmp_path):
     response = client.get("/api/v1/models")
     assert response.status_code == 401
     assert response.json()["detail"]["code"] == "auth_required"
+
+
+def test_task_model_resumes_with_range(tmp_path):
+    """The app resumes a half download with Range; a .task model must serve 206."""
+    models = tmp_path / "models"
+    models.mkdir()
+    payload = b"TFL3" + bytes(range(256)) * 64
+    (models / "gemma3-1b-it-int4.task").write_bytes(payload)
+    entry = {
+        "id": "gemma-3-1b-it-int4",
+        "name_fa": "مدل روایت",
+        "file": "gemma3-1b-it-int4.task",
+        "license": "Gemma Terms of Use",
+        "kind": "llm",
+        "min_ram_mb": 4096,
+        "description_fa": "روی گوشی اجرا می‌شود",
+    }
+    (models / "manifest.json").write_text(json.dumps([entry]), encoding="utf-8")
+    client = _client(models)
+
+    item = client.get("/api/v1/models").json()[0]
+    assert item["fileName"] == "gemma3-1b-it-int4.task"
+    assert item["available"] is True
+    assert item["sizeBytes"] == len(payload)
+
+    full = client.get("/api/v1/models/gemma-3-1b-it-int4/file")
+    assert full.status_code == 200
+
+    partial = client.get(
+        "/api/v1/models/gemma-3-1b-it-int4/file",
+        headers={"Range": "bytes=1000-"},
+    )
+    assert partial.status_code == 206
+    assert partial.content == payload[1000:]

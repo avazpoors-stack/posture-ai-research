@@ -20,8 +20,11 @@ integrations/badane/
 │       ├── ai_screen.dart            ← فرم برنامه + کارت «توضیح مربی»
 │       ├── posture_screen.dart       ← ۱ تا ۳ عکس
 │       └── model_screen.dart         ← دانلود و آزمایش اجرای مدل
-└── android/app/src/main/kotlin/ir/badane/
-    └── LlmBridge.kt                  ← پل بومی MediaPipe (MethodChannel)
+├── android/…/ir/badane/
+│   └── LlmBridge.kt                  ← پل بومی MediaPipe (MethodChannel)
+└── flutter/test/
+    ├── local_llm_test.dart           ← تست گارد/قالب/پرامپت (اجرا: flutter test)
+    └── fixtures/local_llm_cases.json ← مخزن مشترک با harness پایتون
 ```
 
 موتور و روتر در `src/posture_ai/coach/` هستند: `badane.py` (تبدیل خروجی) و `api.py` (روتر FastAPI).
@@ -426,6 +429,25 @@ dependencies {
 > `ir.badane/llm` و کل لایهٔ Dart دست‌نخورده می‌ماند.
 
 ---
+
+### ۱۰.۶ اعتبارسنجی بدون گوشی
+
+پیش از هر بیلد، این‌ها را اجرا کن (همه در CI هم اجرا می‌شوند):
+
+```bash
+python tools/check_local_llm_android.py      # API واقعی MediaPipe، Gradle، ProGuard، قرارداد کانال
+python tools/local_llm_harness.py guard      # ۲۰ نمونهٔ خروجی مدل
+python tools/local_llm_harness.py fallback   # ماتریس خطا → متن آماده
+python tools/local_llm_harness.py inspect --model server/models/<file>.task
+```
+
+> **دو ایراد که همین بررسی‌ها پیدا کرد و رفع شد:**
+> ۱) `setTopK/setTemperature/setRandomSeed` روی `LlmInferenceOptions` وجود ندارند (بیلد می‌شکست)؛
+> حالا روی `LlmInferenceSessionOptions` تنظیم می‌شوند و برای هر درخواست نشست تازه ساخته می‌شود.
+> ۲) انتخاب مدل هر فایلی را قبول می‌کرد؛ حالا فقط `.task` و با دلیل فارسی جدا برای «مدل نیست»
+> و «قالب اجرا نمی‌شود».
+>
+> گزارش کامل: `docs/LOCAL_LLM_VALIDATION_FA.md`.
 
 ## ۱۱. چه چیزی این‌جا کامپایل نشده
 

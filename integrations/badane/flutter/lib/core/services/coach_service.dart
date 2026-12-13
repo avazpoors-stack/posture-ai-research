@@ -55,6 +55,9 @@ class CoachService {
 
   static const String cacheKey = 'badane_coach_program.json';
 
+  /// آخرین گزارش پاسچری که سرور آن را برای مربی قابل‌استفاده دانسته است.
+  static const String postureKey = 'badane_posture_report.json';
+
   /// گزینه‌های فرم؛ سرور برچسب‌های فارسی را می‌دهد.
   Future<Map<String, dynamic>> options() async {
     try {
@@ -70,10 +73,11 @@ class CoachService {
     required Map<String, Object?> profile,
     Map<String, Object?>? posture,
   }) async {
+    final attached = posture ?? await loadPosture();
     final body = <String, Object?>{
       'profile': profile,
       'format': 'badane',
-      if (posture != null) 'posture': posture,
+      if (attached != null) 'posture': attached,
     };
     try {
       final response = _asMap(
@@ -90,6 +94,47 @@ class CoachService {
       throw CoachException(error.message, code: 'http_${error.statusCode}');
     }
   }
+
+  /// ارسال یک تا سه عکس به سرویس پاسچر و نگه‌داشتن نتیجه‌ای که مربی می‌تواند
+  /// استفاده کند.
+  Future<Map<String, dynamic>> analyzePosture({
+    required String accessToken,
+    required Map<String, String> images,
+  }) async {
+    try {
+      final response = _asMap(
+        await api.request(
+          'POST',
+          '/posture/reports',
+          body: <String, Object?>{'images': images},
+          token: accessToken,
+        ),
+      );
+      final coachPosture = response['coach_posture'];
+      if (coachPosture is Map) {
+        await store.write(postureKey, jsonEncode(_asMap(coachPosture)));
+      } else {
+        await store.remove(postureKey);
+      }
+      return response;
+    } on ApiException catch (error) {
+      throw CoachException(error.message, code: 'http_${error.statusCode}');
+    }
+  }
+
+  /// گزارش پاسچر ذخیره‌شده؛ اگر مربی نتوانسته باشد از آن استفاده کند، `null`.
+  Future<Map<String, dynamic>?> loadPosture() async {
+    final raw = await store.read(postureKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? _asMap(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> clearPosture() => store.remove(postureKey);
 
   /// برنامهٔ ذخیره‌شده (اگر هنوز معتبر باشد) برای شروع آفلاین.
   Future<CoachResult?> loadCached() async {

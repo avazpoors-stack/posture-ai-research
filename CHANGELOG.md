@@ -21,7 +21,11 @@
 - `coach/api.py`: روتر اختیاری FastAPI با `GET /coach/options` و `POST /coach/program` (فرمت `badane`/`raw`)، وابستگی احراز هویت تزریقی، سقف روزانهٔ هر کاربر، و خطاهای ۴۲۲/۴۲۹ با `message_fa`.
 - `tools/vendor_coach_for_badane.py`: کپی موتور در `server/posture_ai/` اپ بدنه + ساخت `coach_routes.py` با `get_current_user` خود اپ + تست دود.
 - `integrations/badane/`: راهنمای نصب گام‌به‌گام، `CoachService` فلاتر (کش آفلاین، حالت withheld) و صفحهٔ مربی؛ فایل‌های فلاتر در این محیط کامپایل نشده‌اند.
-- `tests/test_coach_api.py`: ۱۱ تست HTTP. مجموع تست‌ها ۷۳۷.
+- `tests/test_coach_api.py`: ۱۱ تست HTTP.
+- `lab/api.py`: `POST /posture/reports` — یک تا سه عکس base64 (جلو/پشت/نیم‌رخ)، تحلیل مستقل هر نما، تجمیع بدون میانگین، `coach_supported` و دلیل فارسی وقتی فقط پشت/نیم‌رخ فرستاده شده. عکس ذخیره نمی‌شود.
+- `coach/models_api.py`: `GET /models` با حجم و SHA-256 محاسبه‌شده از فایل، و `GET /models/{id}/file` با پشتیبانی Range. فایل غایب «در دسترس نیست» گزارش می‌شود، نه دانلود شکسته.
+- `integrations/badane/flutter/`: `ModelManager` (دانلود ادامه‌پذیر + بررسی checksum + حذف)، صفحهٔ مدل‌ها، صفحهٔ پاسچر (۱–۳ عکس، نمایش شاخص‌ها و محدودیت‌ها) و اتصال آن به فرم مربی.
+- `tests/test_posture_api.py` (۱۱ تست) و `tests/test_models_api.py` (۷ تست). مجموع تست‌ها ۷۵۵.
 
 ### Added — دیده‌شدن شکست‌ها در برنامه و اتصال موتورها به قرارداد مشترک (مرحلهٔ D)
 - `multiview/views.py`: `ViewReport` حالا `stages`, `framing`, `warnings`, `view_guess`, `failure` دارد، با خصیصه‌های `failed_stage`, `stage_status`, `skipped_stages`.

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../../core/services/app_services.dart';
 import '../../core/services/coach_service.dart';
+import 'model_screen.dart';
+import 'posture_screen.dart';
 
 /// مربی هوشمند — فرم کوتاه، ساخت برنامه با سرور خود بدنه، نمایش نتیجه.
 ///
@@ -61,7 +63,19 @@ class _AiScreenState extends State<AiScreen> {
   final Set<String> _selectedFlags = <String>{};
   bool _consent = false;
   bool _busy = false;
+  bool _hasPosture = false;
   CoachResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshPosture();
+  }
+
+  Future<void> _refreshPosture() async {
+    final saved = await BadaneScope.of(context).coach.loadPosture();
+    if (mounted) setState(() => _hasPosture = saved != null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +99,34 @@ class _AiScreenState extends State<AiScreen> {
 
   List<Widget> _form(BuildContext context) {
     return [
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _openPosture,
+              icon: const Icon(Icons.accessibility_new, size: 18),
+              label: const Text('ارزیابی پاسچر'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: _openModels,
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('مدل‌ها'),
+            ),
+          ),
+        ],
+      ),
+      if (_hasPosture)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'گزارش پاسچر اخیر (اگر مربی از آن پشتیبانی کند) به برنامه اضافه می‌شود.',
+            style: TextStyle(fontSize: 11),
+          ),
+        ),
+      const SizedBox(height: 12),
       const Text('چند سؤال کوتاه تا برنامهٔ تمرینی‌ات آماده شود.'),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
@@ -266,6 +308,19 @@ class _AiScreenState extends State<AiScreen> {
     if (item.nameFa.isNotEmpty) return item.nameFa;
     final found = BadaneScope.of(context).content.exerciseById(item.exerciseId);
     return found?.nameFa ?? item.exerciseId;
+  }
+
+  Future<void> _openPosture() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PostureScreen()),
+    );
+    await _refreshPosture();
+  }
+
+  Future<void> _openModels() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ModelScreen()),
+    );
   }
 
   Future<void> _submit() async {

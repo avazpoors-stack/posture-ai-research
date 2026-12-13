@@ -12,8 +12,13 @@
 integrations/badane/
 ├── README_FA.md                      ← همین راهنما
 └── flutter/lib/
-    ├── core/services/coach_service.dart
-    └── features/ai/ai_screen.dart
+    ├── core/services/
+    │   ├── coach_service.dart        ← مربی + پاسچر
+    │   └── model_manager.dart        ← دانلود/بررسی/حذف مدل
+    └── features/ai/
+        ├── ai_screen.dart            ← فرم برنامه
+        ├── posture_screen.dart       ← ۱ تا ۳ عکس
+        └── model_screen.dart         ← بخش دانلود مدل
 ```
 
 موتور و روتر در `src/posture_ai/coach/` هستند: `badane.py` (تبدیل خروجی) و `api.py` (روتر FastAPI).
@@ -24,8 +29,10 @@ integrations/badane/
 ## ۲. نصب سمت سرور (۲ دقیقه)
 
 ```bash
-python tools/vendor_coach_for_badane.py --app /path/to/Badane-app
+python tools/vendor_coach_for_badane.py --app /path/to/Badane-app --with-posture
 ```
+
+`--with-posture` بستهٔ `lab` و فایل `configs/lab_quality_policy.json` را هم کپی می‌کند؛ بدون آن، فقط مربی و مدل‌ها نصب می‌شوند.
 
 این کار:
 
@@ -49,6 +56,50 @@ app.include_router(coach_routes.router, prefix="/api/v1")
 |---|---|---|
 | GET | `/api/v1/coach/options` | برچسب‌های فارسی فرم؛ عمومی و قابل کش |
 | POST | `/api/v1/coach/program` | ساخت برنامه؛ `format`: `badane` (پیش‌فرض) یا `raw` |
+| POST | `/api/v1/posture/reports` | ۱ تا ۳ عکس base64 (front/back/side) → گزارش هر نما + `coach_posture` |
+| GET | `/api/v1/models` | فهرست مدل‌های روی سرور با حجم و SHA-256 |
+| GET | `/api/v1/models/{id}/file` | دانلود فایل مدل (Range پشتیبانی می‌شود) |
+
+### پاسچر — سه نما، یک عکس هم قابل قبول
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/posture/reports \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"images":{"front":"<base64>","back":"<base64>","side":"<base64>"}}'
+```
+
+- هر نما فقط شاخص‌های خودش را می‌سازد: جلو `F01–F03/L01–L02`، پشت `B01/B02`، نیم‌رخ `S01/S02`.
+- با یک عکس، ۱۲ شاخص دیگر `UNSUPPORTED_VIEW` می‌مانند؛ هیچ عددی از نمای دیگر قرض گرفته نمی‌شود.
+- عکس بی‌کیفیت یا بدبو → `status: unusable` و مقدار `null`؛ هرگز صفر.
+- `coach_supported` می‌گوید آیا مربی می‌تواند از این گزارش استفاده کند؛ برای عکس پشت/نیم‌رخ تنها `false` است و دلیل فارسی در `coach_note_fa` می‌آید.
+- عکس در حافظه پردازش می‌شود و ذخیره نمی‌شود؛ برای تحلیل واقعی، سرور به `mediapipe` نیاز دارد (دستور نصب در بخش ۲).
+
+### مدل‌ها — دانلود داخل خود اپ
+
+سرور یک پوشهٔ مدل و `manifest.json` دارد:
+
+```bash
+mkdir -p server/models
+# فایل gguf را اینجا بگذار و در manifest.json معرفی کن
+```
+
+```json
+[
+  {
+    "id": "qwen3-0.6b-q4",
+    "name_fa": "مدل روایت فارسی (سبک)",
+    "file": "qwen3-0.6b-q4_k_m.gguf",
+    "license": "Apache-2.0",
+    "kind": "llm",
+    "min_ram_mb": 2048,
+    "description_fa": "برای توضیح برنامه؛ جایگزین موتور اعداد نیست."
+  }
+]
+```
+
+`GET /api/v1/models` حجم و SHA-256 را از خود فایل حساب می‌کند. اپ فقط وقتی فایل را «آماده» می‌داند که حجم و checksum مطابق باشد؛ دانلود نیمه‌کاره با `Range` ادامه می‌یابد و فایل ناقص هرگز اجرا نمی‌شود.
+
+> مدل هنوز در هیچ مسیر استنتاجی استفاده نمی‌شود؛ این بخش زیرساخت «مدل روی دستگاه» برای فاز بعد است و در UI هم همین را می‌گوید.
 
 نمونه:
 
@@ -68,23 +119,34 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/coach/program \
 
 ## ۳. فلاتر — سرویس
 
-فایل `flutter/lib/core/services/coach_service.dart` را به همان مسیر در اپ کپی کن.
+فایل‌های `coach_service.dart` و `model_manager.dart` را به همان مسیر در اپ کپی کن.
+
+در `app/pubspec.yaml` یک وابستگی کوچک اضافه کن (برای بررسی SHA-256):
+
+```yaml
+dependencies:
+  crypto: ^3.0.3
+```
 
 در `app/lib/core/services/app_services.dart`:
 
 ```dart
 // ۱) ایمپورت
 import 'coach_service.dart';
+import 'model_manager.dart';
 
 // ۲) فیلد سازنده و کلاس
 required this.coach,
+required this.models,
 ...
 final CoachService coach;
+final ModelManager models;
 
 // ۳) در _build
 final services = AppServices(
   ...
   coach: CoachService(api: remote, store: store),
+  models: ModelManager(api: remote),
 );
 
 // ۴) در ensureLoaded — برنامهٔ ذخیره‌شده بعد از بارگذاری محتوا

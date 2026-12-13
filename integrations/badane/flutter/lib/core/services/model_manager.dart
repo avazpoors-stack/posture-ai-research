@@ -28,6 +28,7 @@ class ModelInfo {
     required this.sizeBytes,
     required this.sha256,
     required this.downloadPath,
+    this.fileName = '',
   });
 
   factory ModelInfo.fromJson(Map<String, dynamic> json) => ModelInfo(
@@ -41,6 +42,7 @@ class ModelInfo {
         sizeBytes: json['sizeBytes'] as int?,
         sha256: json['sha256'] as String?,
         downloadPath: json['downloadPath'] as String? ?? '',
+        fileName: json['fileName'] as String? ?? '',
       );
 
   final String id;
@@ -53,6 +55,9 @@ class ModelInfo {
   final int? sizeBytes;
   final String? sha256;
   final String downloadPath;
+
+  /// نام فایل اصلی روی سرور — پسوند مهم است: MediaPipe فقط `.task` را می‌شناسد.
+  final String fileName;
 }
 
 enum ModelStatus { missing, partial, ready }
@@ -101,7 +106,11 @@ class ModelManager {
 
   Future<File> fileFor(ModelInfo model) async {
     final directory = await _modelsDirectory();
-    return File('${directory.path}/${model.id}.bin');
+    final raw = model.fileName.trim().isEmpty ? '${model.id}.bin' : model.fileName.trim();
+    // فقط نام فایل، بدون مسیر — تا سرور نتواند بیرون از پوشهٔ مدل بنویسد.
+    final base = raw.replaceAll('\\', '/').split('/').last;
+    final name = base.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    return File('${directory.path}/$name');
   }
 
   Future<ModelStatus> status(ModelInfo model) async {

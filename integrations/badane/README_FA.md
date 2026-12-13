@@ -1,7 +1,7 @@
 # اتصال مربی به اپ «بدنه» — بستهٔ نصب
 
 - **تاریخ:** ۲۰۲۶-۱۲-۱۳
-- **وضعیت:** سرور آماده و تست‌شده در این ریپو؛ فایل‌های فلاتر مرجع‌اند و باید در چک‌اوت اپ با `flutter analyze` تأیید شوند.
+- **وضعیت:** سرور آماده و تست‌شده در این ریپو (۷۵۵ تست). فایل‌های فلاتر و کاتلین مرجع‌اند و باید در چک‌اوت اپ با `flutter analyze` / `./gradlew assembleDebug` تأیید شوند — در این محیط Dart/Kotlin/Android SDK نیست و **کامپایل نشده‌اند**.
 - **تصمیم‌های ثبت‌شده:** اجرا داخل کد خودِ نرم‌افزار (سرور FastAPI خود بدنه، نه سرویس جدا)؛ پاسچر با سه عکس و پاسخ تقریبی با یک عکس؛ ورود از کارت خانه + تب برنامه.
 
 ---
@@ -11,14 +11,17 @@
 ```
 integrations/badane/
 ├── README_FA.md                      ← همین راهنما
-└── flutter/lib/
-    ├── core/services/
-    │   ├── coach_service.dart        ← مربی + پاسچر
-    │   └── model_manager.dart        ← دانلود/بررسی/حذف مدل
-    └── features/ai/
-        ├── ai_screen.dart            ← فرم برنامه
-        ├── posture_screen.dart       ← ۱ تا ۳ عکس
-        └── model_screen.dart         ← بخش دانلود مدل
+├── flutter/lib/
+│   ├── core/services/
+│   │   ├── coach_service.dart        ← مربی + پاسچر
+│   │   ├── model_manager.dart        ← دانلود/بررسی/حذف مدل
+│   │   └── local_llm.dart            ← اجرای مدل روی گوشی + بازبینی خروجی
+│   └── features/ai/
+│       ├── ai_screen.dart            ← فرم برنامه + کارت «توضیح مربی»
+│       ├── posture_screen.dart       ← ۱ تا ۳ عکس
+│       └── model_screen.dart         ← دانلود و آزمایش اجرای مدل
+└── android/app/src/main/kotlin/ir/badane/
+    └── LlmBridge.kt                  ← پل بومی MediaPipe (MethodChannel)
 ```
 
 موتور و روتر در `src/posture_ai/coach/` هستند: `badane.py` (تبدیل خروجی) و `api.py` (روتر FastAPI).
@@ -86,20 +89,20 @@ mkdir -p server/models
 ```json
 [
   {
-    "id": "qwen3-0.6b-q4",
-    "name_fa": "مدل روایت فارسی (سبک)",
-    "file": "qwen3-0.6b-q4_k_m.gguf",
-    "license": "Apache-2.0",
+    "id": "gemma-3-1b-it-int4",
+    "name_fa": "مدل روایت فارسی بدنه (Gemma 3 1B، فشرده)",
+    "file": "gemma3-1b-it-int4.task",
+    "license": "Gemma Terms of Use",
     "kind": "llm",
-    "min_ram_mb": 2048,
-    "description_fa": "برای توضیح برنامه؛ جایگزین موتور اعداد نیست."
+    "min_ram_mb": 4096,
+    "description_fa": "روی خود گوشی اجرا می‌شود؛ فقط برای توضیح روان برنامه."
   }
 ]
 ```
 
-`GET /api/v1/models` حجم و SHA-256 را از خود فایل حساب می‌کند. اپ فقط وقتی فایل را «آماده» می‌داند که حجم و checksum مطابق باشد؛ دانلود نیمه‌کاره با `Range` ادامه می‌یابد و فایل ناقص هرگز اجرا نمی‌شود.
+`GET /api/v1/models` حجم و SHA-256 را از خود فایل حساب می‌کند و `fileName` را هم برمی‌گرداند تا اپ فایل را با پسوند درست ذخیره کند. اپ فقط وقتی فایل را «آماده» می‌داند که حجم و checksum مطابق باشد؛ دانلود نیمه‌کاره با `Range` ادامه می‌یابد و فایل ناقص هرگز اجرا نمی‌شود.
 
-> مدل هنوز در هیچ مسیر استنتاجی استفاده نمی‌شود؛ این بخش زیرساخت «مدل روی دستگاه» برای فاز بعد است و در UI هم همین را می‌گوید.
+> فرمت اجرا **`.task`** است (MediaPipe LLM Inference). `.gguf`/`.bin` دانلود می‌شوند ولی در فهرست مدل‌های قابل اجرا کنار گذاشته می‌شوند. جزئیات در بخش ۱۰.
 
 نمونه:
 
@@ -133,20 +136,24 @@ dependencies:
 ```dart
 // ۱) ایمپورت
 import 'coach_service.dart';
+import 'local_llm.dart';
 import 'model_manager.dart';
 
 // ۲) فیلد سازنده و کلاس
 required this.coach,
 required this.models,
+required this.llm,
 ...
 final CoachService coach;
 final ModelManager models;
+final LocalLlmService llm;
 
 // ۳) در _build
 final services = AppServices(
   ...
   coach: CoachService(api: remote, store: store),
-  models: ModelManager(api: remote),
+  models: models,
+  llm: LocalLlmService(models: models),
 );
 
 // ۴) در ensureLoaded — برنامهٔ ذخیره‌شده بعد از بارگذاری محتوا
@@ -246,7 +253,9 @@ if (detail is Map && detail['message_fa'] is String) {
 - فرم: هدف، سطح، تجهیزات، بازهٔ سنی، روز در هفته، مدت جلسه؛
 - چک‌لیست ایمنی (۷ پرچم) + رضایت‌نامهٔ «ابزار پزشکی نیست»؛
 - حالت withheld: فقط دلیل و راهنمای اقدام؛
-- حالت آماده: جلسات، نام حرکت، `sets × repsLabel`، استراحت، «فعال کن».
+- حالت آماده: جلسات، نام حرکت، `sets × repsLabel`، استراحت، «فعال کن»؛
+- کارت «توضیح مربی از مدل روی گوشی»: دکمهٔ «بنویس»، متن، و برچسب صریح
+  «نوشتهٔ مدل روی همین گوشی» یا «متن آمادهٔ برنامه (مدل استفاده نشد)» + دلیل.
 
 ورودی در `home_screen.dart` (کارت خانه) — جای مناسب بالای «برنامهٔ امروز»:
 
@@ -323,12 +332,113 @@ POST /api/v1/posture/reports   (multipart: front, back, side — هر کدام �
 
 ---
 
-## ۱۰. چه چیزی این‌جا کامپایل نشده
+## ۱۰. اجرای مدل روی گوشی (اندروید)
 
-این محیط Flutter/Dart SDK ندارد؛ فایل‌های `flutter/` مرجع‌اند. پیش از merge:
+مدل دانلودشده فقط ذخیره نمی‌شود؛ با MediaPipe LLM Inference روی خود گوشی
+بارگذاری و اجرا می‌شود. هیچ درخواست متنی به سرور نمی‌رود.
+
+### ۱۰.۱ کاتلین
+
+فایل `android/app/src/main/kotlin/ir/badane/LlmBridge.kt` را به همان مسیر کپی کن و
+در `MainActivity` یک فیلد و دو خط اضافه کن:
+
+```kotlin
+private var llmBridge: LlmBridge? = null
+
+// انتهای configureFlutterEngine
+llmBridge = LlmBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+
+override fun onDestroy() {
+    llmBridge?.close()
+    llmBridge = null
+    super.onDestroy()
+}
+```
+
+کانال `ir.badane/llm`: `status` / `load` / `generate` / `unload`. بارگذاری و تولید
+روی یک ترد جدا اجرا می‌شوند، هم‌زمانی با خطای `busy` رد می‌شود و نتیجه روی ترد
+اصلی برمی‌گردد.
+
+### ۱۰.۲ Gradle
+
+در `android/app/build.gradle`:
+
+```gradle
+defaultConfig {
+    // MediaPipe حداقل API 24 می‌خواهد؛ پیش‌فرض فلاتر ۲۱ است.
+    minSdkVersion = 24
+}
+
+dependencies {
+    implementation "com.google.mediapipe:tasks-genai:0.10.27"
+}
+```
+
+> `flutter.minSdkVersion` را **عمداً** با `24` جایگزین کن؛ روی ۲۱ اپ نصب می‌شود
+> ولی بارگذاری مدل با خطای بومی شکست می‌خورد.
+
+در `android/app/proguard-rules.pro` (release با `minifyEnabled true`):
+
+```proguard
+-keep class com.google.mediapipe.** { *; }
+-keep interface com.google.mediapipe.** { *; }
+-dontwarn com.google.mediapipe.**
+-keepclasseswithmembernames class * { native <methods>; }
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.protobuf.**
+```
+
+در `AndroidManifest.xml` روی `<application>`: `android:largeHeap="true"`.
+مجوز اضافه‌ای لازم نیست؛ `INTERNET` از قبل هست.
+
+### ۱۰.۳ Dart
+
+`flutter/lib/core/services/local_llm.dart` را کپی کن. سه چیز را تضمین می‌کند:
+
+1. **بارگذاری یک‌باره**: `ensureLoaded` فایل `<filesDir>/models/<fileName>` را
+   چک می‌کند، حافظهٔ کل را با `min_ram_mb` مقایسه می‌کند و بعد `load` را صدا می‌زند.
+2. **بازبینی خروجی** (`guardCoachText`): عدد/درصد، لینک، متن غیرفارسی و واژه‌های
+   تشخیص/درمان/دارو رد می‌شوند. خروجی ردشده نمایش داده نمی‌شود.
+3. **بازگشت صادقانه**: هر خطا (مدل نبود، حافظه کم، iOS، MissingPlugin، خطای
+   بومی، timeout ۱۲۰ ثانیه) → متن آمادهٔ قطعی `templateNarration` با دلیل فارسی
+   زیر متن. هیچ‌وقت خروجی الگو به‌جای خروجی مدل جا زده نمی‌شود.
+
+### ۱۰.۴ چه چیزی تست شده و چه چیزی نه
+
+| بخش | وضعیت |
+|---|---|
+| `models_api` با `fileName` و manifest نمونه | ✅ `pytest` + `TestClient` (۲۰۰، دو مدل) |
+| `guardCoachText` / `cleanCoachText` / `templateNarration` | ✅ منطق خالص، مرور دستی؛ تست Dart اجرا نشده |
+| `local_llm.dart`، `ai_screen.dart`، `model_screen.dart` | ⚠️ فقط parse با tree-sitter (۰ خطا) — `flutter analyze` اجرا نشده |
+| `LlmBridge.kt`، Gradle، ProGuard | ⚠️ فقط مرور کد — `./gradlew assembleDebug` اجرا نشده |
+| اجرای واقعی مدل روی گوشی | ⏳ با تو — روی گوشی واقعی، نه شبیه‌ساز |
+
+### ۱۰.۵ اگر روی گوشی اجرا نشد
+
+- `load_failed` با `UnsatisfiedLinkError` → `minSdk` زیر ۲۴ یا ProGuard؛ بخش ۱۰.۲.
+- `model_missing` → فایل زیر ۱ کیلوبایت است؛ دانلود نیمه‌کاره.
+- پاسخ مدل همیشه از بازبینی برمی‌گردد → مدل کوچک‌تر از توان دستورگیری است؛
+  همان متن آماده می‌ماند و این باگ نیست.
+- شبیه‌ساز: MediaPipe روی امولاتور قابل اتکا نیست.
+
+> MediaPipe LLM Inference در حالت maintenance است و جانشینش LiteRT-LM با فرمت
+> `.litertlm` است. وقتی آن مسیر پایدار شد، فقط `LlmBridge` عوض می‌شود؛ قرارداد
+> `ir.badane/llm` و کل لایهٔ Dart دست‌نخورده می‌ماند.
+
+---
+
+## ۱۱. چه چیزی این‌جا کامپایل نشده
+
+این محیط Flutter/Dart/Android SDK ندارد؛ فایل‌های `flutter/` و `android/` مرجع‌اند. پیش از merge:
 
 ```bash
-flutter analyze && flutter test
+cd app
+flutter pub get && flutter analyze && flutter test
+cd android && ./gradlew assembleDebug        # کاتلین + MediaPipe
 ```
+
+حداقل یک تست دستی روی گوشی: دانلود مدل → «آزمایش اجرا روی گوشی» → یک جملهٔ
+فارسی برگردد؛ بعد در صفحهٔ مربی «بنویس» بزن و برچسب «نوشتهٔ مدل روی همین گوشی»
+را ببین.
 
 اگر خطای API داشت، نسخهٔ SDK اپ را بگو تا تطبیق بدهم. سرور اما در همین ریپو با ۱۱ تست HTTP و ۸ تست تبدیل اجرا شده است.

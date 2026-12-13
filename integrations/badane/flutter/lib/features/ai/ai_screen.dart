@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../../core/services/app_services.dart';
 import '../../core/services/coach_service.dart';
+import '../../core/services/local_llm.dart';
 import 'model_screen.dart';
 import 'posture_screen.dart';
 
@@ -65,6 +66,8 @@ class _AiScreenState extends State<AiScreen> {
   bool _busy = false;
   bool _hasPosture = false;
   CoachResult? _result;
+  CoachNarration? _narration;
+  bool _narrating = false;
 
   @override
   void initState() {
@@ -288,6 +291,7 @@ class _AiScreenState extends State<AiScreen> {
             ],
           ),
         ),
+      _narrationCard(context, program),
       if (result.summaryFa.isNotEmpty) ...[
         const SizedBox(height: 8),
         Text(result.summaryFa, style: const TextStyle(fontSize: 13)),
@@ -302,6 +306,89 @@ class _AiScreenState extends State<AiScreen> {
         child: const Text('ساخت دوباره'),
       ),
     ];
+  }
+
+  /// توضیح مربی — روی گوشی اجرا می‌شود و اگر نشد، متن آماده را با دلیل نشان می‌دهد.
+  Widget _narrationCard(BuildContext context, WorkoutProgram program) {
+    final narration = _narration;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.memory, size: 18),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'توضیح مربی از مدل روی گوشی',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            if (narration != null) ...[
+              const SizedBox(height: 8),
+              Text(narration.text, style: const TextStyle(fontSize: 13, height: 1.7)),
+              const SizedBox(height: 6),
+              Text(
+                narration.fromDevice
+                    ? 'نوشتهٔ مدل روی همین گوشی — بدون ارسال برنامه به سرور'
+                    : 'متن آمادهٔ برنامه (مدل استفاده نشد)',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: narration.fromDevice
+                      ? Colors.green.shade700
+                      : Theme.of(context).colorScheme.outline,
+                ),
+              ),
+              if (!narration.fromDevice && narration.reasonFa.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(narration.reasonFa, style: const TextStyle(fontSize: 11)),
+              ],
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                FilledButton.tonal(
+                  onPressed: _narrating ? null : () => _narrate(program),
+                  child: _narrating
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(narration == null ? 'بنویس' : 'دوباره بنویس'),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: _openModels,
+                  child: const Text('مدل روی گوشی'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _narrate(WorkoutProgram program) async {
+    final services = BadaneScope.of(context);
+    setState(() => _narrating = true);
+    try {
+      final account = await services.account.loadAccount();
+      final narration = await services.llm.narrate(
+        program,
+        token: account?.accessToken,
+      );
+      if (!mounted) return;
+      setState(() => _narration = narration);
+    } finally {
+      if (mounted) setState(() => _narrating = false);
+    }
   }
 
   String _exerciseName(BuildContext context, SessionExercise item) {
@@ -347,7 +434,10 @@ class _AiScreenState extends State<AiScreen> {
         },
       );
       if (!mounted) return;
-      setState(() => _result = result);
+      setState(() {
+        _result = result;
+        _narration = null;
+      });
     } on CoachException catch (error) {
       if (!mounted) return;
       _show(error.messageFa);

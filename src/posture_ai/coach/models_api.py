@@ -154,6 +154,7 @@ def create_models_router(
                     "sizeBytes": state["size_bytes"] if state else None,
                     "sha256": state["sha256"] if state else None,
                     "downloadPath": f"/models/{entry.id}/file",
+                    "fileName": Path(entry.file).name,
                 }
             )
         return items

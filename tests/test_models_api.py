@@ -53,6 +53,7 @@ def test_manifest_reports_size_and_sha(tmp_path):
     assert item["sizeBytes"] == len(PAYLOAD)
     assert item["sha256"] == hashlib.sha256(PAYLOAD).hexdigest()
     assert item["downloadPath"] == "/models/demo/file"
+    assert item["fileName"] == "demo.gguf"
     assert item["license"] == "Apache-2.0"
 
 

@@ -127,3 +127,29 @@ def test_session_lengths_are_supported(minutes):
     program = build_program(profile(session_minutes=minutes))
     assert program.session_minutes == minutes
     assert program.days
+
+
+def test_health_goals_come_first_in_the_taxonomy():
+    """نرم‌افزار سلامت‌محور است: ترتیب نمایش از سلامت به عملکرد می‌رود."""
+    assert [goal.value for goal in Goal][:2] == ["health", "corrective"]
+
+
+@pytest.mark.parametrize("goal", [Goal.HEALTH, Goal.CORRECTIVE])
+def test_health_goals_build_a_program_within_their_rpe_ceiling(goal):
+    program = build_program(profile(goal=goal))
+    assert not program.is_withheld
+    assert len(program.days) == 3
+    for day in program.days:
+        assert day.exercises
+        for exercise in day.exercises:
+            assert exercise.rpe <= 6
+
+
+def test_corrective_goal_keeps_load_low():
+    corrective = build_program(profile(goal=Goal.CORRECTIVE, experience=Experience.ADVANCED))
+    strength = build_program(profile(goal=Goal.STRENGTH, experience=Experience.ADVANCED))
+    first_corrective = corrective.days[0].exercises[0]
+    first_strength = strength.days[0].exercises[0]
+    assert first_corrective.sets <= first_strength.sets
+    assert first_corrective.rpe < first_strength.rpe
+    assert first_corrective.rest_seconds <= first_strength.rest_seconds

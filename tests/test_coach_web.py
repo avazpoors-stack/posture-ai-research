@@ -61,12 +61,18 @@ def test_coach_options_are_exposed(server):
     status, body = _get(server, "/api/coach/options")
     payload = json.loads(body)
     assert status == 200
-    assert {item["id"] for item in payload["goals"]} == {
+    goal_ids = [item["id"] for item in payload["goals"]]
+    assert set(goal_ids) == {
+        "health",
+        "corrective",
+        "general_fitness",
+        "fat_loss",
         "hypertrophy",
         "strength",
-        "fat_loss",
-        "general_fitness",
     }
+    # سلامت اول: ابزارهای سلامت پیش از اهداف عملکردی می‌آیند.
+    assert goal_ids[:2] == ["health", "corrective"]
+    assert goal_ids[-1] == "strength"
     assert {item["id"] for item in payload["equipment"]} == {
         "bodyweight",
         "dumbbells",

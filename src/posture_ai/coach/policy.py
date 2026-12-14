@@ -13,10 +13,12 @@ from __future__ import annotations
 # User-facing labels (keys are enum values from ``contracts``)
 # --------------------------------------------------------------------------- #
 GOAL_LABEL_FA = {
+    "health": "سلامت عمومی و پیشگیری از آسیب",
+    "corrective": "اصلاح ناهنجاری وضعیتی (حرکات اصلاحی)",
+    "general_fitness": "تناسب اندام عمومی",
+    "fat_loss": "کاهش چربی همراه با حفظ عضله",
     "hypertrophy": "افزایش حجم عضلانی",
     "strength": "افزایش قدرت",
-    "fat_loss": "کاهش چربی همراه با حفظ عضله",
-    "general_fitness": "تناسب اندام عمومی",
 }
 
 EXPERIENCE_LABEL_FA = {
@@ -147,10 +149,12 @@ EXPERIENCE_MAX_EXERCISES = {"beginner": 6, "intermediate": 8, "advanced": 8}
 
 #: Hard ceiling of perceived exertion in this version.
 GOAL_RPE_CAP = {
-    "strength": 8,
-    "hypertrophy": 9,
-    "fat_loss": 8,
+    "health": 6,
+    "corrective": 6,
     "general_fitness": 7,
+    "fat_loss": 8,
+    "hypertrophy": 9,
+    "strength": 8,
 }
 AGE_RPE_CAP = {
     "adult_18_39": 9,
@@ -219,6 +223,8 @@ IS_BAND_NOTICE_FA = (
 # Prescription tables
 # --------------------------------------------------------------------------- #
 COMPOUND_SETS = {
+    "health": {"beginner": 2, "intermediate": 2, "advanced": 3},
+    "corrective": {"beginner": 2, "intermediate": 2, "advanced": 2},
     "strength": {"beginner": 3, "intermediate": 4, "advanced": 5},
     "hypertrophy": {"beginner": 3, "intermediate": 4, "advanced": 4},
     "fat_loss": {"beginner": 3, "intermediate": 3, "advanced": 3},
@@ -226,6 +232,8 @@ COMPOUND_SETS = {
 }
 
 COMPOUND_REPS_FA = {
+    "health": {"beginner": "۸–۱۲", "intermediate": "۸–۱۲", "advanced": "۸–۱۲"},
+    "corrective": {"beginner": "۱۰–۱۵", "intermediate": "۱۰–۱۵", "advanced": "۱۰–۱۵"},
     "strength": {"beginner": "۵–۸", "intermediate": "۴–۶", "advanced": "۳–۵"},
     "hypertrophy": {"beginner": "۸–۱۲", "intermediate": "۸–۱۲", "advanced": "۶–۱۰"},
     "fat_loss": {"beginner": "۱۰–۱۵", "intermediate": "۱۲–۱۵", "advanced": "۱۲–۱۵"},
@@ -233,6 +241,8 @@ COMPOUND_REPS_FA = {
 }
 
 COMPOUND_RPE = {
+    "health": {"beginner": 5, "intermediate": 6, "advanced": 6},
+    "corrective": {"beginner": 4, "intermediate": 5, "advanced": 5},
     "strength": {"beginner": 7, "intermediate": 8, "advanced": 8},
     "hypertrophy": {"beginner": 7, "intermediate": 8, "advanced": 8},
     "fat_loss": {"beginner": 7, "intermediate": 7, "advanced": 8},
@@ -242,6 +252,8 @@ COMPOUND_RPE = {
 ISOLATION_SETS = {"beginner": 2, "intermediate": 3, "advanced": 3}
 
 ISOLATION_REPS_FA = {
+    "health": "۱۲–۱۵",
+    "corrective": "۱۲–۲۰",
     "strength": "۸–۱۲",
     "hypertrophy": "۱۰–۱۵",
     "fat_loss": "۱۲–۲۰",
@@ -252,6 +264,8 @@ CORE_SETS = {"beginner": 2, "intermediate": 3, "advanced": 3}
 
 #: Rest seconds by goal and exercise role.
 REST_SECONDS = {
+    "health": {"compound": 90, "isolation": 60, "core": 45},
+    "corrective": {"compound": 90, "isolation": 60, "core": 45},
     "strength": {"compound": 180, "isolation": 90, "core": 60},
     "hypertrophy": {"compound": 120, "isolation": 75, "core": 60},
     "fat_loss": {"compound": 75, "isolation": 60, "core": 45},

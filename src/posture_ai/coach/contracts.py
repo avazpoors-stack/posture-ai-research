@@ -31,10 +31,19 @@ class CoachInputError(ValueError):
 
 
 class Goal(str, Enum):
+    """اهداف تمرین — سلامت‌محور، از سلامتی تا عملکرد.
+
+    ترتیب همین enum ترتیب نمایش در رابط کاربری است: ابزارهای سلامت اول
+    (سلامت عمومی، اصلاح ناهنجاری)، بعد آمادگی، و در آخر اهداف عملکردی
+    (عضله‌سازی/قدرت). نرم‌افزار سلامت‌محور است، نه ورزش‌محور.
+    """
+
+    HEALTH = "health"
+    CORRECTIVE = "corrective"
+    GENERAL_FITNESS = "general_fitness"
+    FAT_LOSS = "fat_loss"
     HYPERTROPHY = "hypertrophy"
     STRENGTH = "strength"
-    FAT_LOSS = "fat_loss"
-    GENERAL_FITNESS = "general_fitness"
 
 
 class Experience(str, Enum):

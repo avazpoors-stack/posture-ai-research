@@ -42,6 +42,7 @@ CORE_MODULES = (
     "text.py",
     "posture.py",
     "corrective.py",
+    "dedicated.py",
     "dossier.py",
     "generator.py",
     "report.py",

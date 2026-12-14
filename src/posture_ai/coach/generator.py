@@ -36,6 +36,7 @@ from posture_ai.coach.corrective import (
     corrective_lines_fa,
     prescribe_corrective,
 )
+from posture_ai.coach.dedicated import dedicated_notes_fa
 from posture_ai.coach.dossier import Dossier
 from posture_ai.coach.library import EXERCISES, Exercise
 from posture_ai.coach.policy import (
@@ -610,6 +611,9 @@ def build_program(
         safety_lines.append(reason)
 
     posture_lines = posture_notes_fa(posture, signals, emphasis)
+    # تحلیل اختصاصی کیفوز/زانوی ضربدری/افتادگی شانه — با پاسخ صادقانه، نه عدد ساختگی.
+    if posture is not None:
+        posture_lines = posture_lines + dedicated_notes_fa(posture)
     if not posture_used and posture is not None:
         posture_lines = posture_lines + ("دادهٔ پاسچر بررسی شد ولی در انتخاب تمرین اثری نداشت.",)
 

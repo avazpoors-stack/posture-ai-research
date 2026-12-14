@@ -68,8 +68,13 @@ router = create_router(
     max_programs_per_day=10,
 )
 
+# پوشهٔ مدل‌ها کنار خودِ سرور است، نه نسبت به پوشهٔ کاری uvicorn.
+# با "./models" اگر سرور از ریشهٔ مخزن بالا بیاید، فهرست خالی برمی‌گردد و اپ
+# می‌گوید «مدلی روی سرور منتشر نشده».
+_MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
+
 models_router = create_models_router(
-    models_dir=Path(os.getenv("COACH_MODEL_DIR", "./models")),
+    models_dir=Path(os.getenv("COACH_MODEL_DIR") or _MODELS_DIR),
     current_user=get_current_user,
     require_auth=True,
 )

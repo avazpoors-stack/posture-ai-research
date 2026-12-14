@@ -115,7 +115,16 @@ class _ModelScreenState extends State<ModelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('مدل‌ها')),
+      appBar: AppBar(
+        title: const Text('مدل‌ها'),
+        actions: [
+          IconButton(
+            tooltip: 'تازه‌سازی',
+            onPressed: () => setState(() => _future = _load()),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<ModelInfo>>(
         future: _future,
         builder: (context, snapshot) {
@@ -127,7 +136,28 @@ class _ModelScreenState extends State<ModelScreen> {
           }
           final models = snapshot.data ?? const <ModelInfo>[];
           if (models.isEmpty) {
-            return const Center(child: Text('هنوز مدلی روی سرور منتشر نشده است.'));
+            return RefreshIndicator(
+              onRefresh: () async => setState(() => _future = _load()),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: const [
+                  SizedBox(height: 60),
+                  Text(
+                    'سرور فهرست مدلی برنگرداند.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'یعنی یا پوشهٔ models کنار خودِ سرور پیدا نشده، یا manifest.json '
+                    'خالی/معتبر نیست. فایل مدل .task را در server/models بگذار و '
+                    'manifest.json را همان‌جا درست کن، بعد دوباره تازه کن.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            );
           }
           return ListView(
             padding: const EdgeInsets.all(16),

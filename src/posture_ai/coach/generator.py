@@ -635,6 +635,7 @@ def build_program(
         corrective_fa=corrective_lines_fa(corrective_items),
         dossier_fa=dossier.notes_fa() if dossier is not None else (),
         dossier_referral_fa=dossier_referrals,
+        talent_fa=dossier.talent_fa() if dossier is not None else (),
         limitations_fa=LIMITATIONS_FA,
         notes_fa=_notes_fa(ctx),
         notice_fa=COACH_NOTICE_FA,

@@ -25,13 +25,23 @@ __all__ = [
     "BLOOD_GROUPS",
     "REPORTED_CONDITIONS",
     "CHILD_SCREENING_ITEMS",
+    "SPORTS",
+    "TALENT_INTERESTS",
     "Anthropometrics",
     "ChildScreening",
     "Dossier",
     "LabSummary",
     "NutritionNotes",
+    "TalentProfile",
     "DOSSIER_NOTICE_FA",
+    "TALENT_NOTICE_FA",
 ]
+
+TALENT_NOTICE_FA = (
+    "این بخش «پیشنهاد مسیر» است، نه استعدادیابی علمی. استعدادیابی واقعی آزمون "
+    "استاندارد با مربی و در سن مناسب می‌خواهد و اپ نه کودک را رتبه می‌دهد و نه "
+    "آیندهٔ ورزشی کسی را پیش‌بینی می‌کند."
+)
 
 DOSSIER_NOTICE_FA = (
     "این پرونده «گزارش خودت» است، نه تشخیص. هر تصمیم درمانی/دارویی جای خودش را "
@@ -59,6 +69,41 @@ CHILD_SCREENING_ITEMS = {
     "frequent_falling": "زمین‌خوردن مکرر بی‌دلیل",
     "asymmetry": "نامتقارنی واضح در حرکت یک طرف بدن",
     "fine_motor": "مشکل در مهارت‌های ظریف (قاشق، مداد)",
+}
+
+#: سابقهٔ ورزشی — کلید انگلیسی، برچسب فارسی. «هیچ‌کدام» هم یک پاسخ معتبر است.
+SPORTS = {
+    "swimming": "شنا",
+    "running": "دویدن",
+    "cycling": "دوچرخه‌سواری",
+    "football": "فوتبال",
+    "basketball": "بسکتبال",
+    "volleyball": "والیبال",
+    "wrestling": "کشتی",
+    "gymnastics": "ژیمناستیک",
+    "martial_arts": "هنرهای رزمی",
+    "weightlifting": "وزنه‌برداری",
+    "racket": "ورزش‌های راکتی",
+    "none": "هیچ‌کدام",
+}
+
+#: علاقه‌ها — مبنای پیشنهاد مسیر، نه معیار استعداد.
+TALENT_INTERESTS = {
+    "endurance": "استقامت",
+    "strength": "قدرت",
+    "power": "سرعت و انفجار",
+    "skill": "مهارتی",
+    "team": "کار تیمی",
+    "flexibility": "انعطاف",
+}
+
+_INTEREST_HINTS_FA = {
+    "endurance": "مسیرهای استقامتی (دویدن آرام، شنا، دوچرخه) با پیشرفت تدریجی",
+    "strength": "مسیر قدرتی با وزنهٔ سبک و تکیه بر فرم، بدون بیشینه‌زنی زودهنگام",
+    "power": "حرکت‌های انفجاری سبک (جهش، پرش) فقط بعد از گرم‌کردن کامل و روی سطح امن",
+    "skill": "ورزش‌های مهارتی (راکت، توپ، ژیمناستیک پایه) با تمرکز بر هماهنگی",
+    "team": "ورزش‌های تیمی برای انگیزه و تداوم، با حجم کنترل‌شده",
+    "flexibility": "جلسه‌های انعطاف و تحرک مفاصل، جدا از روزهای قدرتی سنگین",
 }
 
 _REFERRED_CONDITIONS = {"anemia", "thyroid", "diabetes", "kidney"}
@@ -270,6 +315,89 @@ class NutritionNotes:
 
 
 @dataclass(frozen=True)
+class TalentProfile:
+    """سابقه و علاقهٔ ورزشی — «پیشنهاد مسیر»، نه رتبه‌بندی استعداد.
+
+    قاعده‌ها: هیچ عدد آزمونی گرفته نمی‌شود، هیچ کودکی رتبه نمی‌گیرد و این بخش
+    هیچ‌وقت سقف شدت را بالا نمی‌برد (چون بالا بردن شدت کار «استعدادیابی» نیست).
+    """
+
+    years_training: int = 0
+    previous_sports: tuple[str, ...] = ()
+    interests: tuple[str, ...] = ()
+    note: str = ""
+
+    @property
+    def is_blank(self) -> bool:
+        return self == TalentProfile()
+
+    def sports_fa(self) -> tuple[str, ...]:
+        return tuple(SPORTS[key] for key in self.previous_sports if key in SPORTS and key != "none")
+
+    def interests_fa(self) -> tuple[str, ...]:
+        return tuple(
+            TALENT_INTERESTS[key] for key in self.interests if key in TALENT_INTERESTS
+        )
+
+    def summary_fa(self) -> str:
+        parts: list[str] = []
+        if self.years_training > 0:
+            parts.append(f"{fa_digits(str(self.years_training))} سال سابقهٔ تمرین")
+        sports = self.sports_fa()
+        if sports:
+            parts.append("ورزش‌های قبلی: " + "، ".join(sports))
+        interests = self.interests_fa()
+        if interests:
+            parts.append("علاقه: " + "، ".join(interests))
+        if self.note:
+            parts.append(self.note)
+        return "؛ ".join(parts)
+
+    def suggestions_fa(self) -> tuple[str, ...]:
+        """پیشنهاد مسیر بر اساس علاقه/سابقه — همیشه با یادآوری «نه استعدادیابی»."""
+        if self.is_blank:
+            return ()
+        lines: list[str] = []
+        for key in self.interests:
+            hint = _INTEREST_HINTS_FA.get(key)
+            if hint:
+                lines.append(f"پیشنهاد بر اساس علاقهٔ «{TALENT_INTERESTS[key]}»: {hint}.")
+        sports = self.sports_fa()
+        if sports:
+            lines.append(
+                "سابقهٔ ورزشی ثبت‌شده (" + "، ".join(sports) + ") می‌تواند نقطهٔ شروع "
+                "باشد؛ ادامه یا جایگزینش را با مربی مرور کن."
+            )
+        if self.years_training >= 2:
+            lines.append(
+                "با سابقهٔ چندساله، پیشرفت تدریجی منطقی‌تر از پرش به برنامهٔ سنگین است."
+            )
+        if lines:
+            lines.append(TALENT_NOTICE_FA)
+        return tuple(lines)
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "TalentProfile":
+        if not isinstance(data, dict):
+            return cls()
+        years = _as_int(data.get("years_training"))
+        return cls(
+            years_training=max(0, min(years, 40)),
+            previous_sports=_clean_list(data.get("previous_sports"), SPORTS),
+            interests=_clean_list(data.get("interests"), TALENT_INTERESTS),
+            note=str(data.get("note", ""))[:300],
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "years_training": self.years_training,
+            "previous_sports": list(self.previous_sports),
+            "interests": list(self.interests),
+            "note": self.note,
+        }
+
+
+@dataclass(frozen=True)
 class Dossier:
     """پروندهٔ هوش مصنوعی — همان چیزی که به موتور و مدل زبانی داده می‌شود."""
 
@@ -277,6 +405,7 @@ class Dossier:
     labs: LabSummary = field(default_factory=LabSummary)
     child: ChildScreening = field(default_factory=ChildScreening)
     nutrition: NutritionNotes = field(default_factory=NutritionNotes)
+    talent: TalentProfile = field(default_factory=TalentProfile)
 
     # ---------- ورودی/خروجی ----------
     @classmethod
@@ -288,6 +417,7 @@ class Dossier:
             labs=LabSummary.from_dict(data.get("labs")),
             child=ChildScreening.from_dict(data.get("child")),
             nutrition=NutritionNotes.from_dict(data.get("nutrition")),
+            talent=TalentProfile.from_dict(data.get("talent")),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -296,6 +426,7 @@ class Dossier:
             "labs": self.labs.as_dict(),
             "child": self.child.as_dict(),
             "nutrition": self.nutrition.as_dict(),
+            "talent": self.talent.as_dict(),
         }
 
     @property
@@ -305,6 +436,7 @@ class Dossier:
             and self.labs == LabSummary()
             and self.child == ChildScreening()
             and self.nutrition == NutritionNotes()
+            and self.talent.is_blank
         )
 
     # ---------- اثر بر برنامه ----------
@@ -340,13 +472,20 @@ class Dossier:
         anthropometry = self.anthropometrics.summary_fa()
         if anthropometry:
             lines.append("آنتروپومتری (خودگزارش): " + anthropometry)
-        lines.append("آزمایش خون (خودگزارش): " + self.labs.summary_fa())
+        if self.labs != LabSummary():
+            lines.append("آزمایش خون (خودگزارش): " + self.labs.summary_fa())
         if not self.child == ChildScreening():
             lines.append(self.child.summary_fa())
         nutrition = self.nutrition.summary_fa()
         if nutrition != "بدون یادداشت تغذیه":
             lines.append("تغذیه (خودگزارش): " + nutrition)
+        if not self.talent.is_blank:
+            lines.append("استعدادیابی (خودگزارش): " + self.talent.summary_fa())
         return tuple(lines)
+
+    def talent_fa(self) -> tuple[str, ...]:
+        """پیشنهاد مسیر ورزشی — هرگز رتبه، پیش‌بینی یا تغییر شدت."""
+        return self.talent.suggestions_fa()
 
     def with_conservative_flag(self) -> "Dossier":
         """نسخهٔ محافظه‌کار — برای مسیرهایی که لازم است بدون تغییر داده صریح باشد."""

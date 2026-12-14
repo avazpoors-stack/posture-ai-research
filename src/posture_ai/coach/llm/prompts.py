@@ -36,6 +36,8 @@ def _dossier_digest(program: Program) -> list[str]:
         tags.append("پرسشنامهٔ رشد حرکتی کودک مورد علامت‌خورده دارد")
     if any("تغذیه" in line for line in program.dossier_fa):
         tags.append("یادداشت تغذیه ثبت شده است")
+    if program.talent_fa:
+        tags.append("سابقه و علاقهٔ ورزشی ثبت شده است")
     return tags
 
 

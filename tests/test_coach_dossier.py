@@ -138,3 +138,68 @@ def test_vendor_script_ships_dossier_module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert "dossier.py" in module.CORE_MODULES
+
+
+# ---------- استعدادیابی (بخشی از پرونده، نه ابزار رتبه‌بندی) ----------
+
+
+def test_talent_is_part_of_the_dossier_and_never_ranks_the_person():
+    dossier = Dossier.from_dict(
+        {
+            "talent": {
+                "years_training": 4,
+                "previous_sports": ["swimming", "quidditch"],
+                "interests": ["endurance", "power"],
+            }
+        }
+    )
+    assert dossier.talent.previous_sports == ("swimming",)
+    assert dossier.talent.interests == ("endurance", "power")
+    result = program(dossier=dossier)
+    text = " ".join(result.talent_fa)
+    assert "پیشنهاد" in text
+    assert "استعدادیابی علمی" in text  # سلب ادعا همیشه همراه پیشنهاد است
+    assert any("استعدادیابی (خودگزارش)" in line for line in result.dossier_fa)
+    assert not any(char.isdigit() and char.isascii() for char in text)
+
+
+def test_talent_never_raises_the_intensity_ceiling():
+    plain = program()
+    talent = program(dossier=Dossier.from_dict({"talent": {"years_training": 6, "interests": ["strength"]}}))
+    plain_rpe = [(day.name_fa, ex.exercise_id, ex.rpe) for day in plain.days for ex in day.exercises]
+    talent_rpe = [(day.name_fa, ex.exercise_id, ex.rpe) for day in talent.days for ex in day.exercises]
+    assert plain_rpe == talent_rpe
+    # سابقهٔ ورزشی به‌تنهایی هیچ ارجاع پزشکی نمی‌سازد.
+    assert talent.dossier_referral_fa == ()
+
+
+def test_talent_only_dossier_does_not_invent_lab_findings():
+    result = program(dossier=Dossier.from_dict({"talent": {"interests": ["skill"]}}))
+    joined = " ".join(result.dossier_fa)
+    assert "گروه خونی" not in joined  # آزمایشی ثبت نشده، پس ادعایی هم نیست
+    assert "استعدادیابی (خودگزارش)" in joined
+
+
+def test_talent_years_are_clamped_and_notes_use_persian_digits():
+    from posture_ai.coach.dossier import TalentProfile
+
+    assert TalentProfile.from_dict({"years_training": 999}).years_training == 40
+    assert TalentProfile.from_dict({"years_training": -3}).years_training == 0
+    result = program(dossier=Dossier.from_dict({"talent": {"years_training": 3}}))
+    assert "۳ سال سابقهٔ تمرین" in " ".join(result.dossier_fa)
+
+
+def test_talent_reaches_the_app_bridge_and_the_model_tags():
+    from posture_ai.coach.llm.prompts import build_user_prompt, program_facts
+
+    result = program(dossier=Dossier.from_dict({"talent": {"interests": ["team"], "note": "فوتبال محلی"}}))
+    assert to_badane_program(result)["coach"]["talentFa"] == list(result.talent_fa)
+    assert "سابقه و علاقهٔ ورزشی ثبت شده است" in program_facts(result)["dossier_fa"]
+    assert not any(char.isdigit() for char in build_user_prompt(result))
+
+
+def test_blank_talent_section_changes_nothing():
+    blank = Dossier.from_dict({"talent": {"years_training": 0}})
+    assert blank.is_empty
+    assert program(dossier=blank).program_id == program().program_id
+    assert program(dossier=blank).talent_fa == ()

@@ -78,6 +78,7 @@ class MultiViewSessionStore:
         *,
         pose_backend=None,
         policy: Optional[dict] = None,
+        vision=None,
     ) -> ViewReport:
         """Analyse one capture and store only its result.
 
@@ -85,7 +86,7 @@ class MultiViewSessionStore:
         user to redo the other two.
         """
         session = self.get(session_id)
-        report = analyze_view(image_bytes, view, pose_backend=pose_backend, policy=policy)
+        report = analyze_view(image_bytes, view, pose_backend=pose_backend, policy=policy, vision=vision)
         session.views[view] = report
         return report
 

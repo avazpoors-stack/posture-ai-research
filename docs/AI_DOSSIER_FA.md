@@ -19,9 +19,9 @@ coach/dossier.py  →  rpe_cap_delta + notes_fa + referral_fa
         ↓
 generator.py  →  سقف شدت سخت‌تر، یادداشت‌های پرونده، ارجاع
         ↓
-Program.dossier_fa / dossier_referral_fa
-   ├─ پاسخ API (format=badane → coach.dossierFa / dossierReferralFa)
-   ├─ صفحهٔ مربی در اپ: کارت «ارجاع‌های پرونده»
+Program.dossier_fa / dossier_referral_fa / talent_fa
+   ├─ پاسخ API (format=badane → coach.dossierFa / dossierReferralFa / talentFa)
+   ├─ اپ: کارت «ارجاع‌های پرونده» + کارت «پیشنهاد مسیر بر اساس پرونده»
    └─ پرامپت مدل زبانی: فقط برچسب‌های بدون عدد
 ```
 

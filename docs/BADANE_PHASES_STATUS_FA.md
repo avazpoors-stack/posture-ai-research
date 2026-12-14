@@ -58,8 +58,8 @@
 
 | چه چیزی | ابزار | نتیجه |
 |---|---|---|
-| یکپارچگی Dart (بدون Flutter، ایستا) | `tools/audit_badane_app.py` | ۱۱۹ فایل، هر پنج بررسی سبز |
-| سلامت خودِ ابزار بازرسی | `tests/test_audit_badane_app.py` | ۹ تست سبز |
+| یکپارچگی Dart (بدون Flutter، ایستا) | `tools/audit_badane_app.py` | ۱۱۹ فایل، هر شش بررسی سبز |
+| سلامت خودِ ابزار بازرسی | `tests/test_audit_badane_app.py` | ۱۱ تست سبز |
 | تست واقعی Flutter (`analyze`/`test`) | `tools/colab_badane_full_test.ipynb` | در Colab اجرا شود (این محیط Flutter ندارد) |
 | موتور | `pytest -q` | 823 passed |
 | بک‌اند | `pytest -q server/tests tests_e2e` | 381 passed |

@@ -149,3 +149,37 @@ def test_unknown_api_path_is_reported_but_dynamic_paths_are_skipped(tmp_path):
     problems = module.check_api_paths(app, tmp_path / "server")
     assert len(problems) == 1
     assert "/mentors/me/nope" in problems[0]
+
+
+def test_constructor_param_without_a_field_is_reported(tmp_path):
+    """خطای واقعیِ کامپایل: `required this.remote` بدون `final RemoteApi remote;`.
+
+    این ایراد در بازبینی چشمی رد می‌شود و فقط کامپایلر می‌گیردش؛ همین ابزار در
+    همین دور پیدایش کرد و باید همیشه پیدایش کند.
+    """
+    module = _load()
+    app = _project(tmp_path)
+    _write(
+        app / "lib" / "services.dart",
+        "class Services {\n"
+        "  Services({required this.remote, required this.models});\n\n"
+        "  final Object models;\n"
+        "}\n",
+    )
+    problems = module.check_constructor_fields(app)
+    assert len(problems) == 1
+    assert "remote" in problems[0] and "Services" in problems[0]
+
+
+def test_constructor_params_with_fields_are_green(tmp_path):
+    module = _load()
+    app = _project(tmp_path)
+    _write(
+        app / "lib" / "services.dart",
+        "class Services {\n"
+        "  Services({required this.remote, this.models = 1});\n\n"
+        "  final Object remote;\n"
+        "  final Object models;\n"
+        "}\n",
+    )
+    assert module.check_constructor_fields(app) == []

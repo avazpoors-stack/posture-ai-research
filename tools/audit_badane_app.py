@@ -166,6 +166,36 @@ def check_assets(app: Path) -> list[str]:
     return problems
 
 
+_CLASS_RE = re.compile(r"\bclass\s+([A-Za-z0-9_]+)")
+_NEXT_CLASS_RE = re.compile(r"\nclass\s+[A-Za-z0-9_]+")
+_THIS_PARAM_RE = re.compile(r"(?:required\s+)?this\.([A-Za-z_][A-Za-z0-9_]*)\s*[,)]")
+
+
+def check_constructor_fields(app: Path) -> list[str]:
+    """پارامتر `this.x` بدون فیلد `x` — خطای کامپایل، نه سلیقه.
+
+    Dart اجازه نمی‌دهد سازنده `required this.remote` داشته باشد ولی فیلد `remote`
+    تعریف نشده باشد. این خطا در بازبینی چشمی به‌راحتی رد می‌شود (کد «به‌نظر»
+    درست است) و فقط کامپایلر/`flutter analyze` می‌گیردش.
+    """
+    problems: list[str] = []
+    for file in _dart_files(app / "lib"):
+        code = _strip_noise(_read(file))
+        for match in _CLASS_RE.finditer(code):
+            nxt = _NEXT_CLASS_RE.search(code[match.end():])
+            end = match.end() + nxt.start() if nxt else len(code)
+            body = code[match.start():end]
+            for param in _THIS_PARAM_RE.finditer(body):
+                field = param.group(1)
+                if re.search(r"\b" + re.escape(field) + r"\b\s*(?:;|=)", body):
+                    continue
+                problems.append(
+                    f"{file.relative_to(app)}: کلاس «{match.group(1)}» پارامتر "
+                    f"«this.{field}» دارد ولی فیلدش تعریف نشده"
+                )
+    return problems
+
+
 def check_unimported_symbols(app: Path) -> list[str]:
     """نمادی که در فایل استفاده شده و در پروژه تعریف شده، ولی import نشده."""
     problems: list[str] = []
@@ -324,6 +354,7 @@ def main(argv: list[str] | None = None) -> int:
         ("پکیج‌های pubspec", check_packages(app)),
         ("asset ها", check_assets(app)),
         ("نمادهای import‌نشده", check_unimported_symbols(app)),
+        ("فیلدهای سازنده", check_constructor_fields(app)),
     ]
     if args.server:
         results.append(("مسیرهای API", check_api_paths(app, Path(args.server).resolve())))

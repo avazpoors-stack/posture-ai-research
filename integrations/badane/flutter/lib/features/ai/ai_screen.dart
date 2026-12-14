@@ -21,11 +21,14 @@ class AiScreen extends StatefulWidget {
 }
 
 class _AiScreenState extends State<AiScreen> {
+  // سلامت اول، عملکرد آخر — همان ترتیب موتور مربی.
   static const _goals = <(String, String)>[
+    ('health', 'سلامت عمومی و پیشگیری از آسیب'),
+    ('corrective', 'اصلاح ناهنجاری وضعیتی'),
+    ('general_fitness', 'تناسب اندام عمومی'),
+    ('fat_loss', 'کاهش چربی با حفظ عضله'),
     ('hypertrophy', 'افزایش حجم عضلانی'),
     ('strength', 'افزایش قدرت'),
-    ('fat_loss', 'کاهش چربی با حفظ عضله'),
-    ('general_fitness', 'تناسب اندام عمومی'),
   ];
   static const _levels = <(String, String)>[
     ('beginner', 'مبتدی'),
@@ -291,6 +294,27 @@ class _AiScreenState extends State<AiScreen> {
             ],
           ),
         ),
+      if (result.correctiveFa.isNotEmpty) ...[
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('حرکات اصلاحی بر اساس سیگنال پاسچر',
+                    style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                for (final line in result.correctiveFa)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $line', style: const TextStyle(fontSize: 12)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
       _narrationCard(context, program),
       if (result.summaryFa.isNotEmpty) ...[
         const SizedBox(height: 8),

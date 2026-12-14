@@ -446,6 +446,7 @@ class Program:
     posture_fa: tuple[str, ...] = ()
     posture_used: bool = False
     posture_signals: tuple[PostureSignal, ...] = ()
+    corrective_fa: tuple[str, ...] = ()
     withheld_reason_fa: tuple[str, ...] = ()
     withheld_actions_fa: tuple[str, ...] = ()
     limitations_fa: tuple[str, ...] = ()
@@ -492,6 +493,7 @@ class Program:
                 "signals": [item.as_dict() for item in self.posture_signals],
                 "notes_fa": list(self.posture_fa),
             },
+            "corrective_fa": list(self.corrective_fa),
             "withheld": {
                 "reason_fa": list(self.withheld_reason_fa),
                 "actions_fa": list(self.withheld_actions_fa),

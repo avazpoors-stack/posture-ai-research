@@ -28,6 +28,7 @@ class CoachResult {
     required this.withheldReasonsFa,
     required this.withheldActionsFa,
     required this.summaryFa,
+    required this.correctiveFa,
   });
 
   final String status;
@@ -36,6 +37,10 @@ class CoachResult {
   final List<String> withheldReasonsFa;
   final List<String> withheldActionsFa;
   final String summaryFa;
+
+  /// سطرهای «ناهنجاری → حرکت اصلاحی» برای اهداف سلامت/اصلاحی.
+  /// وقتی گزارش پاسچر داده نشده باشد خالی است — هیچ حرکت اصلاحی از هوا ساخته نمی‌شود.
+  final List<String> correctiveFa;
 
   bool get isWithheld => status == 'withheld_for_safety';
   bool get isReady => status == 'ready' && program != null;
@@ -172,6 +177,7 @@ class CoachService {
         withheldReasonsFa: reasons,
         withheldActionsFa: actions,
         summaryFa: '',
+        correctiveFa: const [],
       );
     }
 
@@ -186,6 +192,7 @@ class CoachService {
       withheldReasonsFa: reasons,
       withheldActionsFa: actions,
       summaryFa: (coach['notesFa'] is List) ? _strings(coach['notesFa']).join(' ') : '',
+      correctiveFa: _strings(coach['correctiveFa']),
     );
   }
 

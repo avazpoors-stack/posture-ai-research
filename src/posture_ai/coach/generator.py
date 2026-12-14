@@ -23,12 +23,18 @@ from posture_ai.coach import COACH_NOTICE_FA, COACH_VERSION
 from posture_ai.coach.contracts import (
     AthleteProfile,
     Experience,
+    Goal,
     MuscleVolume,
     PostureSnapshot,
     Program,
     ProgramDay,
     ProgramExercise,
     ProgramStatus,
+)
+from posture_ai.coach.corrective import (
+    CorrectiveItem,
+    corrective_lines_fa,
+    prescribe_corrective,
 )
 from posture_ai.coach.library import EXERCISES, Exercise
 from posture_ai.coach.policy import (
@@ -176,6 +182,7 @@ class _Context:
     emphasis: Emphasis
     conservative: bool
     cap: int
+    corrective: tuple[CorrectiveItem, ...] = ()
 
 
 def _canonical(payload: object) -> str:
@@ -387,6 +394,11 @@ def _notes_fa(ctx: _Context) -> tuple[str, ...]:
         notes.append("حرکت تک‌پا برای کار متعادل دو طرف اضافه شده است، نه برای درمان.")
     if ctx.emphasis.mobility_break:
         notes.append("در طول روز یک استراحت ۲ دقیقه‌ای برای گردن و بالاتنه در نظر بگیر؛ این توصیهٔ درمانی نیست.")
+    if ctx.corrective:
+        notes.append(
+            "حرکت‌های «(اصلاحی)» از نگاشت سیگنال پاسچر به حرکت ساخته شده‌اند؛ "
+            "کار متعادل‌کننده‌اند و ادعای اصلاح وضعیت یا درمان ندارند."
+        )
     return tuple(notes)
 
 
@@ -451,6 +463,32 @@ def _build_days(
                 )
             )
 
+        # کار اصلاحی: برای اهداف سلامت/اصلاحی، روزانه یک حرکت از نگاشت
+        # ناهنجاری→حرکت (به‌ترتیب چرخشی) اضافه می‌شود؛ هرگز جای حرکات اصلی
+        # را نمی‌گیرد و با سقف شدت همان برنامه محدود می‌ماند.
+        if ctx.corrective and len(exercises) < 8:
+            present_ids = {item.exercise_id for item in exercises}
+            present_patterns = {item.pattern for item in exercises}
+            for offset in range(len(ctx.corrective)):
+                item = ctx.corrective[(day_idx + offset) % len(ctx.corrective)]
+                if item.exercise_id in present_ids or item.pattern in present_patterns:
+                    continue
+                exercises.append(
+                    ProgramExercise(
+                        exercise_id=item.exercise_id,
+                        name_fa=item.name_fa + ' (اصلاحی)',
+                        pattern=item.pattern,
+                        muscle=item.muscle,
+                        sets=item.sets,
+                        reps_fa=item.reps_fa,
+                        rpe=min(item.rpe, ctx.cap),
+                        rest_seconds=item.rest_seconds,
+                        note_fa=item.note_fa + ' کار متعادل‌کننده، نه درمان.',
+                        equipment=item.equipment,
+                    )
+                )
+                break
+
         exercises = _fit_to_time(exercises, profile.session_minutes)
         if not exercises:
             continue
@@ -512,6 +550,16 @@ def build_program(
         )
 
     cap = rpe_cap(profile, decision)
+    active_metrics = {signal.measurement_id for signal in signals if signal.used_in_program}
+    corrective_items = (
+        prescribe_corrective(
+            active_metrics,
+            equipment=profile.equipment.value,
+            experience=profile.experience.value,
+        )
+        if profile.goal in {Goal.HEALTH, Goal.CORRECTIVE}
+        else ()
+    )
     ctx = _Context(
         profile=profile,
         seed=seed,
@@ -520,6 +568,7 @@ def build_program(
         emphasis=emphasis,
         conservative=decision.conservative,
         cap=cap,
+        corrective=corrective_items,
     )
     split = choose_split(profile)
     days = _build_days(profile, split, ctx)
@@ -556,6 +605,7 @@ def build_program(
         posture_fa=posture_lines,
         posture_used=posture_used,
         posture_signals=signals,
+        corrective_fa=corrective_lines_fa(corrective_items),
         limitations_fa=LIMITATIONS_FA,
         notes_fa=_notes_fa(ctx),
         notice_fa=COACH_NOTICE_FA,

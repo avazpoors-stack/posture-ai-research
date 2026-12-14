@@ -41,6 +41,7 @@ CORE_MODULES = (
     "library.py",
     "text.py",
     "posture.py",
+    "corrective.py",
     "generator.py",
     "report.py",
     "lab_bridge.py",

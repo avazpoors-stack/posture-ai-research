@@ -36,6 +36,7 @@ from posture_ai.coach.corrective import (
     corrective_lines_fa,
     prescribe_corrective,
 )
+from posture_ai.coach.dossier import Dossier
 from posture_ai.coach.library import EXERCISES, Exercise
 from posture_ai.coach.policy import (
     COMPOUND_REPS_FA,
@@ -183,17 +184,24 @@ class _Context:
     conservative: bool
     cap: int
     corrective: tuple[CorrectiveItem, ...] = ()
+    dossier: Optional[Dossier] = None
 
 
 def _canonical(payload: object) -> str:
     return json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def _program_id(profile: AthleteProfile, posture: Optional[PostureSnapshot]) -> str:
+def _program_id(
+    profile: AthleteProfile,
+    posture: Optional[PostureSnapshot],
+    dossier: Optional[Dossier] = None,
+) -> str:
     payload = {
         "engine": COACH_VERSION,
         "profile": profile.as_dict(),
         "posture": posture.as_dict() if posture is not None else None,
+        # پرونده بخشی از هویت برنامه است: پروندهٔ متفاوت = برنامهٔ متفاوت.
+        "dossier": dossier.as_dict() if dossier is not None else None,
     }
     return "coach_" + hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()[:16]
 
@@ -394,6 +402,12 @@ def _notes_fa(ctx: _Context) -> tuple[str, ...]:
         notes.append("حرکت تک‌پا برای کار متعادل دو طرف اضافه شده است، نه برای درمان.")
     if ctx.emphasis.mobility_break:
         notes.append("در طول روز یک استراحت ۲ دقیقه‌ای برای گردن و بالاتنه در نظر بگیر؛ این توصیهٔ درمانی نیست.")
+    if ctx.dossier is not None:
+        notes.extend(ctx.dossier.notes_fa())
+        notes.append(
+            "پروندهٔ هوش مصنوعی فقط از گزارش‌های خودت ساخته شده است؛ اپ تشخیص "
+            "نمی‌دهد و جای ارزیابی پزشک را نمی‌گیرد."
+        )
     if ctx.corrective:
         notes.append(
             "حرکت‌های «(اصلاحی)» از نگاشت سیگنال پاسچر به حرکت ساخته شده‌اند؛ "
@@ -507,9 +521,17 @@ def _build_days(
 def build_program(
     profile: AthleteProfile,
     posture: Optional[PostureSnapshot] = None,
+    dossier: Optional[Dossier] = None,
 ) -> Program:
-    """Build one program (or a safety-withheld outcome) from explicit inputs."""
+    """Build one program (or a safety-withheld outcome) from explicit inputs.
+
+    ``dossier`` پروندهٔ هوش مصنوعی است (آنتروپومتری، آزمایش گزارش‌شده، تغذیه و
+    پرسشنامهٔ کودک). اثرش فقط سخت‌ترکردن سقف شدت و افزودن یادداشت/ارجاع است؛
+    هیچ‌وقت برنامهٔ پرخطرتری نمی‌سازد.
+    """
     decision = screen(profile)
+    if dossier is not None and dossier.is_empty:
+        dossier = None
     signals = signals_from_snapshot(posture)
     if not profile.include_posture_emphasis:
         signals = tuple(replace(signal, used_in_program=False) for signal in signals)
@@ -519,7 +541,7 @@ def build_program(
         else Emphasis()
     )
     seed = _seed(profile, posture)
-    program_id = _program_id(profile, posture)
+    program_id = _program_id(profile, posture, dossier)
 
     if not decision.allowed:
         withheld_signals = tuple(replace(signal, used_in_program=False) for signal in signals)
@@ -550,6 +572,9 @@ def build_program(
         )
 
     cap = rpe_cap(profile, decision)
+    if dossier is not None:
+        # سقف شدت فقط سخت‌تر می‌شود؛ هیچ ورودی‌ای سقف را بالا نمی‌برد.
+        cap = max(4, cap + dossier.rpe_cap_delta())
     active_metrics = {signal.measurement_id for signal in signals if signal.used_in_program}
     corrective_items = (
         prescribe_corrective(
@@ -569,12 +594,14 @@ def build_program(
         conservative=decision.conservative,
         cap=cap,
         corrective=corrective_items,
+        dossier=dossier,
     )
     split = choose_split(profile)
     days = _build_days(profile, split, ctx)
     posture_used = emphasis.active and any(signal.used_in_program for signal in signals)
 
     safety_lines = list(SAFETY_LINES_FA)
+    dossier_referrals = dossier.referral_fa() if dossier is not None else ()
     if decision.conservative:
         safety_lines.append(
             f"به دلیل شرایط ثبت‌شده، سقف شدت در این برنامه RPE {fa_digits(str(cap))} است و اجرا فقط زیر نظارت توصیه می‌شود."
@@ -606,6 +633,8 @@ def build_program(
         posture_used=posture_used,
         posture_signals=signals,
         corrective_fa=corrective_lines_fa(corrective_items),
+        dossier_fa=dossier.notes_fa() if dossier is not None else (),
+        dossier_referral_fa=dossier_referrals,
         limitations_fa=LIMITATIONS_FA,
         notes_fa=_notes_fa(ctx),
         notice_fa=COACH_NOTICE_FA,

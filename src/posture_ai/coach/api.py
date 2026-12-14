@@ -28,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from posture_ai.coach import COACH_NOTICE_FA
 from posture_ai.coach.badane import to_badane_program
+from posture_ai.coach.dossier import Dossier
 from posture_ai.coach.contracts import (
     AgeBand,
     AthleteProfile,
@@ -73,6 +74,8 @@ class CoachProgramRequest(BaseModel):
 
     profile: CoachProfileIn
     posture: Optional[dict[str, Any]] = None
+    #: پروندهٔ هوش مصنوعی (آنتروپومتری، آزمایش گزارش‌شده، تغذیه، پرسشنامهٔ کودک).
+    dossier: Optional[dict[str, Any]] = None
     format: str = "badane"
 
 
@@ -215,7 +218,13 @@ def create_router(
                     },
                 ) from exc
 
-        program = build_program(profile, posture=snapshot)
+        dossier = None
+        if payload.dossier is not None:
+            dossier = Dossier.from_dict(payload.dossier)
+            if dossier.is_empty:
+                dossier = None
+
+        program = build_program(profile, posture=snapshot, dossier=dossier)
         document = (
             to_badane_program(program)
             if payload.format == "badane"

@@ -214,6 +214,8 @@ def to_badane_program(program: Program) -> dict[str, Any]:
             "postureNotesFa": list(program.posture_fa),
             "postureUsed": bool(program.posture_used),
             "correctiveFa": list(program.corrective_fa),
+            "dossierFa": list(program.dossier_fa),
+            "dossierReferralFa": list(program.dossier_referral_fa),
             "weeklyVolume": [
                 {"muscle": item.muscle, "labelFa": item.label_fa, "sets": item.sets}
                 for item in program.weekly_volume

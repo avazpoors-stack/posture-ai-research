@@ -447,6 +447,8 @@ class Program:
     posture_used: bool = False
     posture_signals: tuple[PostureSignal, ...] = ()
     corrective_fa: tuple[str, ...] = ()
+    dossier_fa: tuple[str, ...] = ()
+    dossier_referral_fa: tuple[str, ...] = ()
     withheld_reason_fa: tuple[str, ...] = ()
     withheld_actions_fa: tuple[str, ...] = ()
     limitations_fa: tuple[str, ...] = ()
@@ -494,6 +496,8 @@ class Program:
                 "notes_fa": list(self.posture_fa),
             },
             "corrective_fa": list(self.corrective_fa),
+            "dossier_fa": list(self.dossier_fa),
+            "dossier_referral_fa": list(self.dossier_referral_fa),
             "withheld": {
                 "reason_fa": list(self.withheld_reason_fa),
                 "actions_fa": list(self.withheld_actions_fa),

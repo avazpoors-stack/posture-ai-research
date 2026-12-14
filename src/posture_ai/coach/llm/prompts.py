@@ -21,6 +21,24 @@ SYSTEM_PROMPT_FA = """تو یک دستیار نوشتاری فارسی برای 
 """
 
 
+def _dossier_digest(program: Program) -> list[str]:
+    """برچسب‌های بدون عدد از پروندهٔ هوش مصنوعی — برای هدایت روایت، نه بازگویی عدد.
+
+    عدد و شرح بالینی به مدل داده نمی‌شود تا هم قاعدهٔ «رقم ننویس» نشکند و هم
+    مدل نتواند از گزارش کاربر تشخیص بسازد.
+    """
+    if not program.dossier_fa:
+        return []
+    tags = ["پروندهٔ سلامت کاربر ثبت شده است"]
+    if program.dossier_referral_fa:
+        tags.append("ارجاع به پزشک یا متخصص لازم است")
+    if any("کودک" in line for line in program.dossier_referral_fa):
+        tags.append("پرسشنامهٔ رشد حرکتی کودک مورد علامت‌خورده دارد")
+    if any("تغذیه" in line for line in program.dossier_fa):
+        tags.append("یادداشت تغذیه ثبت شده است")
+    return tags
+
+
 def program_facts(program: Program) -> dict[str, object]:
     """A compact, number-free digest of the deterministic program."""
     return {
@@ -28,6 +46,7 @@ def program_facts(program: Program) -> dict[str, object]:
         "experience_fa": EXPERIENCE_LABEL_FA[program.experience],
         "equipment_fa": EQUIPMENT_LABEL_FA[program.equipment],
         "split_fa": program.split_name_fa,
+        "dossier_fa": _dossier_digest(program),
         "days": [
             {
                 "name_fa": day.name_fa,

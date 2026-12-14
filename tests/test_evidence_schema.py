@@ -508,10 +508,10 @@ def test_the_architecture_document_does_not_claim_unfinished_phases():
         for line in text.splitlines()
         if line.startswith("| ") and " — " in line
     }
-    for phase in ("E", "F", "G", "H"):
+    for phase in ("F", "G", "H"):
         assert "انجام نشده" in rows[phase], rows[phase]
-    # C and D are built but the printable report still runs the old path.
-    for phase in ("C", "D"):
+    # C, D and E are built but the printable report still runs the old path.
+    for phase in ("C", "D", "E"):
         assert "پیاده‌سازی شد" in rows[phase], rows[phase]
     assert "وصل نشده" in rows["C"], rows["C"]
 

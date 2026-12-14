@@ -25,6 +25,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only, avoids import cycles
         Measurement,
         PoseEstimate,
         StageQuality,
+        VisionEvidence,
     )
 
 __all__ = [
@@ -176,6 +177,17 @@ class ViewReport:
     #: What the view guess said, and which stage stopped the capture.
     view_guess: Optional[str] = None
     failure: Optional[str] = None
+    #: The validated vision result for this view, when the caller asked for one.
+    #: ``None`` means "not requested", which is different from "unavailable".
+    vision: Optional["VisionEvidence"] = None
+
+    @property
+    def vision_requested(self) -> bool:
+        return self.vision is not None
+
+    @property
+    def vision_ran(self) -> bool:
+        return bool(self.vision is not None and self.vision.ran)
 
     @property
     def failed_stage(self) -> Optional["StageQuality"]:

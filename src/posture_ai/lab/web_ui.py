@@ -49,6 +49,7 @@ from posture_ai.lab.multiview.messages import (
     stage_status_label_fa,
 )
 from posture_ai.lab.multiview.report import metric_reason_fa, render_multiview_html_fa
+from posture_ai.lab.multiview.vision import VISION_STATUS_FA, vision_stage
 from posture_ai.lab.qwen_local import create_vision_client
 from posture_ai.lab.silhouette_engine import (
     SEGMENTATION_BACKENDS,
@@ -403,7 +404,55 @@ def _failure_payload(report) -> Optional[dict]:  # noqa: ANN001 - ViewReport
     }
 
 
-def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
+_UNCERTAINTY_FA = {"LOW": "کم", "MODERATE": "متوسط", "HIGH": "زیاد"}
+_SEVERITY_FA = {"NONE": "چشمگیر نیست", "MINOR": "کمی چشمگیر", "MARKED": "واضح دیده می‌شود"}
+
+
+def _vision_payload(report, requested: bool = False) -> dict:  # noqa: ANN001 - ViewReport
+    """What the vision stage did for this view, in Persian and without codes.
+
+    ``requested`` matters: asking for vision and getting nothing is not the same
+    as not asking. When the capture was refused before the vision stage, the
+    payload says so instead of pretending nobody asked.
+    """
+    vision = report.vision
+    if vision is None:
+        status = "skipped" if requested else "not_requested"
+        return {
+            "requested": bool(requested),
+            "status": status,
+            "status_fa": VISION_STATUS_FA[status],
+            "ran": False,
+            "observations": [],
+            "rejected_count": 0,
+            "warnings_fa": [],
+        }
+    observations = [
+        {
+            "text": item.observation,
+            "evidence": item.visual_evidence,
+            "severity_fa": _SEVERITY_FA.get(item.severity.value, ""),
+            "uncertainty_fa": _UNCERTAINTY_FA.get(item.uncertainty.value, ""),
+            "occlusion": item.possible_occlusion,
+            "limitations_fa": list(item.limitations),
+            "metrics": list(item.metric_ids),
+        }
+        for item in vision.observations
+    ]
+    return {
+        "requested": True,
+        "status": vision.status,
+        "status_fa": VISION_STATUS_FA.get(vision.status, "وضعیت بینایی نامشخص است"),
+        "ran": vision.ran,
+        "model": vision.model or None,
+        "observations": observations,
+        "rejected_count": len(vision.rejected_claims),
+        "warnings_fa": list(vision.warnings),
+    }
+
+
+def _view_response(view: ViewName, report, *, vision_requested: bool = False) -> dict:  # noqa: ANN001
+
     measurements = []
     for item in report.measurements:
         measurements.append(
@@ -452,6 +501,7 @@ def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
         },
         "stages": _stages_payload(report),
         "failure": _failure_payload(report),
+        "vision": _vision_payload(report, requested=vision_requested),
         "warnings_fa": list(report.warnings),
         "limitations_fa": list(report.limitations),
         "view_guess": report.view_guess,
@@ -465,6 +515,16 @@ def _view_response(view: ViewName, report) -> dict:  # noqa: ANN001 - ViewReport
                 item.measurement_id: item.reason for item in report.measurements if item.reason
             },
             "view_guess": report.view_guess,
+            "vision": (
+                {
+                    "status": report.vision.status,
+                    "reason": report.vision.reason,
+                    "model": report.vision.model,
+                    "rejected": list(report.vision.rejected_claims),
+                }
+                if report.vision is not None
+                else None
+            ),
         },
     }
 
@@ -490,13 +550,19 @@ def multiview_view_payload(payload: dict, *, pose_backend=None) -> dict:  # noqa
         raise ImageRejected("unknown_view")
     view = ViewName(view_name)
     raw = _decode_image(payload)
+    # Vision is opt-in per capture. Without the flag nothing is sent to a model,
+    # which is why the default path stays exactly as fast and as offline as before.
+    stage = None
+    if bool(payload.get("use_vision")):
+        client = create_vision_client(backend=payload.get("vision_backend"))
+        stage = vision_stage(client, view)
     try:
-        report = MULTIVIEW_SESSIONS.replace_view(session_id, view, raw, pose_backend=pose_backend)
+        report = MULTIVIEW_SESSIONS.replace_view(session_id, view, raw, pose_backend=pose_backend, vision=stage)
     except SessionNotFound as exc:
         raise ImageRejected("session_not_found") from exc
     return {
         "session_id": session_id,
-        "view_result": _view_response(view, report),
+        "view_result": _view_response(view, report, vision_requested=stage is not None),
         "session_views": {
             name.value: item.state.value
             for name, item in MULTIVIEW_SESSIONS.views(session_id).items()
@@ -851,6 +917,11 @@ PAGE = r"""<!DOCTYPE html>
         <input type="file" id="mvFile" accept="image/jpeg,image/png,image/webp">
       </div>
       <div class="preview" id="mvPreview"></div>
+      <label class="hint stack" style="display:flex;gap:8px;align-items:center;">
+        <input type="checkbox" id="mvUseVision">
+        <span>توصیف تصویری این نما با هوش مصنوعی محلی (اختیاری) — اندازه‌گیری‌ها همیشه با هندسه انجام می‌شود</span>
+      </label>
+      <div class="hint" id="mvVisionHint"></div>
       <div class="row">
         <button class="primary" id="mvAnalyze" disabled>بررسی این تصویر</button>
         <button id="mvRetake" hidden>جایگزینی با عکس دیگر</button>
@@ -1305,6 +1376,7 @@ function loadVisionBackends() {
       '<option value="' + b.name + '">' + esc(b.label_fa) + (b.available ? ' ✅' : ' ⛔') + '</option>').join('');
     if (data.default && VISION_BACKENDS.some((b) => b.name === data.default)) select.value = data.default;
     updateVisionHint();
+    updateMvVisionHint();
   }).catch(() => {
     $('visionStatus').textContent = 'وضعیت مدل بینایی خوانده نشد؛ تحلیل بدون توصیف تصویری اجرا می‌شود.';
   });
@@ -1313,6 +1385,18 @@ function loadVisionBackends() {
 $('useVision').addEventListener('change', updateVisionHint);
 $('visionBackend').addEventListener('change', updateVisionHint);
 loadVisionBackends();
+function updateMvVisionHint() {
+  const box = $('mvVisionHint');
+  if (!box) return;
+  if (!VISION_BACKENDS.length) {
+    box.textContent = 'وضعیت مدل بینایی خوانده نشد؛ اگر تیک بزنید و مدلی نباشد، گزارش صریح می‌گوید بینایی اجرا نشد.';
+    return;
+  }
+  const anywhere = VISION_BACKENDS.some((item) => item.available);
+  box.textContent = anywhere
+    ? 'مدل بینایی محلی در دسترس است؛ توصیف کیفی به نتیجهٔ هندسی اضافه می‌شود و هیچ عددی از آن گرفته نمی‌شود.'
+    : 'هیچ مدل بینایی محلی در دسترس نیست؛ در صورت تیک‌زدن، گزارش می‌گوید بینایی اجرا نشد و هندسه ادامه می‌یابد.';
+}
 
 fetch('/api/health').then((r) => r.json()).then((h) => {
   const rows = [
@@ -1498,6 +1582,30 @@ function mvBindCard(result) {
     });
     html += '</tbody></table>';
   }
+  if (result.vision) {
+    const v = result.vision;
+    if (!v.requested) {
+      html += '<div class="hint">توصیف تصویری برای این نما درخواست نشده بود؛ نتیجه فقط هندسی است.</div>';
+    } else if (!v.ran) {
+      html += '<div class="warnbox"><b>' + esc(v.status_fa) + '</b>' +
+        (v.warnings_fa && v.warnings_fa.length
+          ? '<ul>' + v.warnings_fa.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>' : '') +
+        '<div class="hint">هیچ جمله‌ای از مدل در این نما استفاده نشد و هیچ ادعایی دربارهٔ اجرای آن ثبت نمی‌شود.</div></div>';
+    } else {
+      html += '<div class="hint">' + esc(v.status_fa) + ' — منبع: توصیف تصویری (نه اندازه‌گیری)</div>';
+      html += '<ul>' + v.observations.map((item) =>
+        '<li>' + esc(item.text) +
+        (item.evidence ? '<div class="hint">شاهد تصویری: ' + esc(item.evidence) + '</div>' : '') +
+        '<div class="chips"><span class="chip">' + esc(item.severity_fa) + '</span>' +
+        '<span class="chip">عدم‌قطعیت: ' + esc(item.uncertainty_fa) + '</span>' +
+        (item.occlusion ? '<span class="chip warn">پوشیدگی احتمالی: ' + esc(item.occlusion) + '</span>' : '') +
+        '</div></li>').join('') + '</ul>';
+      if (v.rejected_count) {
+        html += '<div class="hint">' + mvFarsiDigits(v.rejected_count) +
+          ' مورد از پاسخ مدل پذیرفته نشد (در جزئیات فنی).</div>';
+      }
+    }
+  }
   if (result.limitations_fa && result.limitations_fa.length) {
     html += '<div class="hint">محدودیت‌های این نما:</div><ul class="hint">' +
       result.limitations_fa.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
@@ -1566,7 +1674,8 @@ async function mvAnalyze() {
   mvRenderCapture();
   try {
     const data = await mvPost('/api/multiview/view', {
-      session_id: mv.sessionId, view: view, image_base64: mv.previews[view]
+      session_id: mv.sessionId, view: view, image_base64: mv.previews[view],
+      use_vision: !!($('mvUseVision') && $('mvUseVision').checked)
     });
     mv.views[view] = data.view_result;
     mvStatus(data.view_result.state === 'ACCEPTED'

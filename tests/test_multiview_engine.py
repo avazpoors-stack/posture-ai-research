@@ -276,10 +276,16 @@ def test_unreadable_file_is_reported_not_raised():
 # --------------------------------------------------------------------------- #
 # 10. Independence from the vision model
 # --------------------------------------------------------------------------- #
-def test_view_analysis_never_touches_the_vision_model():
+def test_view_analysis_never_calls_a_vision_model_by_itself():
+    """The engine may accept an injected stage; it must never create one.
+
+    Phase E added an optional ``vision`` parameter. The guarantee is now
+    narrower and stronger: no model client is imported or built inside the
+    engine, and a capture without a stage reports ``vision is None``.
+    """
     source = (ROOT / "src" / "posture_ai" / "lab" / "multiview" / "engine.py").read_text(encoding="utf-8")
-    for forbidden in ("qwen", "ollama", "vision"):
-        assert forbidden not in source.lower()
+    for forbidden in ("qwen", "ollama", "create_vision_client", "import requests", "urllib"):
+        assert forbidden not in source.lower(), forbidden
 
 
 def test_every_view_declares_its_own_metrics(tmp_path):

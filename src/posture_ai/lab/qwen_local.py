@@ -330,6 +330,16 @@ class QwenLocalClient:
             raise LocalModelMissing("server_returned_empty_content")
         return content
 
+    def ask(self, prompt: str, image_bytes: bytes) -> str:
+        """Send an arbitrary prompt to the loaded model; return the raw text."""
+        if self.backend == "transformers":
+            if self._runtime is None:
+                if self.model_dir is None:
+                    raise LocalModelMissing("model_dir_not_configured")
+                self._runtime = TransformersRuntime(self.model_dir)
+            return self._runtime.generate(image_bytes, prompt)
+        return self._ask_server(prompt, image_bytes)
+
     def analyze(
         self,
         image_bytes: bytes,

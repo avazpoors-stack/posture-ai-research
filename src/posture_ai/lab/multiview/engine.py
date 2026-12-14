@@ -15,7 +15,7 @@ and blocked metrics — never a guessed number. Other views are unaffected.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Callable, Optional
 
 from posture_ai.lab.assessment_engine import occlusion_block
 from posture_ai.lab.contracts import (
@@ -105,6 +105,7 @@ def _report(
     warnings: tuple[str, ...] = (),
     view_guess: Optional[str] = None,
     failure: Optional[str] = None,
+    vision=None,
 ) -> ViewReport:
     return ViewReport(
         view=view,
@@ -120,6 +121,7 @@ def _report(
         warnings=tuple(warnings),
         view_guess=view_guess,
         failure=failure,
+        vision=vision,
     )
 
 
@@ -132,8 +134,14 @@ def analyze_view(
     *,
     pose_backend: Optional[PoseBackend] = None,
     policy: Optional[dict] = None,
+    vision: Optional[Callable[[bytes], object]] = None,
 ) -> ViewReport:
-    """Analyse one capture for one view. Never raises for a bad photo."""
+    """Analyse one capture for one view. Never raises for a bad photo.
+
+    ``vision`` is an injected stage (see ``multiview.vision.vision_stage``). The
+    engine never imports a model client and never creates one: with no stage, no
+    vision is requested at all, which is the default path.
+    """
     if not isinstance(view, ViewName):
         raise TypeError("view must be a ViewName")
     settings = _settings(policy)
@@ -308,6 +316,16 @@ def analyze_view(
     blocked_codes = tuple(
         item.reason for item in measurements if not item.is_valid and item.reason
     )
+    # Vision runs last, only on a capture that passed every gate: a photograph the
+    # pipeline rejected is not sent to a model to be described.
+    vision_evidence = None
+    warnings: tuple[str, ...] = ()
+    if vision is not None:
+        try:
+            vision_evidence = vision(image_bytes)
+        except Exception as exc:  # a broken stage must not lose the geometry
+            warnings = (f"مرحلهٔ بینایی خطا داد ({type(exc).__name__}); تحلیل هندسی ادامه یافت.",)
+            vision_evidence = None
     return _report(
         view,
         CaptureState.ACCEPTED,
@@ -330,6 +348,8 @@ def analyze_view(
             _stage("geometry", "degraded" if blocked_codes else "ok", blocked_codes),
         ),
         view_guess=guess,
+        warnings=warnings,
+        vision=vision_evidence,
     )
 
 

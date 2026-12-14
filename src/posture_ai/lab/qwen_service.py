@@ -224,6 +224,32 @@ class QwenVisionClient:
         context = "\n".join(f"- {line}" for line in context_lines) or "- بدون دادهٔ هندسی"
         return PROMPT_FA.format(context=context)
 
+    def ask(self, prompt: str, image_bytes: bytes) -> str:
+        """Send an arbitrary prompt and return the raw answer text.
+
+        Used by the multi-view vision stage, which has its own prompt and its own
+        strict parser. Failures raise: the caller decides how to report them.
+        """
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "format": "json",
+            "options": {"temperature": 0.2, "num_predict": 800},
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt,
+                    "images": [base64.b64encode(image_bytes).decode("ascii")],
+                }
+            ],
+        }
+        response = self._transport(f"{self.host}/api/chat", payload, self.timeout)
+        message = response.get("message") if isinstance(response, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str):
+            raise RuntimeError("ollama_returned_no_content")
+        return content
+
     def analyze(
         self,
         image_bytes: bytes,

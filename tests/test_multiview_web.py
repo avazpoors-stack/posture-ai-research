@@ -63,9 +63,9 @@ def server(tmp_path, capture_paths, monkeypatch):
     paths = capture_paths
     real = mv_session.analyze_view
 
-    def replay(image_bytes, view, *, pose_backend=None, policy=None):
+    def replay(image_bytes, view, *, pose_backend=None, policy=None, vision=None):
         return real(
-            image_bytes, view, pose_backend=JsonLandmarkBackend(paths[view]), policy=policy
+            image_bytes, view, pose_backend=JsonLandmarkBackend(paths[view]), policy=policy, vision=vision
         )
 
     monkeypatch.setattr(mv_session, "analyze_view", replay)

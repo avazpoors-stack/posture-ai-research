@@ -38,6 +38,46 @@ def tool():
     return _module()
 
 
+class _Recorder:
+    """A stand-in canvas that records what the drawing code asked for."""
+
+    def __init__(self) -> None:
+        self.ellipses = []
+        self.lines = []
+
+    def ellipse(self, box, fill=None, outline=None, width=1):
+        self.ellipses.append({"box": box, "fill": fill, "outline": outline})
+
+    def line(self, xy, fill=None, width=1):
+        self.lines.append({"xy": xy, "fill": fill})
+
+
+def test_the_demo_never_draws_an_estimated_joint(tool):
+    """A guess is data, not pixels: the garment scene leaves the hips blank."""
+    layout = tool.Layout(width=720, height=int(720 * 0.62))
+    figure = tool._figure_image(layout, tool.PersonParams(visibility=tool.BASELINE_VISIBILITY))
+    occluded = tool.landmark_set(hips=tool.OCCLUDED_VISIBILITY)
+    draw = _Recorder()
+    points = tool._draw_landmarks(draw, layout, figure, occluded, len(tool.FRONT_VIEW_LANDMARKS))
+
+    assert "left_hip" not in points and "right_hip" not in points
+    hip = occluded.get("left_hip")
+    assert not hip.is_observed()
+    hip_x = round(tool._to_px(layout, figure, hip.x, hip.y)[0], 3)
+    hip_y = round(tool._to_px(layout, figure, hip.x, hip.y)[1], 3)
+    for ellipse in draw.ellipses:
+        left, top, right, bottom = ellipse["box"]
+        assert not (left < hip_x < right and top < hip_y < bottom), ellipse
+    # every drawn marker is the observed colour; no outline style exists at all
+    assert draw.ellipses
+    assert {ellipse["fill"] for ellipse in draw.ellipses} == {tool.GREEN}
+    assert all(ellipse["outline"] is None for ellipse in draw.ellipses)
+    # and no skeleton line hangs off a joint that was not seen
+    for line in draw.lines:
+        for x, y in line["xy"]:
+            assert not (round(x, 3) == hip_x and round(y, 3) == hip_y)
+
+
 # --------------------------------------------------------------------------- #
 # Numbers come from the engine
 # --------------------------------------------------------------------------- #

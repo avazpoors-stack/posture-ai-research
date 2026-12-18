@@ -11,7 +11,7 @@ Six scenes:
 2. quality gate,
 3. landmarks appear,
 4. geometry lines and values,
-5. a loose garment hides the hips: estimated points turn amber and the
+5. a loose garment hides the hips: the unseen points are not drawn and their
    dependent metrics become ``not_assessable``,
 6. the report card.
 
@@ -155,25 +155,26 @@ def _to_px(layout: Layout, figure: Image.Image, x: float, y: float) -> tuple[flo
     return left + offset_x + x * figure.width, top + offset_y + y * figure.height
 
 
-def _draw_landmarks(draw, layout, figure, landmarks: LandmarkSet, upto: int) -> None:
+def _draw_landmarks(draw, layout, figure, landmarks: LandmarkSet, upto: int) -> dict:
+    """Draw only the joints the model saw; return only those coordinates.
+
+    An estimated joint is data, not a picture: it is named in the occlusion block
+    of the report and never painted on the body, so a missing marker always means
+    "not seen" and never "not measured".
+    """
     points = {}
-    for name in FRONT_VIEW_LANDMARKS:
+    for name in FRONT_VIEW_LANDMARKS[:upto]:
         item = landmarks.get(name)
-        if item is not None:
-            points[name] = _to_px(layout, figure, item.x, item.y)
-    revealed = set(FRONT_VIEW_LANDMARKS[:upto])
+        if item is None or not item.is_observed():
+            continue
+        points[name] = _to_px(layout, figure, item.x, item.y)
+    revealed = set(points)
     for start, end in SKELETON_CONNECTIONS:
         if start in revealed and end in revealed:
             draw.line([points[start], points[end]], fill=(80, 100, 140), width=2)
-    for index, name in enumerate(FRONT_VIEW_LANDMARKS[:upto]):
-        if name not in points:
-            continue
-        item = landmarks.get(name)
+    for name in revealed:
         x, y = points[name]
-        if item.is_observed():
-            draw.ellipse([x - 4, y - 4, x + 4, y + 4], fill=GREEN)
-        else:
-            draw.ellipse([x - 5, y - 5, x + 5, y + 5], outline=AMBER, width=2)
+        draw.ellipse([x - 4, y - 4, x + 4, y + 4], fill=GREEN)
     return points
 
 
@@ -287,7 +288,7 @@ def render_frames(width: int = 720) -> list[Image.Image]:
                                 fill=(251, 191, 36, 38))
             image.paste(band, (left, top), band)
         if step >= 6:
-            _text(draw, (layout.text_x, 84), "hip points: estimated (amber)", size=16, fill=AMBER)
+            _text(draw, (layout.text_x, 84), "hip points: not seen - not drawn", size=16, fill=AMBER)
             _text(draw, (layout.text_x, 108), "visibility 0.62 < 0.70", size=14, fill=MUTED)
         if step >= 12:
             _text(draw, (layout.text_x, 148), "no point is invented", size=15, fill=INK)

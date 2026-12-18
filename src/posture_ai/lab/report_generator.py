@@ -559,7 +559,7 @@ def render_html_fa(report: LabReport, overlay_svg: str = "") -> str:
     figure_html = (
         "<figure class='figure'>"
         f"<div class='overlay'>{overlay_svg}</div>"
-        "<figcaption>نقاط سبز: مشاهده‌شده · حلقهٔ کهربایی: تخمینی (در محاسبه استفاده نمی‌شود)</figcaption>"
+        "<figcaption>نقاط سبز: مشاهده‌شده · نقطهٔ تخمینی رسم نمی‌شود (فقط در بلوک پوشیدگی نام برده می‌شود)</figcaption>"
         "</figure>"
         if overlay_svg
         else ""

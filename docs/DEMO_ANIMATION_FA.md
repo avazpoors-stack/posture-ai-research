@@ -20,7 +20,7 @@ GitHub فایل GIF را مستقیم داخل README پخش می‌کند، ب�
 | ۲ · quality gate | گیت کیفیت: رزولوشن ۱۲۰۰×۱۸۰۰، شارپنس/روشنایی/کنتراست، تصمیم `q2_acceptable` | `assess_quality` |
 | ۳ · landmarks | ۱۱ نقطهٔ نمای روبه‌رو یکی‌یکی سبز می‌شوند (مشاهده‌شده) | `pose_engine` + `synthetic.build_landmarks` |
 | ۴ · geometry | خط شانه (آبی) و خط لگن (صورتی) و مقادیر F01، F02، F03، L01، L02 | `geometry_engine.compute_measurements` |
-| ۵ · loose garment | مانتو/لباس گشاد نقاط لگن را می‌پوشاند: نقاط **تخمینی** با حلقهٔ کهربایی، و F02/F03/L02 بدون عدد `not_assessable` | `contracts.OBSERVED_VISIBILITY_MIN` |
+| ۵ · loose garment | مانتو/لباس گشاد نقاط لگن را می‌پوشاند: نقاط **دیده‌نشده رسم نمی‌شوند** و F02/F03/L02 بدون عدد `not_assessable` | `contracts.OBSERVED_VISIBILITY_MIN` |
 | ۶ · report | کارت گزارش: بلوک `occlusion`، همان مقادیر، و یادآوری «ابزار پژوهشی، نه وسیلهٔ تشخیص» | `assessment_engine` |
 
 ## ۳. چه چیزی در کلیپ ساخته نشده است
@@ -30,9 +30,9 @@ GitHub فایل GIF را مستقیم داخل README پخش می‌کند، ب�
 - **بدون اسکلت ساختگی**: نقاط از همان ثابت‌های هندسی `synthetic.py` ساخته می‌شوند.
 - **بدون عدد ساختگی**: مقادیر با `compute_measurements` محاسبه می‌شوند و تست
   `tests/test_demo_animation.py` تضمین می‌کند که اعداد داخل فریم‌ها با خروجی موتور یکی باشند.
-- **بدون ادغام نقطهٔ تخمینی با نقطهٔ مشاهده‌شده**: در صحنهٔ ۵ نقاط لگن حذف نمی‌شوند،
-  بلکه کهربایی و توخالی می‌شوند تا محدودیت دیده شود؛ همان قاعده‌ای که در
-  `docs/LAB_CLOTHING_OCCLUSION_FA.md` آمده است.
+- **بدون ادغام نقطهٔ تخمینی با نقطهٔ مشاهده‌شده**: در صحنهٔ ۵ نقاط لگن رسم
+  نمی‌شوند — نه سبز، نه هیچ رنگ دیگری — و متن صحنه می‌گوید «not seen - not drawn»؛
+  قاعدهٔ همان `docs/LAB_CLOTHING_OCCLUSION_FA.md` و `lab/overlay.py` است.
 
 ## ۴. بازتولید
 

@@ -508,11 +508,12 @@ def test_the_architecture_document_does_not_claim_unfinished_phases():
         for line in text.splitlines()
         if line.startswith("| ") and " — " in line
     }
-    assert "انجام نشده" in rows["H"], rows["H"]
-    # C–G are built; F wired fusion into the document, G into the page.
-    for phase in ("C", "D", "E", "F", "G"):
+    # C–H are built; F wired fusion into the document, G into the page and H
+    # closes the regression path while keeping its own gap written down.
+    for phase in ("C", "D", "E", "F", "G", "H"):
         assert "پیاده‌سازی شد" in rows[phase], rows[phase]
     assert "سند چاپی" in rows["G"], rows["G"]
+    assert "شکاف" in rows["H"], rows["H"]
     assert "وصل نشده" not in rows["F"], rows["F"]
     assert "تنها سند چاپی" in rows["F"], rows["F"]
 

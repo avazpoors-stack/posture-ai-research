@@ -47,8 +47,7 @@ from posture_ai.lab.multiview.messages import (
     stage_label_fa,
     stage_status_label_fa,
 )
-from posture_ai.lab.multiview.fusion import fuse, view_evidence_from_report
-from posture_ai.lab.multiview.report import build_unified_report, render_unified_html_fa
+from posture_ai.lab.multiview.report import render_unified_html_fa
 from posture_ai.lab.multiview.vision import VISION_STATUS_FA, vision_stage
 from posture_ai.lab.qwen_local import create_vision_client
 from posture_ai.lab.silhouette_engine import (
@@ -579,14 +578,9 @@ def multiview_report_payload(payload: dict) -> dict:
         raise ImageRejected("missing_session")
     try:
         views = MULTIVIEW_SESSIONS.views(session_id)
+        fusion, unified = MULTIVIEW_SESSIONS.fused(session_id)
     except SessionNotFound as exc:
         raise ImageRejected("session_not_found") from exc
-
-    # One path from here on: the session's per-view reports are bridged into the
-    # shared evidence contract, fused, and rendered by the single report renderer.
-    evidences = [view_evidence_from_report(report, session_id=session_id) for report in views.values()]
-    fusion = fuse(evidences)
-    unified = build_unified_report(fusion, views, session_id=session_id)
 
     report_dict = {
         "views": {
@@ -621,7 +615,8 @@ def multiview_save_payload(payload: dict) -> dict:
     if not isinstance(session_id, str) or not session_id:
         raise ImageRejected("missing_session")
     try:
-        report = MULTIVIEW_SESSIONS.build_report(session_id)
+        views = MULTIVIEW_SESSIONS.views(session_id)
+        fusion, document = MULTIVIEW_SESSIONS.fused(session_id)
     except SessionNotFound as exc:
         raise ImageRejected("session_not_found") from exc
     db_path = payload.get("db_path") or os.environ.get("POSTURE_AI_LAB_DB")
@@ -631,7 +626,9 @@ def multiview_save_payload(payload: dict) -> dict:
     from posture_ai.lab.database import LabRepository
 
     with LabRepository(db_path) as repository:
-        stored = repository.save_multiview_report(report, lab_version=LAB_VERSION)
+        stored = repository.save_unified_report(
+            fusion, document, views, session_id=session_id, lab_version=LAB_VERSION
+        )
     return {"session_id": session_id, "stored_session_id": stored}
 
 

@@ -147,6 +147,9 @@ CREATE TABLE IF NOT EXISTS multiview_metrics (
     unit              TEXT,
     source_views_json TEXT,
     reason            TEXT,
+    confidence        TEXT,
+    candidates_json   TEXT,
+    why_fa            TEXT,
     PRIMARY KEY (session_id, metric_id)
 );
 

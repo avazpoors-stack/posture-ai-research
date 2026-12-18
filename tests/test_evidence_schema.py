@@ -508,12 +508,12 @@ def test_the_architecture_document_does_not_claim_unfinished_phases():
         for line in text.splitlines()
         if line.startswith("| ") and " — " in line
     }
-    # C–H are built; F wired fusion into the document, G into the page and H
-    # closes the regression path while keeping its own gap written down.
-    for phase in ("C", "D", "E", "F", "G", "H"):
+    # C–I are built; F wired fusion into the document, G into the page, H closed
+    # the regression path and I closed the vocabulary gap in the CLI and SQLite.
+    for phase in ("C", "D", "E", "F", "G", "H", "I"):
         assert "پیاده‌سازی شد" in rows[phase], rows[phase]
     assert "سند چاپی" in rows["G"], rows["G"]
-    assert "شکاف" in rows["H"], rows["H"]
+    assert "واژگان" in rows["I"], rows["I"]
     assert "وصل نشده" not in rows["F"], rows["F"]
     assert "تنها سند چاپی" in rows["F"], rows["F"]
 

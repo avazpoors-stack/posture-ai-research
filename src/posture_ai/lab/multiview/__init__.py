@@ -26,6 +26,7 @@ from .aggregator import (
     aggregate,
 )
 from .engine import analyze_view
+from .fusion import fuse, view_evidence_from_report
 from .report import build_unified_report, render_unified_html_fa
 from .session import MultiViewSession, MultiViewSessionStore, SessionNotFound
 from .messages import MESSAGE_FA, message_for, messages_for
@@ -53,6 +54,8 @@ __all__ = [
     "render_unified_html_fa",
     "MESSAGE_FA",
     "analyze_view",
+    "fuse",
+    "view_evidence_from_report",
     "message_for",
     "messages_for",
     "CATALOG",

@@ -69,20 +69,29 @@ def test_front_only_prints_a_summary_and_marks_the_rest_unsupported(cli, photo, 
     assert cli.main(["--front", str(photo), "--landmarks", str(landmarks)]) == 0
     out = capsys.readouterr().out
     assert "شاخص ارزیابی شد" in out
-    assert "نمای جلو" in out
-    assert "B01" in out  # listed as not evaluated
+    assert "نمای روبه‌رو" in out  # the app's own word for the front view
+    assert "B01" in out  # listed as not evaluated, with its reason
     assert "قابل ارزیابی نیست" in out or "نمای لازم موجود نیست" in out
+    assert "چرا" not in out or "دلیل" not in out  # the block is labelled, not the code
+    for code in ("NOT_EVALUABLE", "UNSUPPORTED_VIEW", "landmark_", "view_mismatch"):
+        assert code not in out, code
 
 
 def test_json_mode_is_parseable_and_complete(cli, photo, landmarks, capsys):
     assert cli.main(["--front", str(photo), "--landmarks", str(landmarks), "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
+    assert payload["fused"] is True
     assert len(payload["metrics"]) == 15
     assert payload["views"]["front"]["state"] == "ACCEPTED"
     assert payload["coverage"]["evaluated"] == 5
+    assert payload["counts"]["total"] == 15
     statuses = {item["metric_id"]: item["status"] for item in payload["metrics"]}
     assert statuses["S01"] == "UNSUPPORTED_VIEW"
     assert statuses["K01"] == "NOT_EVALUABLE"
+    # every finding carries the reader's label, not only the code
+    for item in payload["metrics"]:
+        assert item["status_label_fa"]
+        assert item["source_views"] == ([] if item["value"] is None else item["source_views"])
 
 
 def test_three_arguments_produce_three_entries(cli, photo, landmarks, capsys):
@@ -107,8 +116,11 @@ def test_out_writes_summary_files_outside_the_repository(cli, photo, landmarks, 
     payload = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     assert payload["coverage"]["total"] == 15
     markdown = (out / "summary.md").read_text(encoding="utf-8")
-    assert "خلاصه چندنمایی" in markdown or "خلاصه" in markdown
-    assert "ارزیابی" in markdown
+    assert "خلاصه" in markdown
+    assert "چرا ارزیابی نشد" in markdown
+    assert "ابزار پزشکی نیست" in markdown
+    html = (out / "report.html").read_text(encoding="utf-8")
+    assert "data-mv-figure=" in html and 'dir="rtl"' in html
 
 
 def test_save_records_the_session(cli, photo, landmarks, tmp_path, capsys):
@@ -120,10 +132,15 @@ def test_save_records_the_session(cli, photo, landmarks, tmp_path, capsys):
     with LabRepository(db) as repository:
         session = repository.connection.execute("SELECT session_id FROM multiview_sessions").fetchone()
         assert session is not None
-        metrics = repository.connection.execute(
-            "SELECT COUNT(*) FROM multiview_metrics WHERE session_id = ?", (session["session_id"],)
-        ).fetchone()[0]
-        assert metrics == 15
+        rows = repository.connection.execute(
+            "SELECT metric_id, status FROM multiview_metrics WHERE session_id = ?", (session["session_id"],)
+        ).fetchall()
+        assert len(rows) == 15
+        statuses = {row["metric_id"]: row["status"] for row in rows}
+        # stored in the document's vocabulary, not an older one
+        assert statuses["F01"] == "ASSESSED"
+        assert statuses["K01"] == "NOT_EVALUABLE"
+        assert statuses["S01"] == "UNSUPPORTED_VIEW"
 
 
 def test_nothing_is_written_without_flags(cli, photo, landmarks, tmp_path, capsys):

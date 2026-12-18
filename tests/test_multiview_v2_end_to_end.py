@@ -120,7 +120,7 @@ def test_the_architecture_document_reports_every_phase_and_its_own_limits():
         for line in text.splitlines()
         if line.startswith("| ") and " — " in line
     }
-    for phase in ("A", "B", "C", "D", "E", "F", "G", "H"):
+    for phase in ("A", "B", "C", "D", "E", "F", "G", "H", "I"):
         assert "انجام نشده" not in rows[phase], rows[phase]
     # the limits stay written down, not quietly dropped as the phases finish
     for claim in (
@@ -146,16 +146,37 @@ def test_the_page_never_claims_more_than_the_document(tmp_path):
             assert status.label_fa in page or "status_label_fa" in script
 
 
-def test_saving_still_uses_its_own_path_and_says_so():
-    """The SQLite writer still stores the aggregate shape; this is a known gap.
+def test_a_saved_session_speaks_the_documents_vocabulary(tmp_path):
+    """The database and the document must not describe one session two ways."""
+    from posture_ai.lab.database import LabRepository
 
-    Pinned so it cannot change silently: the document and the database do not
-    share a status vocabulary yet, and the architecture document says so.
-    """
-    repository = (ROOT / "src" / "posture_ai" / "lab" / "database" / "repository.py").read_text(encoding="utf-8")
-    assert "def save_multiview_report" in repository
-    text = DOC.read_text(encoding="utf-8")
-    assert "save_multiview_report" in text  # the gap is written down
+    views = _views(tmp_path)
+    fusion = fuse([view_evidence_from_report(report, session_id="s") for report in views.values()])
+    document = build_unified_report(fusion, views, session_id="s", generated_at="2026-12-01T09:30:00+00:00")
+    repository = LabRepository(tmp_path / "lab.sqlite")
+    try:
+        session_id = repository.save_unified_report(fusion, document, views, lab_version="test/1")
+        stored = repository.load_multiview_report(session_id)
+    finally:
+        repository.close()
+
+    assert stored is not None
+    stored_status = {row["metric_id"]: row["status"] for row in stored["metrics"]}
+    document_status = {metric.metric_id: metric.status.value for metric in document.metrics}
+    assert stored_status == document_status
+    assert stored_status["F01"] == "ASSESSED"
+    assert stored_status["K01"] == "NOT_EVALUABLE"
+    # the audit row keeps what the reader is not shown
+    f01 = next(row for row in stored["metrics"] if row["metric_id"] == "F01")
+    assert f01["confidence"] == "MODERATE"
+    assert f01["source_views"] == ["front"]
+    # an unevaluated metric keeps its sentence, not a silent blank
+    k01 = next(row for row in stored["metrics"] if row["metric_id"] == "K01")
+    assert k01["value"] is None
+    assert k01["why_fa"]
+    # and the counts add up
+    assert stored["coverage"]["total"] == 15
+    assert stored["coverage"]["evaluated"] + stored["coverage"]["not_evaluated"] == 15
 
 
 def test_gates_and_commands_are_documented():

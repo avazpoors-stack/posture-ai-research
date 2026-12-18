@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "5"
+SCHEMA_VERSION = "6"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -36,6 +36,14 @@ V4_COLUMNS = {
 # v5: a run can be tagged with the view it came from. Old rows stay NULL.
 V5_COLUMNS = {
     "view": "TEXT",
+}
+
+# v6: a saved metric keeps the confidence, both conflicting candidates and the
+# reader's own sentence, so a stored session reads like the printed document.
+V6_METRIC_COLUMNS = {
+    "confidence": "TEXT",
+    "candidates_json": "TEXT",
+    "why_fa": "TEXT",
 }
 
 
@@ -75,6 +83,14 @@ def _upgrade_to_v5(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE analysis_runs ADD COLUMN {name} {kind}")
 
 
+def _upgrade_to_v6(connection: sqlite3.Connection) -> None:
+    """multiview_metrics gains confidence, candidates and the reader sentence (v6)."""
+    existing = _columns(connection, "multiview_metrics")
+    for name, kind in V6_METRIC_COLUMNS.items():
+        if name not in existing:
+            connection.execute(f"ALTER TABLE multiview_metrics ADD COLUMN {name} {kind}")
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -82,6 +98,7 @@ def migrate(connection: sqlite3.Connection) -> str:
     _upgrade_to_v3(connection)
     _upgrade_to_v4(connection)
     _upgrade_to_v5(connection)
+    _upgrade_to_v6(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

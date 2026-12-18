@@ -15,8 +15,9 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Mapping, Optional
 
-from .aggregator import MultiViewReport, aggregate
 from .engine import analyze_view
+from .fusion import FusionReport, fuse, view_evidence_from_report
+from .report import UnifiedReport, build_unified_report
 from .views import CaptureState, ViewName, ViewReport
 
 __all__ = ["MultiViewSession", "MultiViewSessionStore", "SessionNotFound"]
@@ -90,8 +91,18 @@ class MultiViewSessionStore:
         session.views[view] = report
         return report
 
-    def build_report(self, session_id: str) -> MultiViewReport:
-        return aggregate(self.get(session_id).views)
+    def fused(self, session_id: str) -> tuple[FusionReport, UnifiedReport]:
+        """Fuse the session into findings and the printable document.
+
+        This is the only way a session becomes a report: the page, the CLI and
+        the database all read the same pair, so none of them can drift into a
+        vocabulary of its own.
+        """
+        views = self.views(session_id)
+        evidences = [view_evidence_from_report(report, session_id=session_id) for report in views.values()]
+        fusion = fuse(evidences)
+        document = build_unified_report(fusion, views, session_id=session_id)
+        return fusion, document
 
     def views(self, session_id: str) -> Mapping[ViewName, ViewReport]:
         return dict(self.get(session_id).views)

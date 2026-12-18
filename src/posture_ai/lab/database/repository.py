@@ -219,20 +219,31 @@ class LabRepository:
             )
         return run_id
 
-    def save_multiview_report(
+    def save_unified_report(
         self,
-        report,  # MultiViewReport — typed loosely to keep this module dependency-free
+        fusion,
+        document,
+        views,
         *,
         session_id: Optional[str] = None,
         lab_version: Optional[str] = None,
     ) -> str:
-        """Store a multi-view session, its three view states and every metric.
+        """Store a session exactly as the printed document presents it.
 
-        Image bytes are never written; metrics keep their source views and the
-        reason a value is absent, so a later reader can audit the decision.
+        The statuses are the fused five (``ASSESSED`` … ``UNSUPPORTED_VIEW``), the
+        same words the reader sees, so a row read back later cannot tell a
+        different story from the document. Image bytes are never written; the raw
+        reason code, the confidence and any conflicting candidates stay for audit.
         """
         session_id = session_id or f"mv_{uuid.uuid4().hex[:16]}"
         created_at = _now()
+        findings = {finding.metric_id: finding for finding in fusion.findings}
+        coverage = {
+            "evaluated": len(document.assessed),
+            "not_evaluated": len(document.not_assessed),
+            "total": len(document.metrics),
+            "counts": dict(fusion.counts),
+        }
         with self.transaction() as connection:
             connection.execute(
                 "INSERT INTO multiview_sessions(session_id, created_at, lab_version, summary_json, coverage_json)"
@@ -241,11 +252,11 @@ class LabRepository:
                     session_id,
                     created_at,
                     lab_version or "unknown",
-                    json.dumps(str(report.summary_fa), ensure_ascii=False),
-                    json.dumps(dict(report.coverage), ensure_ascii=False, sort_keys=True),
+                    json.dumps(str(document.summary_fa), ensure_ascii=False),
+                    json.dumps(coverage, ensure_ascii=False, sort_keys=True),
                 ),
             )
-            for view, item in report.views.items():
+            for view, item in views.items():
                 connection.execute(
                     "INSERT INTO multiview_views(session_id, view, state, quality_status, run_id, messages_json)"
                     " VALUES(?,?,?,?,?,?)",
@@ -258,18 +269,29 @@ class LabRepository:
                         json.dumps(list(item.messages_fa), ensure_ascii=False),
                     ),
                 )
-            for metric in report.metrics:
+            for metric in document.metrics:
+                finding = findings.get(metric.metric_id)
                 connection.execute(
                     "INSERT INTO multiview_metrics(session_id, metric_id, status, value, unit,"
-                    " source_views_json, reason) VALUES(?,?,?,?,?,?,?)",
+                    " source_views_json, reason, confidence, candidates_json, why_fa)"
+                    " VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (
                         session_id,
                         metric.metric_id,
                         metric.status.value,
-                        metric.value,
-                        metric.unit,
-                        json.dumps([view.value for view in metric.source_views], ensure_ascii=False),
-                        metric.reason,
+                        finding.value if finding is not None else None,
+                        finding.unit if finding is not None else None,
+                        json.dumps(list(finding.source_views) if finding is not None else [], ensure_ascii=False),
+                        finding.reason if finding is not None else None,
+                        finding.confidence.value if finding is not None and finding.confidence else None,
+                        json.dumps(
+                            [
+                                {"view": view.value, "value": value}
+                                for view, value in (finding.candidates if finding is not None else ())
+                            ],
+                            ensure_ascii=False,
+                        ),
+                        metric.why_fa or None,
                     ),
                 )
             connection.execute(
@@ -280,7 +302,11 @@ class LabRepository:
                     "multiview_session",
                     session_id,
                     json.dumps(
-                        {"views": [view.value for view in report.views], "metrics": len(report.metrics)},
+                        {
+                            "views": [view.value for view in views],
+                            "metrics": len(document.metrics),
+                            "statuses": dict(fusion.counts),
+                        },
                         ensure_ascii=False,
                     ),
                 ),
@@ -301,7 +327,8 @@ class LabRepository:
             (session_id,),
         ).fetchall()
         metrics = self.connection.execute(
-            "SELECT metric_id, status, value, unit, source_views_json, reason"
+            "SELECT metric_id, status, value, unit, source_views_json, reason,"
+            " confidence, candidates_json, why_fa"
             " FROM multiview_metrics WHERE session_id = ?",
             (session_id,),
         ).fetchall()
@@ -328,6 +355,9 @@ class LabRepository:
                     "unit": row["unit"],
                     "source_views": json.loads(row["source_views_json"] or "[]"),
                     "reason": row["reason"],
+                    "confidence": row["confidence"],
+                    "candidates": json.loads(row["candidates_json"] or "[]"),
+                    "why_fa": row["why_fa"],
                 }
                 for row in metrics
             ],

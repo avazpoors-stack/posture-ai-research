@@ -233,10 +233,10 @@ def test_single_image_pipeline_is_byte_for_byte_unchanged():
 
 
 # --------------------------------------------------------------------------- #
-# Schema v5
+# Schema v6
 # --------------------------------------------------------------------------- #
-def test_schema_version_is_five():
-    assert SCHEMA_VERSION == "5"
+def test_schema_version_is_six():
+    assert SCHEMA_VERSION == "6"
 
 
 def test_fresh_database_has_the_multiview_tables(tmp_path):
@@ -249,9 +249,11 @@ def test_fresh_database_has_the_multiview_tables(tmp_path):
     assert {"multiview_sessions", "multiview_views", "multiview_metrics"} <= tables
     columns = {row[1] for row in connection.execute("PRAGMA table_info(analysis_runs)")}
     assert "view" in columns
+    metric_columns = {row[1] for row in connection.execute("PRAGMA table_info(multiview_metrics)")}
+    assert {"confidence", "candidates_json", "why_fa"} <= metric_columns
     assert connection.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'"
-    ).fetchone()[0] == "5"
+    ).fetchone()[0] == "6"
 
 
 def test_v4_database_upgrades_without_losing_rows(tmp_path):
@@ -272,7 +274,7 @@ def test_v4_database_upgrades_without_losing_rows(tmp_path):
                'q2_acceptable', '{}', 'sha-legacy', '{"observed": []}');
         """
     )
-    assert migrate(connection) == "5"
+    assert migrate(connection) == "6"
     row = connection.execute(
         "SELECT run_id, image_sha256, occlusion_json, view FROM analysis_runs"
     ).fetchone()
@@ -280,6 +282,9 @@ def test_v4_database_upgrades_without_losing_rows(tmp_path):
     assert row[1] == "sha-legacy"
     assert row[2] == '{"observed": []}'
     assert row[3] is None  # old rows are not retro-labelled
+    # the v6 metric columns are added to a database that never had them
+    metric_columns = {row[1] for row in connection.execute("PRAGMA table_info(multiview_metrics)")}
+    assert {"confidence", "candidates_json", "why_fa"} <= metric_columns
     assert connection.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'"
-    ).fetchone()[0] == "5"
+    ).fetchone()[0] == "6"

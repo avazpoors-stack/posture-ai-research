@@ -31,6 +31,15 @@ from test_multiview_engine import (  # noqa: E402
 
 from posture_ai.lab.contracts import Measurement, MeasurementStatus  # noqa: E402
 from posture_ai.lab.database import LabRepository  # noqa: E402
+def _fused(views):
+    """The pair the page, the CLI and the database all read."""
+    from posture_ai.lab.multiview.fusion import fuse, view_evidence_from_report
+    from posture_ai.lab.multiview.report import build_unified_report
+
+    fusion = fuse([view_evidence_from_report(item, session_id="test") for item in views.values()])
+    return fusion, build_unified_report(fusion, views, session_id="test")
+
+
 from posture_ai.lab.multiview import (  # noqa: E402
     AGGREGATE_CONFLICT_THRESHOLD_DEG,
     CaptureState,
@@ -269,15 +278,21 @@ def test_summary_is_built_from_real_states(three_good_views, tmp_path):
 # --------------------------------------------------------------------------- #
 def test_multiview_session_round_trips_through_sqlite(three_good_views, tmp_path):
     repository = LabRepository(tmp_path / "lab.sqlite")
+    fusion, document = _fused(three_good_views)
     try:
-        session_id = repository.save_multiview_report(aggregate(three_good_views), lab_version="test/1")
+        session_id = repository.save_unified_report(
+            fusion, document, three_good_views, lab_version="test/1"
+        )
         stored = repository.load_multiview_report(session_id)
         assert stored is not None
         assert stored["coverage"]["evaluated"] == 9
         assert {row["view"] for row in stored["views"]} == {"front", "side", "back"}
         assert len(stored["metrics"]) == 15
         f01 = next(row for row in stored["metrics"] if row["metric_id"] == "F01")
-        assert f01["status"] == "EVALUATED"
+        # the stored word is the word the document prints — not an older vocabulary
+        assert f01["status"] == "ASSESSED"
+        assert f01["confidence"] == "MODERATE"
+        assert f01["why_fa"] is None
         assert f01["source_views"] == ["front"]
         k01 = next(row for row in stored["metrics"] if row["metric_id"] == "K01")
         assert k01["status"] == "NOT_EVALUABLE" and k01["value"] is None
@@ -290,8 +305,9 @@ def test_multiview_session_round_trips_through_sqlite(three_good_views, tmp_path
 
 def test_storage_records_an_audit_event(three_good_views, tmp_path):
     repository = LabRepository(tmp_path / "audit.sqlite")
+    fusion, document = _fused(three_good_views)
     try:
-        session_id = repository.save_multiview_report(aggregate(three_good_views))
+        session_id = repository.save_unified_report(fusion, document, three_good_views)
         row = repository.connection.execute(
             "SELECT event, entity_id FROM audit_events WHERE entity_id = ?", (session_id,)
         ).fetchone()

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Changed — یک جفت تلفیق برای صفحه، CLI و پایگاه داده (مرحلهٔ I)
+- `MultiViewSessionStore.fused(session_id)` تنها راه تبدیل یک جلسه به گزارش است؛ `/api/multiview/report`، `/api/multiview/save` و CLI هر سه از همان `(FusionReport, UnifiedReport)` می‌خوانند.
+- `tools/run_multiview.py`: از `aggregate()` به `fuse` + `build_unified_report` منتقل شد. `--json` همان شکل پاسخ API را می‌دهد، `--out` سه فایل می‌نویسد (`summary.json`، `summary.md` با ستون «چرا ارزیابی نشد»، و `report.html`) و `--save` از نویسندهٔ تلفیق استفاده می‌کند. محدودیت‌های تکراری زیر هر نما چاپ نمی‌شوند.
+- `LabRepository.save_unified_report(...)` جای `save_multiview_report` را گرفت: وضعیت‌ها همان واژگان پنج‌گانهٔ سند هستند، مقدار فقط برای شاخص ارزیابی‌شده نوشته می‌شود، هر دو کاندید تعارض با نام نما می‌مانند و جملهٔ فارسی دلیل هم ذخیره می‌شود.
+- اسکیمای ۶ (افزایشی): `multiview_metrics` ستون‌های `confidence`، `candidates_json` و `why_fa` را گرفت؛ پایگاه‌های قدیمی بدون از دست دادن ردیف ارتقا می‌یابند.
+- گارد `test_only_one_aggregation_engine_is_in_the_path` هیچ فراخوانی `aggregate()` در `src/` و `tools/` را نمی‌پذیرد؛ `tests/test_multiview_storage_alignment.py` صفحه، CLI و SQLite را روی یک جلسه می‌آزماید.
+
 ### Changed — بازبینی پایانی و پایان قاعدهٔ «حدس روی بدن کشیده نمی‌شود» (مرحلهٔ H)
 - قاعدهٔ یکسان در همه‌جا: کپشن گزارش تک‌عکسی، کلیپ نمایشی و صفحه دیگر هیچ‌کدام حلقهٔ کهربایی وعده نمی‌دهند؛ کلیپ نمایشی با همان کد بازتولید شد و تست کهنگی‌اش سبز است.
 - `tools/make_demo_animation.py`: `_draw_landmarks` فقط نقطهٔ مشاهده‌شده را می‌کشد و خط اسکلت هم فقط بین دو نقطهٔ دیده‌شده کشیده می‌شود؛ صحنهٔ مانتو می‌گوید «hip points: not seen - not drawn».

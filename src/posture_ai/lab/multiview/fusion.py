@@ -49,6 +49,7 @@ from posture_ai.lab.multiview.views import MetricStatus, ViewName, reason_status
 
 __all__ = [
     "view_label_fa",
+    "view_evidence_from_report",
     "MetricFinding",
     "ConflictRecord",
     "FusionReport",
@@ -83,8 +84,15 @@ _REASON_TO_STATUS = {code: _STATUS_MAP[status] for code, status in reason_status
 
 
 def _status_for_reason(reason: Optional[str]) -> AssessmentStatus:
-    """Map a blocked reason onto a mission status, conservatively."""
+    """Map a blocked reason onto a mission status, conservatively.
+
+    A picture that *was* provided but is the wrong view is not an absent view:
+    ``UNSUPPORTED_VIEW`` is reserved for a capture that never arrived, so the
+    report cannot tell the reader a view is missing when it was refused.
+    """
     text = reason or ""
+    if text.startswith("view_mismatch"):
+        return AssessmentStatus.NOT_EVALUABLE
     for code, status in _REASON_TO_STATUS.items():
         if text.startswith(code):
             return status
@@ -179,6 +187,16 @@ class MetricFinding:
         return self.value is not None
 
     @property
+    def source_views(self) -> tuple[str, ...]:
+        """The view that supplied the number, if there is one."""
+        return (self.view,) if self.view else ()
+
+    @property
+    def assessed(self) -> bool:
+        """True only for a real assessment with a number behind it."""
+        return self.status is AssessmentStatus.ASSESSED and self.value is not None
+
+    @property
     def sources(self) -> tuple[EvidenceSource, ...]:
         found: list[EvidenceSource] = []
         for item in self.geometry:
@@ -193,6 +211,7 @@ class MetricFinding:
         payload["status_label_fa"] = self.status.label_fa
         payload["confidence_label_fa"] = self.confidence.label_fa if self.confidence else None
         payload["sources"] = [source.value for source in self.sources]
+        payload["source_views"] = list(self.source_views)
         payload["conflicts"] = [record.as_dict() for record in self.conflicts]
         return payload
 
@@ -248,6 +267,53 @@ class FusionReport:
             "limitations": list(self.limitations),
             "findings": [item.as_dict() for item in self.findings],
         }
+
+
+def view_evidence_from_report(report, *, session_id: str):  # noqa: ANN001 - ViewReport
+    """Bridge a phase-1 ``ViewReport`` into the shared ``ViewEvidence`` contract.
+
+    This is the only place the two vocabularies meet: the engine keeps producing
+    its own report, and the fusion layer reads it through this adapter instead of
+    reaching into fields it does not own.
+    """
+    from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN
+    from posture_ai.lab.evidence import (
+        AssessmentStatus,
+        ConfidenceLevel,
+        FramingEvidence,
+        GeometryEvidence,
+        LandmarkEvidence,
+        OcclusionEvidence,
+        ViewEvidence,
+    )
+    from posture_ai.lab.geometry_engine import FRONT_VIEW_LANDMARKS
+    from posture_ai.lab.multiview.views import CaptureState
+
+    landmarks = report.pose.landmarks if getattr(report, "pose", None) is not None else None
+    points = []
+    for name in FRONT_VIEW_LANDMARKS:
+        point = landmarks.get(name) if landmarks is not None else None
+        points.append(
+            LandmarkEvidence.missing_point(name)
+            if point is None
+            else LandmarkEvidence.from_landmark(point, observed_min=OBSERVED_VISIBILITY_MIN)
+        )
+    geometry = tuple(GeometryEvidence.from_measurement(item) for item in report.measurements)
+    assessed = report.state is CaptureState.ACCEPTED and any(item.is_valid for item in geometry)
+    return ViewEvidence(
+        session_id=str(session_id),
+        view=report.view.value,
+        image_quality=report.quality,
+        framing=FramingEvidence.from_reasons(tuple(getattr(report, "framing", ()))),
+        landmarks=tuple(points),
+        geometry=geometry,
+        vision=getattr(report, "vision", None),
+        occlusion=OcclusionEvidence.from_block(report.occlusion),
+        status=AssessmentStatus.ASSESSED if assessed else AssessmentStatus.NOT_EVALUABLE,
+        confidence=ConfidenceLevel.MODERATE if assessed else None,
+        warnings=tuple(getattr(report, "warnings", ())),
+        limitations=tuple(getattr(report, "limitations", ())),
+    )
 
 
 def _normalise(views: Sequence[object] | Mapping[object, object]) -> tuple[object, ...]:

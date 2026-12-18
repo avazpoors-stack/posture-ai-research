@@ -205,26 +205,32 @@ def test_estimated_point_is_flagged_but_still_located():
 
 
 # --------------------------------------------------------------------------- #
-# Overlay distinguishes observed from estimated
+# Overlay draws only what was seen
 # --------------------------------------------------------------------------- #
-def test_overlay_marks_estimated_points_differently():
+def test_overlay_never_draws_an_estimated_point():
     svg = render_overlay_svg(figure({"left_hip": 0.62, "right_hip": 0.62}))
     assert "#22c55e" in svg  # observed: solid green
-    assert "#fbbf24" in svg  # estimated: hollow amber
-    assert svg.count("fill=\"none\"") >= 2
-    assert "تخمینی" in svg and "مشاهده‌شده" in svg
+    assert "#fbbf24" not in svg  # no amber marker exists any more
+    # the two estimated hips are absent from the drawing, not merely recoloured:
+    # one green marker per observed point (plus the legend dot), each with its
+    # dark underlay, and nothing at all where the estimated hips would be.
+    assert svg.count('fill="#22c55e"') == 9 + 1
+    assert "تخمینی" in svg  # the legend says they are not drawn
 
 
-def test_overlay_of_fully_observed_figure_has_only_the_legend_marker():
+def test_overlay_of_fully_observed_figure_draws_every_point():
     svg = render_overlay_svg(figure())
-    # the legend always explains the amber ring; with every point observed no
-    # point carries it, so exactly one occurrence remains
-    assert svg.count("#fbbf24") == 1
+    assert svg.count('fill="#22c55e"') == 11 + 1
+    assert "نقاط تخمینی رسم نمی‌شوند" in svg
 
 
-def test_overlay_of_occluded_figure_has_one_marker_per_estimated_point():
-    svg = render_overlay_svg(figure({"left_hip": 0.62, "right_hip": 0.62}))
-    assert svg.count("#fbbf24") == 3  # two points + legend
+def test_overlay_of_a_figure_with_no_observed_point_draws_no_skeleton():
+    occluded = {name: 0.0 for name in FRONT}
+    svg = render_overlay_svg(figure(occluded))
+    assert "#22c55e" in svg  # only the legend dot
+    assert svg.count('fill="#22c55e"') == 1
+    assert "<line" not in svg
+    assert "هیچ نقطهٔ مشاهده‌شده‌ای برای رسم وجود ندارد" in svg
 
 
 # --------------------------------------------------------------------------- #

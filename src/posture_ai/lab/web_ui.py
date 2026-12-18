@@ -833,6 +833,9 @@ PAGE = r"""<!DOCTYPE html>
   .tab { padding:6px 12px; font-size:13px; border-radius:999px; background:#16233a; border:1px solid var(--line); color:var(--muted); }
   .tab.active { background:#0c2130; border-color:#1d4b63; color:var(--accent); }
   select { background:#16233a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font: inherit; }
+  .mv-document { margin-top:12px; }
+  .mv-doc-frame { width:100%; height:900px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  .mv-document .hint { margin-top:6px; }
   .stages { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:10px 0 4px; }
   .stage { border:1px solid var(--line); border-radius:12px; padding:8px 10px; background:#0f1a2d; font-size:12.5px; }
   .stage b { display:block; font-size:13px; margin-bottom:2px; }
@@ -965,6 +968,7 @@ PAGE = r"""<!DOCTYPE html>
     <section class="card stack" data-step="6" hidden>
       <h2>۶. نتیجهٔ ارزیابی</h2>
       <div id="mvResult"></div>
+      <div id="mvDocument" class="mv-document"></div>
       <div class="row">
         <button class="primary" id="mvPrint">چاپ / ذخیرهٔ PDF</button>
         <button id="mvDownload">دانلود گزارش</button>
@@ -980,7 +984,7 @@ PAGE = r"""<!DOCTYPE html>
       <div class="drop" id="drop">
         <strong>عکس را اینجا رها کن یا کلیک کن</strong>
         عکس تمام‌قد، نمای روبه‌رو، پس‌زمینهٔ ساده، بدون فیلتر و بدون برش
-        <br><span class="hint">لباس معمولی کافی است؛ لباس ورزشی یا چسبان اجباری نیست. اگر لباس گشاد، مانتو یا پالتو نقطه‌ای از بدن را بپوشاند، نقاط تخمینی با حلقهٔ کهربایی نشان داده می‌شوند و شاخص وابسته «ارزیابی نشد» می‌شود.</span>
+        <br><span class="hint">لباس معمولی کافی است؛ لباس ورزشی یا چسبان اجباری نیست. اگر لباس گشاد، مانتو یا پالتو نقطه‌ای از بدن را بپوشاند، نقطه‌ای که مدل ندیده است رسم نمی‌شود و شاخص وابسته به آن «ارزیابی نشد» می‌ماند.</span>
         <input type="file" id="file" accept="image/jpeg,image/png,image/webp">
       </div>
       <div class="row">
@@ -1699,6 +1703,10 @@ async function mvAnalyze() {
       use_vision: !!($('mvUseVision') && $('mvUseVision').checked)
     });
     mv.views[view] = data.view_result;
+    // A new capture invalidates the report: showing the previous document next to
+    // a fresh picture would describe a session that no longer exists.
+    mv.report = null;
+    mv.html = '';
     mvStatus(data.view_result.state === 'ACCEPTED'
       ? 'این تصویر پذیرفته شد. می‌توانید ادامه دهید.'
       : 'این تصویر نیاز به اصلاح دارد؛ می‌توانید همان نما را دوباره بگیرید یا نتیجه را ببینید.', false);
@@ -1787,6 +1795,20 @@ function mvRenderResult() {
     '</span> شاخص ارزیابی نشد.</p>' +
     '<p class="hint">گزارش کامل، با شاهد هندسی، مشاهدهٔ تصویری و دلیل ارزیابی‌نشدن هر شاخص، در مرحلهٔ بعد و در فایل قابل چاپ آمده است؛ همین متن مبنای دانلود است.</p></div>';
   html += '<div class="stages">' + chipHtml + '</div>';
+  const host = $('mvDocument');
+  if (host) {
+    host.innerHTML = '';
+    const docHtml = mvPrintableHtml();
+    if (docHtml) {
+      const frame = document.createElement('iframe');
+      frame.className = 'mv-doc-frame';
+      frame.title = 'گزارش ارزیابی';
+      frame.srcdoc = docHtml;
+      host.appendChild(frame);
+    } else {
+      host.innerHTML = '<p class="hint">گزارش هنوز آماده نیست؛ دوباره «دیدن نتیجه» را بزنید.</p>';
+    }
+  }
   if (report.conflicts && report.conflicts.length) {
     html += '<h3>تعارض بین نماها</h3><ul>' +
       report.conflicts.map((item) => '<li>' + esc(item.note_fa) + '</li>').join('') + '</ul>' +
@@ -1915,6 +1937,7 @@ function mvReset() {
   mv.report = null;
   mv.html = '';
   $('mvResult').innerHTML = '';
+  $('mvDocument').innerHTML = '';
   $('mvReview').innerHTML = '';
   $('mvStatus').textContent = '';
   mvNotice('برای شروع، دکمهٔ بالا را بزنید.');

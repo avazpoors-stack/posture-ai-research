@@ -6,10 +6,11 @@ from typing import Optional
 from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN, LandmarkSet
 from posture_ai.lab.pose_engine import SKELETON_CONNECTIONS
 
-MIN_DRAW_VISIBILITY = 0.3
-# Shown as a small, hollow marker: the coordinate exists but the model is not
-# confident the point was actually seen (loose garment, coat, headscarf, ...).
-ESTIMATED_MARKER_COLOUR = "#fbbf24"
+# Only a point the model actually saw is drawn. A coordinate the model produced
+# without seeing the joint (loose garment, coat, headscarf, ...) is still recorded
+# in the data and named in the occlusion block, but it never appears on the
+# picture: a guessed joint drawn on a body reads as an observation.
+DRAW_VISIBILITY_MIN = OBSERVED_VISIBILITY_MIN
 
 
 def render_overlay_svg(
@@ -40,7 +41,7 @@ def render_overlay_svg(
 
     def point(name: str) -> Optional[tuple[float, float]]:
         item = landmarks.get(name)
-        if item is None or item.visibility < MIN_DRAW_VISIBILITY:
+        if item is None or not item.is_observed(DRAW_VISIBILITY_MIN):
             return None
         return round(item.x * width * scale, 1), round(item.y * height * scale, 1)
 
@@ -83,39 +84,40 @@ def render_overlay_svg(
                 parts.append(line_segment(*first, *second, underlay, underlay_width, opacity=0.65))
             parts.append(line_segment(*first, *second, "#f8fafc", overlay_width, opacity=0.85))
 
+    drawn = 0
     for item in landmarks.landmarks:
         coords = point(item.name)
         if coords is None:
             continue
-        if item.is_observed(OBSERVED_VISIBILITY_MIN):
-            radius = 3.4 if item.visibility >= 0.6 else 2.4
-            if underlay_width:
-                parts.append(
-                    f'<circle cx="{coords[0]}" cy="{coords[1]}" r="{radius + 1.1}" fill="{underlay}" fill-opacity="0.8"/>'
-                )
+        drawn += 1
+        radius = 3.4 if item.visibility >= 0.85 else 2.6
+        if underlay_width:
             parts.append(
-                f'<circle cx="{coords[0]}" cy="{coords[1]}" r="{radius}" fill="#22c55e" fill-opacity="0.92"/>'
+                f'<circle cx="{coords[0]}" cy="{coords[1]}" r="{radius + 1.1}" fill="{underlay}" fill-opacity="0.8"/>'
             )
-        else:
-            # Estimated: hollow amber ring, deliberately unlike an observed point.
-            parts.append(
-                f'<circle cx="{coords[0]}" cy="{coords[1]}" r="3.6" fill="none" '
-                f'stroke="{ESTIMATED_MARKER_COLOUR}" stroke-width="1.6" stroke-opacity="0.95"/>'
-            )
+        parts.append(
+            f'<circle cx="{coords[0]}" cy="{coords[1]}" r="{radius}" fill="#22c55e" fill-opacity="0.92"/>'
+        )
+
+    if drawn == 0:
+        parts.append(
+            f'<text x="{max_width / 2:.0f}" y="{max(height_px / 2, 24):.0f}" text-anchor="middle" '
+            'font-size="12" fill="#e2e8f0" fill-opacity="0.9" font-family="sans-serif">'
+            "هیچ نقطهٔ مشاهده‌شده‌ای برای رسم وجود ندارد</text>"
+        )
 
     label = "MediaPipe landmarks — geometric proxy, not anatomical markers"
     parts.append(
         f'<text x="10" y="{max(height_px - 9, 16)}" font-size="10.5" fill="#e2e8f0" fill-opacity="0.75" '
         f'font-family="sans-serif">{label}</text>'
     )
-    # Legend: an estimated point must never look like an observed one.
+    # Legend: says out loud that an unseen joint is not drawn, so a missing
+    # marker is read as "not seen", not as "not measured".
     parts.append(
         f'<g font-size="10.5" font-family="sans-serif" fill="#e2e8f0" fill-opacity="0.85">'
         f'<circle cx="12" cy="{max(height_px - 26, 30)}" r="3.4" fill="#22c55e"/>'
         f'<text x="22" y="{max(height_px - 22, 34)}">مشاهده‌شده</text>'
-        f'<circle cx="92" cy="{max(height_px - 26, 30)}" r="3.6" fill="none" '
-        f'stroke="{ESTIMATED_MARKER_COLOUR}" stroke-width="1.6"/>'
-        f'<text x="102" y="{max(height_px - 22, 34)}">تخمینی</text>'
+        f'<text x="92" y="{max(height_px - 22, 34)}">نقاط تخمینی رسم نمی‌شوند</text>'
         f'</g>'
     )
     parts.append("</svg>")

@@ -29,7 +29,8 @@ from posture_ai.lab.multiview import (  # noqa: E402
     SessionNotFound,
     ViewName,
 )
-from posture_ai.lab.multiview.report import render_multiview_html_fa  # noqa: E402
+from posture_ai.lab.multiview.fusion import fuse, view_evidence_from_report  # noqa: E402
+from posture_ai.lab.multiview.report import build_unified_report, render_unified_html_fa  # noqa: E402
 from posture_ai.lab.pose_engine import JsonLandmarkBackend  # noqa: E402
 from posture_ai.lab.assessment_engine import analyze_image  # noqa: E402
 from test_multiview_engine import _write, back_rows, front_rows, side_rows  # noqa: E402
@@ -262,9 +263,9 @@ def test_unsuitable_side_capture_keeps_front_and_back_results(server, capture_pa
     report = report_payload["report"]
     assert report["views"]["side"]["state"] == side_state
     # The good views still report their own values.
-    assert _metric(report, "F01")["status"] == "EVALUATED"
-    assert _metric(report, "B01")["status"] == "EVALUATED"
-    assert _metric(report, "S01")["status"] != "EVALUATED"
+    assert _metric(report, "F01")["status"] == "ASSESSED"
+    assert _metric(report, "B01")["status"] == "ASSESSED"
+    assert _metric(report, "S01")["status"] != "ASSESSED"
 
 
 def test_back_capture_with_a_weak_face_still_reaches_the_report(server, capture_paths, tmp_path):
@@ -280,8 +281,8 @@ def test_back_capture_with_a_weak_face_still_reaches_the_report(server, capture_
         assert payload["view_result"]["state"] == "ACCEPTED", view
 
     _, payload = _post(server, "/api/multiview/report", {"session_id": session_id})
-    assert _metric(payload["report"], "B01")["status"] == "EVALUATED"
-    assert _metric(payload["report"], "B02")["status"] == "EVALUATED"
+    assert _metric(payload["report"], "B01")["status"] == "ASSESSED"
+    assert _metric(payload["report"], "B02")["status"] == "ASSESSED"
     text = _visible_text(payload["html"])
     assert "نمای لازم موجود نیست" not in text
     assert "قطعی نبود" in text  # the view check admits it was not certain
@@ -305,7 +306,8 @@ def test_refused_capture_is_explained_in_persian_without_internal_codes(server, 
     # 2. a provided capture is never described as a missing view
     assert "نمای لازم موجود نیست" not in text
     assert _metric(payload["report"], "B01")["status"] == "NOT_EVALUABLE"
-    assert _metric(payload["report"], "B01")["reason"] == "view_state_needs_retake"
+    # the real engine reason, kept for developers; the reader gets the sentence
+    assert _metric(payload["report"], "B01")["reason"] == "view_mismatch"
     # 3. the reason names the retake, in Persian
     assert "نیازمند اصلاح" in text
     assert "شبیه نمای خواسته‌شده" in text
@@ -338,7 +340,7 @@ def test_front_only_session_marks_the_other_views_as_unsupported(server):
     _, payload = _post(server, "/api/multiview/report", {"session_id": session_id})
     report = payload["report"]
 
-    assert _metric(report, "F01")["status"] == "EVALUATED"
+    assert _metric(report, "F01")["status"] == "ASSESSED"
     for metric_id in ("S01", "S02", "B01", "B02"):
         item = _metric(report, metric_id)
         assert item["status"] == "UNSUPPORTED_VIEW"
@@ -408,8 +410,10 @@ def test_report_renderer_is_pure_and_accepts_a_timestamp(tmp_path):
     store.replace_view(
         session.session_id, ViewName.FRONT, synthetic_photo(), pose_backend=JsonLandmarkBackend(paths[ViewName.FRONT])
     )
-    report = store.build_report(session.session_id)
-    html = render_multiview_html_fa(report, generated_at="2026-12-01T09:30:00+00:00")
+    views = store.views(session.session_id)
+    fusion = fuse([view_evidence_from_report(item, session_id=session.session_id) for item in views.values()])
+    unified = build_unified_report(fusion, views, generated_at="2026-12-01T09:30:00+00:00")
+    html = render_unified_html_fa(unified)
     assert "کارت خلاصه" in html
     assert "۱۳۹۹" not in html  # no placeholder date
     assert "۲۰۲۶" not in html  # Jalali, not Gregorian

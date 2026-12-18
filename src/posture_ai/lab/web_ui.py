@@ -37,7 +37,6 @@ from posture_ai.lab.multiview import (
     MultiViewSessionStore,
     SessionNotFound,
     ViewName,
-    analyze_view,
 )
 from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN
 from posture_ai.lab.geometry_engine import FRONT_VIEW_LANDMARKS
@@ -48,7 +47,8 @@ from posture_ai.lab.multiview.messages import (
     stage_label_fa,
     stage_status_label_fa,
 )
-from posture_ai.lab.multiview.report import metric_reason_fa, render_multiview_html_fa
+from posture_ai.lab.multiview.fusion import fuse, view_evidence_from_report
+from posture_ai.lab.multiview.report import build_unified_report, render_unified_html_fa
 from posture_ai.lab.multiview.vision import VISION_STATUS_FA, vision_stage
 from posture_ai.lab.qwen_local import create_vision_client
 from posture_ai.lab.silhouette_engine import (
@@ -578,17 +578,38 @@ def multiview_report_payload(payload: dict) -> dict:
     if not isinstance(session_id, str) or not session_id:
         raise ImageRejected("missing_session")
     try:
-        report = MULTIVIEW_SESSIONS.build_report(session_id)
+        views = MULTIVIEW_SESSIONS.views(session_id)
     except SessionNotFound as exc:
         raise ImageRejected("session_not_found") from exc
-    report_dict = report.as_dict()
-    for row, metric in zip(report_dict["metrics"], report.metrics):
-        row["reason_fa"] = metric_reason_fa(metric, report)
+
+    # One path from here on: the session's per-view reports are bridged into the
+    # shared evidence contract, fused, and rendered by the single report renderer.
+    evidences = [view_evidence_from_report(report, session_id=session_id) for report in views.values()]
+    fusion = fuse(evidences)
+    unified = build_unified_report(fusion, views, session_id=session_id)
+
+    report_dict = {
+        "views": {
+            name.value: {"state": item.state.value, "state_label_fa": item.state.label_fa, "label_fa": name.label_fa}
+            for name, item in views.items()
+        },
+        "metrics": [metric.as_dict() for metric in fusion.findings],
+        "coverage": {
+            "evaluated": len(unified.assessed),
+            "not_evaluated": len(unified.not_assessed),
+            "total": len(unified.metrics),
+            **{key.lower(): value for key, value in fusion.counts.items() if key != "total"},
+        },
+        "conflicts": [record.as_dict() for record in fusion.conflicts],
+        "counts": fusion.counts,
+        "summary_fa": unified.summary_fa,
+        "fused": True,
+    }
     return {
         "session_id": session_id,
         "report": report_dict,
-        "summary_fa": report.summary_fa,
-        "html": render_multiview_html_fa(report),
+        "summary_fa": unified.summary_fa,
+        "html": render_unified_html_fa(unified),
     }
 
 
@@ -1744,15 +1765,6 @@ async function mvReview() {
   }
 }
 
-function mvResultRow(item) {
-  const unitMap = { degrees: 'درجه', ratio: 'نسبت', millimetres: 'میلی‌متر',
-                    millimeters: 'میلی‌متر' };
-  const value = item.value === null || item.value === undefined
-    ? '—'
-    : '<span class="n">' + esc(String(item.value)) + '</span> ' + esc(unitMap[item.unit] || '');
-  return '<tr><td>' + esc(item.name_fa) + '</td><td>' + value + '</td></tr>';
-}
-
 function mvRenderResult() {
   const report = mv.report;
   if (!report) {
@@ -1760,25 +1772,25 @@ function mvRenderResult() {
     return;
   }
   const coverage = report.coverage || {};
-  const evaluated = (report.metrics || []).filter((item) => item.value !== null && item.value !== undefined && item.status === 'EVALUATED');
-  const blocked = (report.metrics || []).filter((item) => evaluated.indexOf(item) === -1);
+  const counts = report.counts || {};
+  const chips = (report.metrics || []).reduce((acc, item) => {
+    const key = item.status_label_fa || 'نامشخص';
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  const chipHtml = Object.keys(chips).map((key) =>
+    '<div class="stage"><b>' + esc(key) + '</b><span class="n">' +
+    mvFarsiDigits(chips[key]) + '</span></div>').join('');
   let html = '<div class="card stack"><h3>کارت خلاصه</h3><p>' + esc(report.summary_fa || '') + '</p>' +
     '<p class="hint"><span class="n">' + mvFarsiDigits(coverage.evaluated || 0) + '</span> شاخص ارزیابی شد و ' +
-    '<span class="n">' + mvFarsiDigits(coverage.not_evaluated || 0) + '</span> شاخص ارزیابی نشد.</p></div>';
-  html += '<h3>شاخص‌های ارزیابی‌شده</h3><table><thead><tr><th>شاخص</th><th>مقدار</th></tr></thead><tbody>' +
-    (evaluated.map(mvResultRow).join('') || '<tr><td colspan="2">هیچ شاخصی ارزیابی نشد.</td></tr>') + '</tbody></table>';
-  html += '<h3>شاخص‌های ارزیابی‌نشده و دلیل</h3><table><thead><tr><th>شاخص</th><th>وضعیت</th><th>دلیل</th></tr></thead><tbody>' +
-    (blocked.map((item) => '<tr><td>' + esc(item.name_fa) + '</td><td>' +
-      esc(item.status === 'NOT_EVALUABLE' ? 'قابل ارزیابی نیست' : 'ارزیابی نشد') + '</td><td class="hint">' +
-      esc(item.reason_fa || (item.limitations && item.limitations.length ? item.limitations[0] : 'دادهٔ کافی برای این شاخص وجود ندارد.')) +
-      '</td></tr>').join('') || '<tr><td colspan="3">همهٔ شاخص‌ها ارزیابی شدند.</td></tr>') + '</tbody></table>';
+    '<span class="n">' + mvFarsiDigits(counts.total ? (counts.total - (coverage.evaluated || 0)) : (coverage.not_evaluated || 0)) +
+    '</span> شاخص ارزیابی نشد.</p>' +
+    '<p class="hint">گزارش کامل، با شاهد هندسی، مشاهدهٔ تصویری و دلیل ارزیابی‌نشدن هر شاخص، در مرحلهٔ بعد و در فایل قابل چاپ آمده است؛ همین متن مبنای دانلود است.</p></div>';
+  html += '<div class="stages">' + chipHtml + '</div>';
   if (report.conflicts && report.conflicts.length) {
     html += '<h3>تعارض بین نماها</h3><ul>' +
-      report.conflicts.map((item) => '<li>' + esc(item.note_fa) + '</li>').join('') + '</ul>';
-  }
-  if (report.limitations && report.limitations.length) {
-    html += '<h3>محدودیت‌ها</h3><ul>' +
-      report.limitations.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ul>';
+      report.conflicts.map((item) => '<li>' + esc(item.note_fa) + '</li>').join('') + '</ul>' +
+      '<p class="hint">هیچ‌کدام از دو مقدار جایگزین دیگری نشده و میانگینی گرفته نشده است.</p>';
   }
   $('mvResult').innerHTML = html;
 }

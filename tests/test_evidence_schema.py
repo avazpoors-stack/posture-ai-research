@@ -508,12 +508,13 @@ def test_the_architecture_document_does_not_claim_unfinished_phases():
         for line in text.splitlines()
         if line.startswith("| ") and " — " in line
     }
-    for phase in ("F", "G", "H"):
+    for phase in ("G", "H"):
         assert "انجام نشده" in rows[phase], rows[phase]
-    # C, D and E are built but the printable report still runs the old path.
-    for phase in ("C", "D", "E"):
+    # C–F are built; F wired fusion into the one printable document.
+    for phase in ("C", "D", "E", "F"):
         assert "پیاده‌سازی شد" in rows[phase], rows[phase]
-    assert "وصل نشده" in rows["C"], rows["C"]
+    assert "وصل نشده" not in rows["F"], rows["F"]
+    assert "تنها سند چاپی" in rows["F"], rows["F"]
 
 
 def test_the_document_is_indexed_and_allowed_by_the_isolation_gate():

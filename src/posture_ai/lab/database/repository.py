@@ -39,13 +39,26 @@ def _now() -> str:
 class LabRepository:
     """Thin, testable wrapper around a SQLite file."""
 
+    #: How long a writer waits for another writer before giving up. The lab UI
+    #: runs one small server per browser tab session, but two of them can point at
+    #: the same file; a busy timeout turns "database is locked" into a short wait.
+    BUSY_TIMEOUT_MS = 5000
+
     def __init__(self, path: Optional[str | Path] = None) -> None:
         self.path = Path(path) if path is not None else DEFAULT_DB_PATH
-        if str(self.path) != ":memory:":
+        self.is_memory = str(self.path) == ":memory:"
+        if not self.is_memory:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlite3.connect(str(self.path))
+        self.connection = sqlite3.connect(str(self.path), timeout=self.BUSY_TIMEOUT_MS / 1000)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys = ON")
+        self.connection.execute(f"PRAGMA busy_timeout = {self.BUSY_TIMEOUT_MS}")
+        if not self.is_memory:
+            # WAL lets a reader (a second tab, a CLI export) run while a writer
+            # commits; NORMAL is the safe durability pairing for WAL. Memory
+            # databases cannot switch journal modes and do not need to.
+            self.connection.execute("PRAGMA journal_mode = WAL")
+            self.connection.execute("PRAGMA synchronous = NORMAL")
         migrate(self.connection)
 
     # -- lifecycle ---------------------------------------------------------
@@ -1083,7 +1096,7 @@ class LabRepository:
             "analysis_runs", "image_metadata", "pose_landmarks", "measurements",
             "vision_observations", "model_versions", "dataset_samples", "test_results", "audit_events",
             "people", "dossiers", "dossier_captures", "program_runs", "multiview_sessions",
-            "coach_profiles", "coach_decisions",
+            "coach_profiles", "coach_decisions", "session_feedback",
             "multiview_views", "multiview_metrics",
         }:
             raise ValueError(f"unknown table: {table}")

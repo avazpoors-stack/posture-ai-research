@@ -33,7 +33,6 @@ from posture_ai.lab.coach import (  # noqa: E402
     CentralCoach,
     CoachProfile,
     ProgramValidationError,
-    SafetyVeto,
     plan_program,
     validate_program,
 )

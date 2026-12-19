@@ -48,3 +48,12 @@
 | `tools/check_terminology.py` | واژگان ممنوع محصول |
 | `tools/check_p0_gate.py` | وجود اسناد ایمنی و غیرفعال‌بودن Featureها |
 | `tools/check_lab_isolation.py` | فقط یک مسیر پاسچر و کاملاً خودبسنده |
+
+## ۳. اجرا، دمو و کیفیت
+
+| سند / ابزار | پاسخ به |
+|---|---|
+| `tools/seed_demo.py` | ساخت پایگاه دادهٔ دمو با چهار شخص ساختگی (چرخه، بازخورد، یک «صادر نشد») بدون هیچ دادهٔ واقعی |
+| `tools/run_pipeline.py` | همان مسیر واحد از خط فرمان: `--weeks`، `cycle.md` و `cycle.json` |
+| `.github/workflows/ci.yml` | سه گیت سیاست + lint (ruff) + type-check هستهٔ مربی (mypy) + کف پوشش ۸۵٪ |
+| `pyproject.toml` | محل تعریف همان گیت‌ها (`[tool.ruff]`، `[tool.mypy]`، `[tool.coverage]`) |

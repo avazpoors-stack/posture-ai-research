@@ -22,7 +22,6 @@ import posture_ai.lab.web_ui as web_ui  # noqa: E402
 from conftest import FixturePoseBackend, synthetic_photo  # noqa: E402
 from posture_ai.lab.image_service import ImageRejected  # noqa: E402
 from posture_ai.lab.qwen_local import QwenLocalClient, create_vision_client  # noqa: E402
-from posture_ai.lab.qwen_service import QwenVisionClient  # noqa: E402
 
 DATA_URL = "data:image/jpeg;base64," + __import__("base64").b64encode(synthetic_photo()).decode("ascii")
 LANDMARKS = ROOT / "tests" / "fixtures" / "lab" / "landmarks_front_symmetric.json"

@@ -161,3 +161,45 @@ assert(html.includes('درد داشتم'), 'the last report is shown');
 assert(html.includes('شانهٔ راست'), 'with the person\'s own sentence');
 ''',
     )
+
+
+def test_switching_the_goal_keeps_the_person_and_asks_for_the_same_cycle(tmp_path):
+    _run(
+        tmp_path,
+        r'''
+let sent = null;
+function response(body) {
+  return {ok: true, json: () => Promise.resolve(body)};
+}
+global.fetch = (url, options) => {
+  if (url.indexOf('/program') !== -1) {
+    sent = {url: url, body: JSON.parse(options.body)};
+    return Promise.resolve(response({
+      status: 'ready', program_id: 'prog_strength', program: {days: []},
+      markdown: '', html: '<h2>strength</h2>', cycle: {cycle_id: '', weeks: [], notes_fa: []},
+      coach: {
+        goal: 'strength', person_key: 'p_1', goal_history: ['health', 'strength'],
+        safety: {allowed: true}, validation: {ok: true, warnings: []},
+        continuity: {previous_program_id: 'prog_health', goal_changed: true},
+        explanation: {limits_fa: [], cycle_fa: [], feedback_fa: []},
+        explanation_markdown: '# چرا این برنامه', goal_labels_fa: {strength: 'قدرت'}
+      }
+    }));
+  }
+  return Promise.resolve(response({}));
+};
+(async () => {
+  ONE.dossier = {dossier_id: 'dos_1'};
+  ONE.program = {program_id: 'prog_health', cycle: {weeks: [{}], cycle_id: ''}};
+  await oneSwitchGoal('strength');
+  assert(sent, 'the switch asks the server');
+  assert(sent.url === '/api/dossier/dos_1/program', 'through the one dossier endpoint');
+  assert(sent.body.goal === 'strength', 'with the chosen goal');
+  assert(sent.body.weeks === 1, 'and the cycle length already on screen');
+  assert(element('oneProgramBox').innerHTML.includes('strength'), 'the new program is rendered');
+  assert(element('oneProgramStatus').textContent.includes('پرونده و سابقه'),
+    'the person is told the dossier and history were kept');
+  assert(!element('oneProgram').disabled, 'the button is usable again');
+})().catch(err => {console.error(err); process.exitCode = 1;});
+''',
+    )

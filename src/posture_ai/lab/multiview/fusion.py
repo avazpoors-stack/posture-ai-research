@@ -26,7 +26,7 @@ Nothing in this module touches the network, the filesystem or a model.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Iterable, Mapping, Optional, Sequence
 
 from posture_ai.lab.evidence import (

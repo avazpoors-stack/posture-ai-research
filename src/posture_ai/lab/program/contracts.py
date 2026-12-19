@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from math import isfinite
-from typing import Any, Optional
+from typing import Any, Optional, TypeVar
 
 from posture_ai.lab.program.policy import (
     AGE_LABEL_FA,
@@ -90,7 +90,10 @@ _ENUM_FIELDS = (
 )
 
 
-def _enum_from_value(enum_type: type[Enum], value: Any, field_name: str) -> Enum:
+_EnumT = TypeVar("_EnumT", bound=Enum)
+
+
+def _enum_from_value(enum_type: type[_EnumT], value: Any, field_name: str) -> _EnumT:
     if isinstance(value, enum_type):
         return value
     if isinstance(value, str):

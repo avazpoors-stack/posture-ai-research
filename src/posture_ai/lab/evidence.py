@@ -36,7 +36,6 @@ from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from posture_ai.lab.contracts import ImageQuality, Measurement
-    from posture_ai.lab.multiview.catalog import MetricSpec
 
 __all__ = [
     "AssessmentStatus",

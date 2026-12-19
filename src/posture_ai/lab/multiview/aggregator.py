@@ -202,7 +202,6 @@ def aggregate(
     conflict_threshold: float = AGGREGATE_CONFLICT_THRESHOLD_DEG,
 ) -> MultiViewReport:
     """Combine independent view reports without inventing or averaging values."""
-    specs = _specs()
     metrics: list[AggregatedMetric] = []
 
     for spec in CATALOG:

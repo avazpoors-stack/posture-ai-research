@@ -47,7 +47,7 @@ from posture_ai.lab.program.contracts import (
     Program,
     ProgramStatus,
 )
-from posture_ai.lab.coach.feedback import SessionFeedback, feedback_advice_fa, hold_ramp
+from posture_ai.lab.coach.feedback import SessionFeedback, hold_ramp
 from posture_ai.lab.program.cycle import DEFAULT_WEEKS, Cycle, build_cycle
 from posture_ai.lab.program.generator import build_program
 from posture_ai.lab.program.policy import GOAL_LABEL_FA
@@ -457,12 +457,12 @@ def plan_program(
     dossier,  # noqa: ANN001
     *,
     goal: Optional[Goal | str] = None,
-    weeks: int = DEFAULT_WEEKS,
+    weeks: Optional[int] = None,
     repository: Any = None,
     persist: bool = True,
     now: Optional[str] = None,
 ) -> CoachingResult:
     """One call in, one delivered (or refused) program out."""
     return CentralCoach(dossier, repository=repository, now=now).plan(
-        goal, weeks=weeks, persist=persist
+        goal, weeks=weeks or DEFAULT_WEEKS, persist=persist
     )

@@ -40,8 +40,15 @@ jobs:
         run: python tools/check_p0_gate.py
       - name: Enforce lab isolation gate
         run: python tools/check_lab_isolation.py
-      - name: Run the lab test suite
-        run: python -m pytest -q --tb=short 2>&1 | tee pytest-output.log
+      - name: Lint (pyflakes + syntax)
+        run: python -m ruff check src tools tests
+      - name: Type-check the coaching core
+        run: python -m mypy
+      - name: Run the lab test suite with coverage
+        run: |
+          python -m pytest -q --tb=short \
+            --cov=posture_ai.lab --cov-report=term-missing:skip-covered \
+            --cov-fail-under=85 2>&1 | tee pytest-output.log
       - name: Surface failing tests as annotations
         if: failure()
         run: |

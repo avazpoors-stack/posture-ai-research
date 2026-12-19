@@ -63,15 +63,15 @@ def render_program_markdown_fa(program: Program) -> str:
             lines.append("")
             lines.append("| حرکت | ست | تکرار | RPE | استراحت | نکتهٔ فنی |")
             lines.append("|---|---|---|---|---|---|")
-            for item in day.exercises:
+            for exercise in day.exercises:
                 lines.append(
                     "| {name} | {sets} | {reps} | {rpe} | {rest} ثانیه | {note} |".format(
-                        name=_cell(item.name_fa),
-                        sets=fa_digits(item.sets),
-                        reps=_cell(item.reps_fa),
-                        rpe=fa_digits(item.rpe),
-                        rest=fa_digits(item.rest_seconds),
-                        note=_cell(item.note_fa),
+                        name=_cell(exercise.name_fa),
+                        sets=fa_digits(exercise.sets),
+                        reps=_cell(exercise.reps_fa),
+                        rpe=fa_digits(exercise.rpe),
+                        rest=fa_digits(exercise.rest_seconds),
+                        note=_cell(exercise.note_fa),
                     )
                 )
             lines.append("")

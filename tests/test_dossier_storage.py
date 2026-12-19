@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import sqlite3
 
-import pytest
 
 from posture_ai.lab.database import LabRepository
 from posture_ai.lab.database.migrations import SCHEMA_VERSION, migrate

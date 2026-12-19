@@ -324,7 +324,6 @@ def test_exhibition_ui_never_requires_sportswear():
 
 
 def test_database_stores_the_occlusion_record(tmp_path):
-    import sqlite3
 
     from posture_ai.lab.database import SCHEMA_VERSION, LabRepository
 

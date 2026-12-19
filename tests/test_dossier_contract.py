@@ -12,7 +12,6 @@ from posture_ai.lab.dossier import (
     DossierError,
     GoalSection,
     PersonSection,
-    SafetySection,
     dossier_from_capture_set,
     metric_row,
 )
@@ -165,7 +164,6 @@ def test_dossier_from_capture_set_needs_no_posture_and_says_so():
 # --------------------------------------------------------------------------- #
 # Phase 2 acceptance: an asymmetric session (front + back, no side photo).
 # --------------------------------------------------------------------------- #
-import json
 import tempfile
 from pathlib import Path
 

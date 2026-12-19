@@ -220,7 +220,7 @@ def store_artifacts(payload: dict, *, pose_backend=None, root: Optional[Path] = 
         mask=report.silhouette_mask,
         landmarks_json=(
             json.dumps(export_landmarks(report.pose.landmarks), ensure_ascii=False, indent=2)
-            if report.pose.landmarks
+            if report.pose is not None and report.pose.landmarks
             else None
         ),
         backend=backend_name,
@@ -229,7 +229,7 @@ def store_artifacts(payload: dict, *, pose_backend=None, root: Optional[Path] = 
             "lab_version": LAB_VERSION,
             "status": report.status.value,
             "quality_status": report.quality.status.value,
-            "pose_backend": report.pose.backend,
+            "pose_backend": report.pose.backend if report.pose is not None else "none",
             "silhouette_status": report.silhouette.status if report.silhouette else "disabled",
         },
     )
@@ -315,7 +315,9 @@ def analyze_payload(payload: dict, *, pose_backend=None, vision_client=None) -> 
     landmarks = report.pose.landmarks if report.pose is not None else None
     overlay = render_overlay_svg(landmarks)
     silhouette_png = _mask_to_data_uri(
-        silhouette_image(binarize(report.silhouette_mask)) if report.silhouette_mask is not None else None
+        silhouette_image(binarize(report.silhouette_mask))
+        if report.silhouette_mask is not None
+        else None
     )
     response = {
         "report": report_to_dict(report),
@@ -975,9 +977,9 @@ def dossier_program_for(
             result = plan_program(
                 dossier,
                 goal=goal,
+                weeks=weeks,
                 repository=repository,
                 persist=save,
-                **({"weeks": weeks} if weeks else {}),
             )
         except UnknownGoalError as exc:
             raise ImageRejected("unknown_goal") from exc

@@ -124,3 +124,52 @@ def test_exhibition_ui_invalidates_stale_results_and_warns_about_pdf():
     assert "state.result = null" in page
     assert "گزارش شامل تصویر شخص است" in page
     assert "data.segmentation_backend || null" in page
+
+
+# --------------------------------------------------------------------------- #
+# The one path is the default mode of the page, and its endpoints answer.
+# --------------------------------------------------------------------------- #
+def test_the_one_path_wizard_is_the_default_mode(server):
+    with urllib.request.urlopen(server + "/") as response:  # noqa: S310
+        body = response.read().decode("utf-8")
+    assert 'id="onePane"' in body
+    assert 'data-mode="one"' in body
+    assert 'class="mode active" data-mode="one"' in body
+    assert 'id="oneStepper"' in body
+    for step in (1, 2, 3, 4):
+        assert f'data-step="{step}"' in body
+    # the older flows are still reachable, but no longer the default
+    assert 'data-mode="multi"' in body and 'data-mode="single"' in body
+    assert 'id="multiPane" hidden' in body
+
+
+def test_the_page_never_mentions_a_diagnosis_or_a_treatment(server):
+    with urllib.request.urlopen(server + "/") as response:  # noqa: S310
+        body = response.read().decode("utf-8")
+    for forbidden in ("تشخیص قطعی", "درمان بیماری", "تجویز دارو"):
+        assert forbidden not in body
+
+
+def test_the_capture_policy_is_readable_and_a_session_can_start(server):
+    with urllib.request.urlopen(server + "/api/capture/policy") as response:  # noqa: S310
+        policy = json.loads(response.read().decode("utf-8"))
+    assert policy["caps"]["soft_cap_total"] == 12
+    assert policy["caps"]["soft_cap_per_view"] == 4
+
+    request = urllib.request.Request(
+        server + "/api/capture/set",
+        data=json.dumps({}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request) as response:  # noqa: S310
+        session = json.loads(response.read().decode("utf-8"))
+    assert session["set_id"].startswith("cs_")
+    assert len(session["steps_fa"]) == 4
+
+
+def test_a_dossier_route_answers_404_for_an_unknown_id(server, tmp_path, monkeypatch):
+    monkeypatch.setenv("POSTURE_AI_LAB_DB", str(tmp_path / "lab.sqlite"))
+    with pytest.raises(urllib.error.HTTPError) as error:
+        urllib.request.urlopen(server + "/api/dossier/dos_missing")  # noqa: S310
+    assert error.value.code == 404

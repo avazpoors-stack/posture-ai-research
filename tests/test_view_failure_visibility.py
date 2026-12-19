@@ -340,8 +340,19 @@ def test_the_http_response_explains_an_accepted_capture(server):
 # --------------------------------------------------------------------------- #
 
 
-def test_a_missing_pose_engine_is_explained_without_blaming_the_photo():
-    report = analyze_view(synthetic_photo(), ViewName.FRONT)  # no backend installed here
+def test_a_missing_pose_engine_is_explained_without_blaming_the_photo(monkeypatch):
+    """The message is about the engine, not the photo — whatever this machine has.
+
+    The assertion must not depend on whether mediapipe happens to be installed, so
+    the backend is replaced with one that reports itself unavailable.
+    """
+    from posture_ai.lab.multiview import engine as mv_engine
+    from posture_ai.lab.pose_engine import UnavailableBackend
+
+    monkeypatch.setattr(
+        mv_engine, "create_pose_engine", lambda *a, **k: UnavailableBackend("mediapipe_not_installed")
+    )
+    report = analyze_view(synthetic_photo(), ViewName.FRONT)
     payload = web_ui._view_response(ViewName.FRONT, report)
     assert payload["state"] == "PROCESSING_FAILED"
     assert payload["failure"]["stage"] == "pose"

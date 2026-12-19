@@ -27,7 +27,7 @@
 | [`SCIENTIFIC_INTEGRITY_FA.md`](SCIENTIFIC_INTEGRITY_FA.md) | قرارداد علمی: نماهای مستقل، بدون میانگین، شاخص‌های ارزیابی‌نشدنی، بدون تشخیص |
 | [`DEMO_ANIMATION_FA.md`](DEMO_ANIMATION_FA.md) | کلیپ انیمیشنی خط لوله: شش صحنه، تولید با کد، `docs/assets/lab-demo.gif` |
 | [`UPGRADE_CHANGELOG_FA.md`](UPGRADE_CHANGELOG_FA.md) | تغییرات ارتقای چندنمایی فاز به فاز و کارهای انجام‌نشده |
-| [`DOSSIER_PROGRAM_PLAN_FA.md`](DOSSIER_PROGRAM_PLAN_FA.md) | **نقشهٔ اجرایی مسیر واحد:** عکس‌های نامحدود → پرونده → ذخیره در حافظه → برنامهٔ ورزشی (در انتظار تأیید) |
+| [`DOSSIER_PROGRAM_PLAN_FA.md`](DOSSIER_PROGRAM_PLAN_FA.md) | **نقشهٔ اجرایی مسیر واحد (تأییدشده):** عکس‌ها تا سقف نرم ۱۲ → پرونده → ذخیره در حافظه → برنامهٔ ورزشی قاعده‌محور |
 
 ## ۳. معماری چندنمایی
 

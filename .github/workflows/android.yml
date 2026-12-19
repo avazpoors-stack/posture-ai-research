@@ -1,0 +1,281 @@
+name: Android APK and Python regression
+
+# Builds the Android app that lives in android/ and proves the research engine is
+# untouched: the Python suite runs first, exactly as before this project existed.
+# Nothing here modifies src/, tests/ or configs/ — it only builds and tests.
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+      - "feature/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-regression:
+    name: Python tests and parity fixtures
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest pyyaml pillow numpy
+      - name: Run the existing research test suite
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest tests/ -q 2>&1 | tee /home/runner/pytest.log
+      - name: Parity fixtures must match the current engine
+        shell: bash
+        run: |
+          set -o pipefail
+          python android/tools/generate_parity_fixtures.py --check 2>&1 | tee /home/runner/fixtures-check.log
+
+      # Same reason as the Android job: a failure must be diagnosable from a
+      # sandbox that cannot read Actions logs.
+      - name: Publish the test log on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          LOG=/home/runner/python-failure.log
+          {
+            echo "<!-- ci-log:python -->"
+            echo "Python regression failure on ${GITHUB_SHA}"
+            for f in /home/runner/pytest.log /home/runner/fixtures-check.log; do
+              if [ -f "$f" ]; then
+                echo "===== $f : failures ====="
+                grep -nE "^(FAILED|ERROR)|^E  |assert|Traceback|short test summary" "$f" | head -n 120 || true
+                echo "===== $f : last 60 lines ====="
+                tail -n 60 "$f" || true
+              fi
+            done
+          } > "$LOG"
+          head -c 55000 "$LOG" > "$LOG.trim"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat "$LOG.trim")" || echo "could not publish the log"
+
+  android:
+    name: Kotlin parity tests and debug APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.7"
+          cache-read-only: false
+
+      - name: Show the toolchain
+        run: |
+          java -version
+          gradle --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+
+      - name: Kotlin parity tests against the Python fixtures
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :core:test 2>&1 | tee /home/runner/core-test.log
+
+      - name: Fetch the MediaPipe pose model into assets
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:downloadPoseModel 2>&1 | tee /home/runner/model-fetch.log
+
+      - name: Build the debug APK
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee /home/runner/apk-build.log
+
+      # A failed build must be diagnosable from anywhere, including a sandbox
+      # that cannot download Actions logs. The tail of the log becomes a commit
+      # comment on the commit that triggered the run.
+      - name: Publish the build log on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          LOG=/home/runner/failure.log
+          : > "$LOG"
+          # JUnit XML carries the assertion message and the expected/actual values,
+          # which the Gradle console never prints.
+          python3 - <<'PY' > /home/runner/test-xml.log 2>&1 || true
+          import glob, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("android/core/build/test-results/test/*.xml"))
+          print("test result files:", len(files))
+          for path in files:
+              root = ET.parse(path).getroot()
+              for case in root.iter("testcase"):
+                  for failure in list(case.findall("failure")) + list(case.findall("error")):
+                      print("---")
+                      print(case.get("classname"), "::", case.get("name"))
+                      print("message:", (failure.get("message") or "")[:600])
+                      print((failure.text or "")[:900])
+          PY
+          if [ -s /home/runner/test-xml.log ]; then
+            echo "===== junit xml failures =====" >> "$LOG"
+            head -c 20000 /home/runner/test-xml.log >> "$LOG"
+          fi
+          for f in /home/runner/core-test.log /home/runner/model-fetch.log /home/runner/apk-build.log; do
+            if [ -f "$f" ]; then
+              echo "===== $f : errors =====" >> "$LOG"
+              grep -nE "^(e|w): |^> Task .*FAILED|What went wrong|Execution failed|Caused by:|^\* Try|Compilation error|Unresolved reference|error:" "$f" | head -n 120 >> "$LOG" || true
+              echo "===== $f : first 60 lines =====" >> "$LOG"
+              head -n 60 "$f" >> "$LOG" || true
+              echo "===== $f : last 40 lines =====" >> "$LOG"
+              tail -n 40 "$f" >> "$LOG" || true
+            fi
+          done
+          { echo "<!-- ci-log:android -->"; cat "$LOG"; } > "$LOG.md"
+          head -c 55000 "$LOG.md" > "$LOG.trim"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat "$LOG.trim")" || echo "could not publish the log"
+
+      # The sandbox that reviews this build cannot download Actions logs, so the
+      # facts that matter about the artefact (path, size, hash, contents) are
+      # published as a commit comment instead.
+      - name: Report APK size, checksum and contents
+        working-directory: android
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          echo "APK path: $APK"
+          ls -l "$APK"
+          sha256sum "$APK" | tee apk-sha256.txt
+          du -h "$APK" | tee apk-size.txt
+          {
+            echo "<!-- ci-log:apk -->"
+            echo "APK build for ${GITHUB_SHA}"
+            echo "path: android/${APK}"
+            echo "bytes: $(stat -c%s "$APK")"
+            echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "pose model in assets:"
+            unzip -l "$APK" | grep -E "assets/.*\.(task|tflite)" || echo "  (none)"
+            echo "native libraries:"
+            unzip -l "$APK" | grep -E "lib/arm64-v8a/.*\.so" | awk '{print "  " $4 " " $1}' || echo "  (none)"
+            echo "verification:"
+            APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+            if [ -n "${APKSIGNER:-}" ]; then
+              echo "  apksigner: $APKSIGNER"
+              "$APKSIGNER" verify --print-certs "$APK" | sed 's/^/  /' || echo "  apksigner verify FAILED"
+            else
+              echo "  apksigner: not found on this runner"
+            fi
+            echo "  dex: $(unzip -l "$APK" | grep -cE 'classes.*\.dex') file(s)"
+            echo "  manifest: $(unzip -p "$APK" AndroidManifest.xml | wc -c) bytes (binary xml)"
+            echo "  zip entries: $(unzip -l "$APK" | tail -n 1)"
+          } > /home/runner/apk-summary.md
+          cat /home/runner/apk-summary.md
+          head -c 20000 /home/runner/apk-summary.md > /home/runner/apk-summary.trim
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat /home/runner/apk-summary.trim)" || echo "could not publish the summary"
+
+      # Optional: does the VLM runtime resolve and compile? This must never fail
+      # the default build, so the outcome is reported, not enforced.
+      - name: Compile with the optional VLM runtime
+        id: genai
+        continue-on-error: true
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain :app:compileDebugKotlin -PwithGenai=true 2>&1 \
+            | tee /home/runner/genai-compile.log
+
+      - name: Publish the VLM compile outcome
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          {
+            echo "<!-- ci-log:genai -->"
+            if [ "${{ steps.genai.outcome }}" = "success" ]; then
+              echo "optional VLM runtime (tasks-genai) compiled with -PwithGenai=true"
+            else
+              echo "optional VLM runtime (tasks-genai) did NOT compile with -PwithGenai=true"
+              grep -E "^(e|w): |Could not (find|resolve)|What went wrong|FAILURE" /home/runner/genai-compile.log | head -n 40 || true
+            fi
+          } > /home/runner/genai.md
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="$(cat /home/runner/genai.md)" || echo "could not publish the outcome"
+
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: posture-ai-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            android/core/build/reports/tests/test/**
+            android/core/build/test-results/test/**
+            android/app/build/reports/**
+          if-no-files-found: warn
+
+  release-apk:
+    name: Attach the APK to a GitHub release
+    needs: android
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: posture-ai-android-debug-apk
+          path: apk
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK=$(find apk -name "*.apk" | head -n 1)
+          SIZE=$(stat -c%s "$APK")
+          TAG="android-debug-${GITHUB_SHA::8}"
+          HASH=$(sha256sum "$APK" | cut -d' ' -f1)
+          NOTES=$(printf 'Debug APK built from %s\n\nAPK: %s bytes\nSHA-256: %s\nBranch: %s\nInstalled-model note: the MediaPipe pose model is bundled in assets;\nthe Gemma 3n / LiteRT model is never bundled and must be imported by the user.\n' "$GITHUB_SHA" "$SIZE" "$HASH" "$GITHUB_REF_NAME")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK" --title "Posture AI Android debug ($TAG)" --notes "$NOTES" --prerelease
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) bytes"'

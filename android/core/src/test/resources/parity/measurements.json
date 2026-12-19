@@ -1,0 +1,1932 @@
+{
+  "cases": [
+    {
+      "name": "front_symmetric",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.859,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 1.228,
+          "reason": null,
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_shoulder_tilt",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.225,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 6.56,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 1.228,
+          "reason": null,
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_hip_tilt",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.505,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.859,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 7.326,
+          "reason": null,
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_head_offset",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.455,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.859,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 1.228,
+          "reason": null,
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": -0.225,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_low_visibility_hip",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.62,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.859,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_estimated_not_observed:right_hip",
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_estimated_not_observed:right_hip",
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_estimated_not_observed:right_hip",
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_estimated_hip",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.66,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.859,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_estimated_not_observed:right_hip",
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_estimated_not_observed:right_hip",
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_estimated_not_observed:right_hip",
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_hidden_shoulder",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_missing:right_shoulder",
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 1.228,
+          "reason": null,
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_missing:right_shoulder",
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_missing:right_shoulder",
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "not_assessable",
+          "value": null,
+          "reason": "landmark_missing:right_shoulder",
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "front_out_of_frame",
+      "view": "front",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.5,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.4,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.6,
+          "y": 0.248,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 1.04,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "F01",
+          "name_fa": "شیب خط شانه",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.859,
+          "reason": null,
+          "registry_id": "F01",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F02",
+          "name_fa": "شیب خط لگن",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 1.228,
+          "reason": null,
+          "registry_id": "F02",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x)",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "F03",
+          "name_fa": "انحراف افقی مرکز شانه نسبت به مرکز لگن",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": "F03",
+          "registry_status": "candidate_proxy_display_only",
+          "formula": "(midpoint(shoulders).x - midpoint(hips).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است."
+          ]
+        },
+        {
+          "measurement_id": "L01",
+          "name_fa": "انحراف جانبی سر نسبت به مرکز شانه",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "(nose.x - midpoint(shoulders).x) / distance(left_shoulder, right_shoulder)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "چرخش سر یا تنه می‌تواند این مقدار را بدون تغییر وضعیت واقعی جابه‌جا کند."
+          ]
+        },
+        {
+          "measurement_id": "L02",
+          "name_fa": "شیب جانبی تنه (خط شانه به لگن)",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 0.0,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "atan2(midpoint(shoulders).x - midpoint(hips).x, midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "شاخص نمایشی و ثبت‌نشده؛ برای هیچ گزارهٔ غربالگری استفاده نمی‌شود.",
+            "زاویهٔ یک تصویر دوبعدی، انحنای ستون فقرات یا وضعیت سه‌بعدی را نشان نمی‌دهد."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "side_typical",
+      "view": "side",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.585,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.52,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.86,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.556,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.85,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.462,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.538,
+          "y": 0.247,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.478,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.522,
+          "y": 0.522,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "S01",
+          "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.309,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "abs(nose.x - midpoint(shoulders).x) / (midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+            "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+            "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+          ]
+        },
+        {
+          "measurement_id": "S02",
+          "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.058,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "abs(left_shoulder.x - left_hip.x) / (midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+            "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+            "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "side_head_forward",
+      "view": "side",
+      "landmarks": [
+        {
+          "name": "nose",
+          "x": 0.64,
+          "y": 0.12,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ear",
+          "x": 0.52,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.86,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.556,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.85,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.462,
+          "y": 0.245,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.538,
+          "y": 0.247,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.478,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.522,
+          "y": 0.522,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "S01",
+          "name_fa": "افست افقی سر نسبت به شانه (نمای جانبی)",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.509,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "abs(nose.x - midpoint(shoulders).x) / (midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+            "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+            "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+          ]
+        },
+        {
+          "measurement_id": "S02",
+          "name_fa": "افست افقی شانه نسبت به لگن (نمای جانبی)",
+          "unit": "ratio",
+          "status": "valid",
+          "value": 0.058,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "abs(left_shoulder.x - left_hip.x) / (midpoint(hips).y - midpoint(shoulders).y)",
+          "limitations": [
+            "این مقدار نسبت در صفحهٔ تصویر است، نه زاویهٔ واقعی ساژیتال.",
+            "با ارتفاع دوربین، فاصلهٔ کانونی و چرخش جزئی بدن تغییر می‌کند.",
+            "برای ادعای کیفوز/لوردوز یا انحنای ستون فقرات استفاده نمی‌شود."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "back_typical",
+      "view": "back",
+      "landmarks": [
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.398,
+          "y": 0.246,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.604,
+          "y": 0.25,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "B01",
+          "name_fa": "شیب خط شانه در نمای پشت",
+          "unit": "degrees",
+          "status": "valid",
+          "value": -1.112,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "fold(-atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x))",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+            "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+            "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+          ]
+        },
+        {
+          "measurement_id": "B02",
+          "name_fa": "شیب خط لگن در نمای پشت",
+          "unit": "degrees",
+          "status": "valid",
+          "value": -1.228,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "fold(-atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x))",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+            "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+            "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "back_shoulder_tilt",
+      "view": "back",
+      "landmarks": [
+        {
+          "name": "left_ear",
+          "x": 0.462,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ear",
+          "x": 0.538,
+          "y": 0.118,
+          "z": 0.0,
+          "visibility": 0.87,
+          "presence": 1.0
+        },
+        {
+          "name": "left_shoulder",
+          "x": 0.398,
+          "y": 0.246,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "right_shoulder",
+          "x": 0.604,
+          "y": 0.23,
+          "z": 0.0,
+          "visibility": 0.93,
+          "presence": 1.0
+        },
+        {
+          "name": "left_hip",
+          "x": 0.43,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.92,
+          "presence": 1.0
+        },
+        {
+          "name": "right_hip",
+          "x": 0.57,
+          "y": 0.523,
+          "z": 0.0,
+          "visibility": 0.91,
+          "presence": 1.0
+        },
+        {
+          "name": "left_knee",
+          "x": 0.432,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "right_knee",
+          "x": 0.568,
+          "y": 0.722,
+          "z": 0.0,
+          "visibility": 0.9,
+          "presence": 1.0
+        },
+        {
+          "name": "left_ankle",
+          "x": 0.434,
+          "y": 0.93,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        },
+        {
+          "name": "right_ankle",
+          "x": 0.566,
+          "y": 0.932,
+          "z": 0.0,
+          "visibility": 0.88,
+          "presence": 1.0
+        }
+      ],
+      "width": 800,
+      "height": 1200,
+      "expected": [
+        {
+          "measurement_id": "B01",
+          "name_fa": "شیب خط شانه در نمای پشت",
+          "unit": "degrees",
+          "status": "valid",
+          "value": 4.441,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "fold(-atan2(right_shoulder.y - left_shoulder.y, right_shoulder.x - left_shoulder.x))",
+          "limitations": [
+            "نقاط شانه در MediaPipe جایگزین نشانگر آناتومیک آکرومیون نیستند.",
+            "مقدار این شاخص با چرخش تنه یا فاصلهٔ دوربین تغییر می‌کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+            "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+            "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+          ]
+        },
+        {
+          "measurement_id": "B02",
+          "name_fa": "شیب خط لگن در نمای پشت",
+          "unit": "degrees",
+          "status": "valid",
+          "value": -1.228,
+          "reason": null,
+          "registry_id": null,
+          "registry_status": "not_registered_display_only",
+          "formula": "fold(-atan2(right_hip.y - left_hip.y, right_hip.x - left_hip.x))",
+          "limitations": [
+            "نقاط لگن جایگزین نشانگر آناتومیک لگن نیستند.",
+            "یک تصویر دوبعدی نمی‌تواند علت ساختاری عدم‌تقارن را مشخص کند.",
+            "علامت زاویه به جهت دوربین و آینه‌بودن تصویر بستگی دارد؛ فقط قدر مطلق آن قابل تفسیر است.",
+            "در نمای پشت، چپ و راست بدن نسبت به نمای جلو قرینه می‌شود؛ علامت مقدار بدون این تبدیل گمراه‌کننده است.",
+            "برچسب چپ/راست بک‌اند pose در نمای پشت همیشه قابل اعتماد نیست."
+          ]
+        }
+      ]
+    }
+  ]
+}

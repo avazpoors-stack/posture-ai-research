@@ -173,3 +173,20 @@ def test_a_dossier_route_answers_404_for_an_unknown_id(server, tmp_path, monkeyp
     with pytest.raises(urllib.error.HTTPError) as error:
         urllib.request.urlopen(server + "/api/dossier/dos_missing")  # noqa: S310
     assert error.value.code == 404
+
+
+def test_the_page_can_reopen_a_saved_dossier(server):
+    with urllib.request.urlopen(server + "/") as response:  # noqa: S310
+        body = response.read().decode("utf-8")
+    assert 'id="oneSavedBox"' in body
+    assert "پرونده‌های ذخیره‌شده" in body
+    assert "/api/dossier?limit=" in body
+    assert "/program" in body
+
+
+def test_the_dossier_list_route_answers_even_when_it_is_empty(server, tmp_path, monkeypatch):
+    monkeypatch.setenv("POSTURE_AI_LAB_DB", str(tmp_path / "empty.sqlite"))
+    with urllib.request.urlopen(server + "/api/dossier") as response:  # noqa: S310
+        listed = json.loads(response.read().decode("utf-8"))
+    assert listed["dossiers"] == []
+    assert listed["total"] == 0

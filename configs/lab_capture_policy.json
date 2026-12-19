@@ -1,0 +1,21 @@
+{
+  "policy_version": "capture-policy/1",
+  "policy_status": "active",
+  "note": "سقف نرم جلسهٔ عکس. تغییر این اعداد رفتار برنامه را عوض می‌کند؛ هیچ سقف سخت دیگری در کد نیست.",
+  "soft_cap_total": 12,
+  "soft_cap_per_view": 4,
+  "on_cap": "reject",
+  "view_assignment": {
+    "min_visibility": 0.6,
+    "back_symmetry_tolerance": 0.12,
+    "manual_always_wins": true
+  },
+  "representative": {
+    "rule": "quality_then_confidence_then_mean_stage_score_then_sharpness",
+    "keep_all_captures": true
+  },
+  "vision": {
+    "auto_call": true,
+    "note": "مدل بینایی فقط توصیف می‌دهد؛ عکسی که گیت کیفیت رد کرده به مدل نمی‌رود."
+  }
+}

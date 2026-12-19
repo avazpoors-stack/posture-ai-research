@@ -63,6 +63,13 @@ from posture_ai.lab.silhouette_engine import (
     silhouette_image,
 )
 from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict
+from posture_ai.lab.capture_set import (
+    CaptureLimitReached,
+    CaptureSet,
+    CaptureSetStore,
+    load_capture_policy,
+)
+from posture_ai.lab.dossier import Dossier, DossierError, dossier_from_capture_set
 
 # 64 MB of JSON room: a 32 MB photo becomes ~43 MB once base64-encoded.
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
@@ -645,6 +652,235 @@ def multiview_save_payload(payload: dict) -> dict:
     return {"session_id": session_id, "stored_session_id": stored}
 
 
+# --------------------------------------------------------------------------- #
+# One path: photos -> dossier -> storage -> program (plan phases 1-4)
+# --------------------------------------------------------------------------- #
+CAPTURE_SETS = CaptureSetStore()
+
+#: Where dossiers live. The operator can point this at any file; the default is
+#: outside the repository's tracked files (see .gitignore).
+DEFAULT_DOSSIER_DB = "data/lab/posture_lab.sqlite"
+
+
+def _dossier_db_path(payload: Optional[dict] = None) -> str:
+    requested = (payload or {}).get("db_path")
+    if isinstance(requested, str) and requested.strip():
+        return requested.strip()
+    return os.environ.get("POSTURE_AI_LAB_DB") or DEFAULT_DOSSIER_DB
+
+
+def _repository(payload: Optional[dict] = None):  # noqa: ANN201 - LabRepository
+    from posture_ai.lab.database import LabRepository
+
+    return LabRepository(_dossier_db_path(payload))
+
+
+def capture_start_payload(payload: Optional[dict] = None) -> dict:
+    """A new capture session; the soft caps come from the policy file."""
+    policy = load_capture_policy()
+    capture_set = CAPTURE_SETS.create(policy=policy)
+    return {
+        "set_id": capture_set.set_id,
+        "created_at": capture_set.created_at,
+        "caps": {
+            "soft_cap_total": capture_set.soft_cap_total,
+            "soft_cap_per_view": capture_set.soft_cap_per_view,
+            "on_cap": policy.get("on_cap", "reject"),
+        },
+        "steps_fa": ["عکس‌ها", "تحلیل هر عکس", "پرونده و ذخیره", "برنامهٔ تمرینی"],
+    }
+
+
+def _require_set(payload: dict) -> CaptureSet:
+    set_id = payload.get("set_id")
+    if not isinstance(set_id, str) or not set_id:
+        raise ImageRejected("missing_set")
+    capture_set = CAPTURE_SETS.get(set_id)
+    if capture_set is None:
+        raise ImageRejected("set_not_found")
+    return capture_set
+
+
+def capture_add_payload(payload: dict) -> dict:
+    """Add one photo to a session. The image is decoded, then dropped from disk."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    raw = _decode_image(payload)
+    view = payload.get("view")
+    if view in ("", None):
+        view = None
+    elif view not in {item.value for item in ViewName}:
+        raise ImageRejected("unknown_view")
+    try:
+        entry, warnings = capture_set.add(raw, view=view)
+    except CaptureLimitReached as exc:
+        raise ImageRejected(str(exc).split(":", 1)[0]) from exc
+    return {
+        "set_id": capture_set.set_id,
+        "capture": entry.as_dict(),
+        "warnings_fa": list(warnings),
+        "summary": capture_set.summary(),
+    }
+
+
+def capture_analyze_payload(payload: dict, *, pose_backend=None) -> dict:  # noqa: ANN001
+    """Analyse every queued photo of the session, then name the representatives."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    use_vision = payload.get("use_vision")
+    use_vision = True if use_vision is None else bool(use_vision)
+    vision_factory = None
+    if use_vision:
+        try:
+            client = create_vision_client(backend=payload.get("vision_backend") or None)
+        except Exception:  # a broken runtime must not stop the geometry
+            client = None
+        if client is not None:
+            vision_factory = lambda view: vision_stage(client, view)  # noqa: E731
+    summary = capture_set.analyze(
+        pose_backend=pose_backend or create_pose_engine(),
+        vision_factory=vision_factory,
+    )
+    return {"set_id": capture_set.set_id, "summary": summary}
+
+
+def capture_view_payload(payload: dict) -> dict:
+    """Manual view override; the photo is re-analysed on the next analyze call."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    capture_id = payload.get("capture_id")
+    view = payload.get("view")
+    if not isinstance(capture_id, str) or not capture_id:
+        raise ImageRejected("missing_capture")
+    if view not in {item.value for item in ViewName}:
+        raise ImageRejected("unknown_view")
+    try:
+        entry = capture_set.set_view(capture_id, view)
+    except KeyError as exc:
+        raise ImageRejected("capture_not_found") from exc
+    except CaptureLimitReached as exc:
+        raise ImageRejected(str(exc).split(":", 1)[0]) from exc
+    return {"set_id": capture_set.set_id, "capture": entry.as_dict(), "summary": capture_set.summary()}
+
+
+def capture_remove_payload(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    capture_id = payload.get("capture_id")
+    if not isinstance(capture_id, str) or not capture_id:
+        raise ImageRejected("missing_capture")
+    removed = capture_set.remove(capture_id)
+    return {"set_id": capture_set.set_id, "removed": removed, "summary": capture_set.summary()}
+
+
+def dossier_build_payload(payload: dict, *, save: Optional[bool] = None) -> dict:
+    """Build the dossier from a session (or from a posted dossier) and store it.
+
+    Two shapes are accepted, on purpose:
+
+    * ``{"set_id": ..., "person": ..., "goals": ..., "safety": ..., "context": ...}``
+      — the normal path, dossier built from the analysed photos;
+    * ``{"dossier": {...}}`` — a complete dossier from a client or a tool.
+    """
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    if isinstance(payload.get("dossier"), dict):
+        try:
+            dossier = Dossier.from_dict(payload["dossier"])
+        except DossierError as exc:
+            raise ImageRejected(f"invalid_dossier:{exc}") from exc
+    else:
+        capture_set = _require_set(payload)
+        try:
+            dossier = dossier_from_capture_set(
+                capture_set,
+                person=payload.get("person") or {"person_key": ""},
+                goals=payload.get("goals") or {},
+                safety=payload.get("safety") or {},
+                context=payload.get("context") or {},
+                dossier_id=payload.get("dossier_id") or "",
+            )
+        except DossierError as exc:
+            raise ImageRejected(f"invalid_dossier:{exc}") from exc
+    should_save = bool(payload.get("save", True)) if save is None else save
+    stored = False
+    if should_save:
+        with _repository(payload) as repository:
+            repository.save_dossier(dossier)
+        stored = True
+    return {
+        "dossier": dossier.as_dict(),
+        "dossier_id": dossier.dossier_id,
+        "content_sha256": dossier.content_sha256(),
+        "posture_source": dossier.posture.get("source"),
+        "metrics": dossier.posture.get("metrics", []),
+        "dispersion_fa": dossier.posture.get("dispersion_fa", []),
+        "notes_fa": list(dossier.notes_fa()),
+        "referral_fa": list(dossier.referral_fa()),
+        "saved": stored,
+    }
+
+
+def dossier_program_payload(payload: dict) -> dict:
+    """Build (and store) the program for a saved dossier — no second form."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    dossier_id = payload.get("dossier_id")
+    if not isinstance(dossier_id, str) or not dossier_id:
+        raise ImageRejected("missing_dossier")
+    with _repository(payload) as repository:
+        dossier = repository.get_dossier(dossier_id)
+        if dossier is None:
+            raise ImageRejected("dossier_not_found")
+        from posture_ai.lab.program import build_program_from_dossier, render_program_html_fa, render_program_markdown_fa
+
+        program = build_program_from_dossier(dossier)
+        repository.save_program(dossier_id, program, inputs_sha256=dossier.content_sha256())
+    return {
+        "dossier_id": dossier_id,
+        "program_id": program.program_id,
+        "status": program.status.value,
+        "status_label_fa": program.status_label_fa,
+        "program": program.as_dict(),
+        "markdown": render_program_markdown_fa(program),
+        "html": render_program_html_fa(program),
+        "withheld_reason_fa": list(program.withheld_reason_fa),
+        "withheld_actions_fa": list(program.withheld_actions_fa),
+        "safety_fa": list(program.safety_fa),
+        "dossier_referral_fa": list(program.dossier_referral_fa),
+    }
+
+
+def dossier_get_payload(dossier_id: str, *, show_name: bool = False) -> dict:
+    if not dossier_id:
+        raise ImageRejected("missing_dossier")
+    with _repository() as repository:
+        dossier = repository.get_dossier(dossier_id)
+        if dossier is None:
+            raise ImageRejected("dossier_not_found")
+        programs = repository.list_programs(dossier_id)
+    return {
+        "dossier": dossier.for_export(show_name=show_name),
+        "dossier_id": dossier.dossier_id,
+        "content_sha256": dossier.content_sha256(),
+        "programs": programs,
+        "notes_fa": list(dossier.notes_fa()),
+        "referral_fa": list(dossier.referral_fa()),
+    }
+
+
+def dossier_delete_payload(dossier_id: str) -> dict:
+    if not dossier_id:
+        raise ImageRejected("missing_dossier")
+    with _repository() as repository:
+        deleted = repository.delete_dossier(dossier_id)
+    return {"dossier_id": dossier_id, "deleted": deleted}
+
+
 class LabRequestHandler(BaseHTTPRequestHandler):
     server_version = "PostureAILab/0.1"
 
@@ -689,6 +925,27 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._json(200, history(limit))
         elif path == "/api/notice":
             self._json(200, {"notice_fa": LAB_NOTICE_FA, "version": LAB_VERSION})
+        elif path.startswith("/api/dossier/"):
+            dossier_id = path[len("/api/dossier/") :].strip("/")
+            try:
+                self._json(200, dossier_get_payload(dossier_id))
+            except ImageRejected as exc:
+                status = 404 if str(exc) == "dossier_not_found" else 400
+                self._json(status, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+            except Exception as exc:  # a storage bug must not leak a stack trace
+                self._json(500, {"error": "dossier_read_failed", "message_fa": f"خواندن پرونده انجام نشد ({type(exc).__name__})."})
+        elif path == "/api/capture/policy":
+            policy = load_capture_policy()
+            self._json(
+                200,
+                {
+                    "policy": policy,
+                    "caps": {
+                        "soft_cap_total": policy.get("soft_cap_total"),
+                        "soft_cap_per_view": policy.get("soft_cap_per_view"),
+                    },
+                },
+            )
         else:
             self._json(404, {"error": "not_found"})
 
@@ -701,6 +958,13 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/multiview/view",
             "/api/multiview/report",
             "/api/multiview/save",
+            "/api/capture/set",
+            "/api/capture/add",
+            "/api/capture/analyze",
+            "/api/capture/view",
+            "/api/capture/remove",
+            "/api/dossier",
+            "/api/dossier/program",
         }:
             self._json(404, {"error": "not_found"})
             return
@@ -728,12 +992,39 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, multiview_report_payload(payload))
             elif path == "/api/multiview/save":
                 self._json(200, multiview_save_payload(payload))
+            elif path == "/api/capture/set":
+                self._json(200, capture_start_payload(payload))
+            elif path == "/api/capture/add":
+                self._json(200, capture_add_payload(payload))
+            elif path == "/api/capture/analyze":
+                self._json(200, capture_analyze_payload(payload))
+            elif path == "/api/capture/view":
+                self._json(200, capture_view_payload(payload))
+            elif path == "/api/capture/remove":
+                self._json(200, capture_remove_payload(payload))
+            elif path == "/api/dossier":
+                self._json(200, dossier_build_payload(payload))
+            elif path == "/api/dossier/program":
+                self._json(200, dossier_program_payload(payload))
             else:
                 self._json(200, analyze_payload(payload))
         except ImageRejected as exc:
             self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
         except Exception as exc:  # keep the UI alive; never echo image data
             self._json(500, {"error": "analysis_failed", "message_fa": f"تحلیل انجام نشد ({type(exc).__name__})."})
+
+    def do_DELETE(self) -> None:  # noqa: N802 - stdlib naming
+        path = self.path.split("?", 1)[0]
+        if not path.startswith("/api/dossier/"):
+            self._json(404, {"error": "not_found"})
+            return
+        dossier_id = path[len("/api/dossier/") :].strip("/")
+        try:
+            self._json(200, dossier_delete_payload(dossier_id))
+        except ImageRejected as exc:
+            self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+        except Exception as exc:
+            self._json(500, {"error": "dossier_delete_failed", "message_fa": f"حذف پرونده انجام نشد ({type(exc).__name__})."})
 
     def log_message(self, fmt: str, *args) -> None:  # noqa: A003
         # Deliberately minimal: no query strings, no image content, no identifiers.
@@ -753,6 +1044,14 @@ _IMAGE_ERRORS_FA = {
     "session_not_found": "جلسهٔ ارزیابی منقضی شده است؛ لطفاً از ابتدا شروع کنید.",
     "save_unavailable": "ذخیره‌سازی در این نسخه فعال نیست؛ گزارش را دانلود کنید.",
     "unknown_vision_backend": "روش انتخاب‌شده برای مدل بینایی معتبر نیست.",
+    "missing_set": "جلسهٔ عکس مشخص نشده است؛ صفحه را دوباره باز کنید.",
+    "set_not_found": "جلسهٔ عکس پیدا نشد؛ از گام ۱ دوباره شروع کنید.",
+    "soft_cap_total": "این جلسه به سقف نرم عکس رسیده است؛ سقف در فایل سیاست عکس قابل تغییر است.",
+    "soft_cap_view": "این نما به سقف نرم عکس رسیده است؛ سقف در فایل سیاست عکس قابل تغییر است.",
+    "missing_capture": "عکس انتخاب نشده است.",
+    "capture_not_found": "این عکس در جلسه نیست.",
+    "missing_dossier": "پرونده مشخص نشده است.",
+    "dossier_not_found": "پروندهٔ ذخیره‌شده پیدا نشد.",
 }
 
 
@@ -882,6 +1181,23 @@ PAGE = r"""<!DOCTYPE html>
   .stepper li b { margin-left:6px; color:var(--ink); }
   .stepper li.active { border-color:#1d4b63; color:var(--accent); background:#0c2130; }
   .stepper li.done { color:var(--good); border-color:#1c6b3a; }
+  .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .form-grid label { display:flex; flex-direction:column; gap:6px; color:var(--muted); font-size:14px; }
+  .form-grid input, .form-grid select, .one-view { background:#0d1729; border:1px solid var(--line); color:var(--ink);
+            border-radius:10px; padding:8px 10px; font-family:inherit; }
+  .checks { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:6px; }
+  .checks label { display:flex; gap:8px; align-items:center; color:var(--ink); font-size:14px; }
+  fieldset { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:0; }
+  .one-photo { display:flex; gap:12px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
+  .one-photo img { width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+  .one-photo .meta { flex:1; min-width:0; }
+  .one-photo .meta strong { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .one-row { display:grid; grid-template-columns:88px 1fr 150px; gap:10px; align-items:center;
+             border-bottom:1px solid var(--line); padding:8px 0; font-size:14px; }
+  .one-row:last-child { border-bottom:0; }
+  .program-html table { width:100%; border-collapse:collapse; margin:10px 0; font-size:14px; }
+  .program-html th, .program-html td { border:1px solid var(--line); padding:6px 8px; text-align:right; }
+  .program-html h2, .program-html h3 { margin:14px 0 6px; }
   .wizard > section + section { margin-top:14px; }
   .guides { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
   .guide { border:1px solid var(--line); border-radius:14px; padding:10px 14px; background:#0f1a2d; }
@@ -914,11 +1230,144 @@ PAGE = r"""<!DOCTYPE html>
   </header>
 
   <div class="modes">
-    <button class="mode active" data-mode="multi">ارزیابی سه‌نمایی</button>
+    <button class="mode active" data-mode="one">مسیر واحد: عکس‌ها ← پرونده ← برنامه</button>
+    <span class="hint" style="align-self:center;margin:0 4px;">پیشرفته:</span>
+    <button class="mode" data-mode="multi">ارزیابی سه‌نمایی</button>
     <button class="mode" data-mode="single">تحلیل تک‌عکس</button>
   </div>
 
-  <section class="wizard" id="multiPane">
+  <section class="wizard" id="onePane">
+    <ol class="stepper" id="oneStepper">
+      <li data-step="1" class="active"><b>۱</b>عکس‌ها</li>
+      <li data-step="2"><b>۲</b>تحلیل هر عکس</li>
+      <li data-step="3"><b>۳</b>پرونده و ذخیره</li>
+      <li data-step="4"><b>۴</b>برنامهٔ تمرینی</li>
+    </ol>
+
+    <section class="card stack" data-step="1">
+      <h2>۱. عکس‌ها</h2>
+      <p class="hint">هر تعداد عکس که داری اضافه کن؛ هر عکس جدا تحلیل می‌شود و همه در یک پروندهٔ یک نفر جمع می‌شوند.
+        سقف نرم: <b id="oneCapTotal">۱۲</b> عکس در کل و <b id="oneCapView">۴</b> عکس برای هر نما
+        (از <code>configs/lab_capture_policy.json</code>). عکس تکراری خودکار کنار گذاشته می‌شود.</p>
+      <div class="drop" id="oneDrop">
+        <strong>عکس‌ها را اینجا رها کن یا کلیک کن (چند عکس با هم)</strong>
+        <span class="hint">JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF — هر عکس تا ۳۲ مگابایت</span>
+        <input type="file" id="oneFile" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif" multiple>
+      </div>
+      <div class="hint" id="oneListEmpty">هنوز عکسی اضافه نشده است.</div>
+      <div class="stack" id="oneList"></div>
+      <div class="row">
+        <button class="primary" id="oneAnalyze" disabled>تحلیل عکس‌ها</button>
+        <button id="oneClear">پاک کردن جلسه</button>
+        <span class="hint" id="oneStatus"></span>
+      </div>
+    </section>
+
+    <section class="card stack" data-step="2" hidden>
+      <h2>۲. تحلیل هر عکس</h2>
+      <p class="hint">هر عکس وضعیت خودش را دارد: نما، کیفیت و دلیل فارسی. اگر نمای یک عکس خودکار تشخیص داده نشد،
+        خودت انتخاب می‌کنی؛ عکس‌های تکراری یک نما میانگین گرفته نمی‌شوند و پراکندگی‌شان در پرونده می‌ماند.</p>
+      <div class="stack" id="oneResults"><div class="empty">در حال تحلیل…</div></div>
+      <div class="hint" id="oneMissing"></div>
+      <div class="row">
+        <button class="primary" id="oneToDossier">ادامه به پرونده</button>
+        <button id="oneBackTo1">افزودن عکس بیشتر</button>
+      </div>
+    </section>
+
+    <section class="card stack" data-step="3" hidden>
+      <h2>۳. پرونده و ذخیره</h2>
+      <p class="hint">این فرم کوتاه، تنها اطلاعات لازم برای برنامه را می‌پرسد. شاخص‌های پاسچر از همان عکس‌ها می‌آیند و
+        دستی وارد نمی‌شوند. نام نمایشی فقط محلی می‌ماند و در خروجی بیرونی پنهان است.</p>
+      <div class="form-grid">
+        <label>کد شخص (بی‌نام) <input id="onePersonKey" value="p_01" autocomplete="off"></label>
+        <label>نام نمایشی (اختیاری) <input id="oneName" autocomplete="off"></label>
+        <label>گروه سنی
+          <select id="oneAgeBand">
+            <option value="teen_13_17">۱۳ تا ۱۷ سال</option>
+            <option value="adult_18_39" selected>۱۸ تا ۳۹ سال</option>
+            <option value="adult_40_59">۴۰ تا ۵۹ سال</option>
+            <option value="adult_60_plus">۶۰ سال و بیشتر</option>
+          </select>
+        </label>
+        <label>قد (سانتی‌متر) <input id="oneHeight" type="number" min="120" max="220" step="1" placeholder="۱۷۵"></label>
+        <label>وزن (کیلوگرم) <input id="oneWeight" type="number" min="35" max="200" step="0.5" placeholder="۷۰"></label>
+        <label>هدف
+          <select id="oneGoal">
+            <option value="health" selected>سلامت عمومی</option>
+            <option value="corrective">تمرین اصلاحی</option>
+            <option value="strength">قدرت</option>
+            <option value="endurance">استقامت</option>
+            <option value="weight_loss">کاهش وزن</option>
+            <option value="mobility">تحرک</option>
+            <option value="sport">ورزش تخصصی</option>
+          </select>
+        </label>
+        <label>سطح
+          <select id="oneExperience">
+            <option value="beginner" selected>مبتدی</option>
+            <option value="intermediate">متوسط</option>
+            <option value="advanced">پیشرفته</option>
+          </select>
+        </label>
+        <label>روز در هفته
+          <select id="oneDays">
+            <option value="2">۲</option>
+            <option value="3" selected>۳</option>
+            <option value="4">۴</option>
+            <option value="5">۵</option>
+            <option value="6">۶</option>
+          </select>
+        </label>
+        <label>مدت هر جلسه (دقیقه)
+          <select id="oneMinutes">
+            <option value="30">۳۰</option>
+            <option value="45" selected>۴۵</option>
+            <option value="60">۶۰</option>
+            <option value="75">۷۵</option>
+            <option value="90">۹۰</option>
+          </select>
+        </label>
+        <label>تجهیزات
+          <select id="oneEquipment">
+            <option value="bodyweight" selected>وزن بدن</option>
+            <option value="dumbbells">دمبل</option>
+            <option value="bands">کش تمرینی</option>
+            <option value="full_gym">باشگاه کامل</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="stack">
+        <legend class="hint">پرچم قرمز (هر موردی که تیک بخورد، برنامه صادر نمی‌شود و ارجاع داده می‌شود)</legend>
+        <div class="checks" id="oneRedFlags"></div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">یافته‌های آزمایش یا شرح‌حال (اختیاری — فقط سقف شدت را پایین می‌آورد)</legend>
+        <div class="checks" id="oneReported"></div>
+      </fieldset>
+      <div class="row">
+        <button class="primary" id="oneBuild">ساخت و ذخیرهٔ پرونده</button>
+        <span class="hint" id="oneBuildStatus"></span>
+      </div>
+      <div class="stack" id="oneDossier"></div>
+    </section>
+
+    <section class="card stack" data-step="4" hidden>
+      <h2>۴. برنامهٔ تمرینی</h2>
+      <p class="hint">برنامه از همین پرونده ساخته می‌شود، با قاعده و بدون مدل زبانی؛ همان پرونده همیشه همان برنامه را می‌دهد.</p>
+      <div class="row">
+        <button class="primary" id="oneProgram">ساخت برنامه از پرونده</button>
+        <button id="oneDownloadMd" hidden>دانلود Markdown</button>
+        <button id="oneDownloadHtml" hidden>دانلود HTML</button>
+        <button id="onePrint" hidden>چاپ / PDF</button>
+        <span class="hint" id="oneProgramStatus"></span>
+      </div>
+      <div class="stack" id="oneProgramBox"></div>
+      <div class="row"><button id="oneRestart">شروع پروندهٔ تازه</button></div>
+    </section>
+  </section>
+
+  <section class="wizard" id="multiPane" hidden>
     <ol class="stepper" id="mvStepper">
       <li data-step="1" class="active"><b>۱</b>راهنمای عکس‌برداری</li>
       <li data-step="2"><b>۲</b>نمای روبه‌رو</li>
@@ -1533,7 +1982,9 @@ function mvShow(step) {
     item.classList.toggle('active', own === step);
     item.classList.toggle('done', own < step);
   });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 
 function mvStageChip(stage) {
@@ -1961,15 +2412,358 @@ function mvReset() {
   mvShow(1);
 }
 
+// ---------------------------------------------------------------------------
+// مسیر واحد: عکس‌ها ← پرونده ← برنامه
+// ---------------------------------------------------------------------------
+const ONE = { setId: null, caps: { total: 12, per: 4 }, photos: [], summary: null, dossier: null, program: null };
+
+const ONE_VIEW_FA = { front: 'روبه‌رو', side: 'جانبی', back: 'پشت', unknown: 'نامشخص' };
+const ONE_STATE_FA = {
+  queued: 'در صف', analyzing: 'در حال تحلیل', accepted: 'پذیرفته شد', needs_retake: 'نیاز به عکس دوباره',
+  failed: 'تحلیل نشد', duplicate: 'تکراری', unassigned: 'نما انتخاب نشده'
+};
+const ONE_RED_FLAGS = [
+  ['chest_pain', 'درد قفسهٔ سینه در فعالیت'],
+  ['dizziness', 'سرگیجه یا غش'],
+  ['unexplained_weight_loss', 'کاهش وزن بی‌دلیل'],
+  ['night_pain', 'درد شبانهٔ مداوم'],
+  ['numbness', 'بی‌حسی یا ضعف پیش‌رونده'],
+  ['recent_surgery', 'جراحی اخیر ستون فقرات'],
+  ['pregnancy', 'بارداری'],
+  ['fever', 'تب یا عفونت فعال']
+];
+const ONE_UNIT_FA = { degrees: 'درجه', ratio: 'نسبت', percent: 'درصد', cm: 'سانتی‌متر', mm: 'میلی‌متر', px: 'پیکسل' };
+const ONE_REPORTED = [
+  ['vitamin_d_low', 'کمبود ویتامین D'],
+  ['anemia', 'کم‌خونی'],
+  ['diabetes', 'دیابت'],
+  ['hypertension', 'فشار خون بالا'],
+  ['thyroid', 'مشکل تیروئید'],
+  ['osteoporosis', 'پوکی استخوان']
+];
+
+function oneShow(step) {
+  document.querySelectorAll('#onePane > section[data-step]').forEach((section) => {
+    section.hidden = Number(section.dataset.step) !== step;
+  });
+  document.querySelectorAll('#oneStepper li').forEach((item) => {
+    const value = Number(item.dataset.step);
+    item.classList.toggle('active', value === step);
+    item.classList.toggle('done', value < step);
+  });
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function oneStatus(text, spinning) {
+  $('oneStatus').textContent = text || '';
+  $('oneStatus').style.color = spinning ? 'var(--accent)' : 'var(--muted)';
+}
+
+function oneFarsi(value) {
+  return String(value).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+}
+
+async function onePost(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message_fa || data.error || 'درخواست انجام نشد.');
+  return data;
+}
+
+async function oneEnsureSet() {
+  if (ONE.setId) return ONE.setId;
+  const session = await onePost('/api/capture/set', {});
+  ONE.setId = session.set_id;
+  ONE.caps = { total: session.caps.soft_cap_total, per: session.caps.soft_cap_per_view };
+  $('oneCapTotal').textContent = oneFarsi(ONE.caps.total);
+  $('oneCapView').textContent = oneFarsi(ONE.caps.per);
+  return ONE.setId;
+}
+
+function oneRenderList() {
+  $('oneListEmpty').hidden = ONE.photos.length > 0;
+  $('oneAnalyze').disabled = ONE.photos.length === 0;
+  $('oneList').innerHTML = ONE.photos.map((photo, index) => {
+    const options = ['', 'front', 'side', 'back'].map((view) =>
+      '<option value="' + view + '"' + ((photo.capture.view || '') === view ? ' selected' : '') + '>' +
+      (view ? ONE_VIEW_FA[view] : 'خودکار') + '</option>'
+    ).join('');
+    return '<div class="one-photo" data-id="' + esc(photo.capture.capture_id) + '">' +
+      '<img alt="" src="' + photo.dataUrl + '">' +
+      '<div class="meta"><strong>عکس ' + oneFarsi(index + 1) + '</strong>' +
+      '<span class="hint">' + esc(photo.capture.file_name || '') + ' · ' +
+      esc(ONE_STATE_FA[photo.capture.state] || photo.capture.state) +
+      (photo.capture.duplicate_of ? ' (تکراری)' : '') + '</span></div>' +
+      '<select class="one-view" data-pick="' + esc(photo.capture.capture_id) + '">' + options + '</select>' +
+      '<button data-drop="' + esc(photo.capture.capture_id) + '">حذف</button></div>';
+  }).join('');
+  $('oneList').querySelectorAll('[data-pick]').forEach((select) => {
+    select.addEventListener('change', () => oneSetView(select.dataset.pick, select.value));
+  });
+  $('oneList').querySelectorAll('[data-drop]').forEach((button) => {
+    button.addEventListener('click', () => oneRemove(button.dataset.drop));
+  });
+}
+
+async function oneAddFile(file) {
+  if (!file) return;
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('این فایل خوانده نشد.'));
+    reader.readAsDataURL(file);
+  });
+  try {
+    await oneEnsureSet();
+    const data = await onePost('/api/capture/add', { set_id: ONE.setId, image_base64: dataUrl });
+    ONE.photos.push({ dataUrl, capture: { ...data.capture, file_name: file.name } });
+    oneStatus(data.warnings_fa && data.warnings_fa.length ? data.warnings_fa[0] : 'عکس اضافه شد.', false);
+  } catch (error) {
+    oneStatus(error.message, false);
+  }
+  oneRenderList();
+}
+
+async function oneSetView(captureId, view) {
+  if (!ONE.setId) return;
+  try {
+    const data = await onePost('/api/capture/view', { set_id: ONE.setId, capture_id: captureId, view: view });
+    const photo = ONE.photos.find((item) => item.capture.capture_id === captureId);
+    if (photo) photo.capture = { ...photo.capture, ...data.capture };
+    oneStatus('نما دستی ثبت شد؛ این عکس در تحلیل بعدی دوباره بررسی می‌شود.', false);
+  } catch (error) {
+    oneStatus(error.message, false);
+  }
+}
+
+async function oneRemove(captureId) {
+  if (!ONE.setId) return;
+  try {
+    await onePost('/api/capture/remove', { set_id: ONE.setId, capture_id: captureId });
+    ONE.photos = ONE.photos.filter((item) => item.capture.capture_id !== captureId);
+    oneStatus('عکس حذف شد.', false);
+  } catch (error) {
+    oneStatus(error.message, false);
+  }
+  oneRenderList();
+}
+
+async function oneAnalyze() {
+  if (!ONE.photos.length) return;
+  $('oneAnalyze').disabled = true;
+  oneStatus('تحلیل عکس‌ها…', true);
+  oneShow(2);
+  $('oneResults').innerHTML = '<div class="empty">در حال تحلیل هر عکس…</div>';
+  try {
+    const data = await onePost('/api/capture/analyze', { set_id: ONE.setId });
+    ONE.summary = data.summary;
+    oneRenderSummary();
+    oneStatus('تحلیل تمام شد.', false);
+  } catch (error) {
+    $('oneResults').innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+    oneStatus(error.message, false);
+  }
+  $('oneAnalyze').disabled = false;
+}
+
+function oneRenderSummary() {
+  const summary = ONE.summary || { captures: [], views_ready: [], views_missing: [] };
+  const rows = summary.captures.map((row) => {
+    const badgeClass = row.state === 'accepted' ? 'b-good' : (row.state === 'duplicate' ? '' : 'b-warn');
+    const messages = (row.messages_fa || []).map((text) => '<div class="hint">' + esc(text) + '</div>').join('');
+    return '<div class="one-row"><span>' + esc(ONE_VIEW_FA[row.view] || row.view) + '</span><div>' +
+      '<span class="badge ' + badgeClass + '">' + esc(ONE_STATE_FA[row.state] || row.state) + '</span>' +
+      (row.is_representative ? ' <span class="badge b-good">نماینده</span>' : '') +
+      (row.quality_status ? ' <span class="hint">کیفیت: ' + esc(row.quality_status) + '</span>' : '') + messages +
+      '</div><span class="hint">' + esc(row.capture_id) + '</span></div>';
+  }).join('');
+  const perView = summary.counts && summary.counts.per_view ? summary.counts.per_view : {};
+  const tally = Object.keys(perView).map((view) => ONE_VIEW_FA[view] + ': ' + oneFarsi(perView[view])).join(' · ');
+  $('oneResults').innerHTML = (rows || '<div class="empty">هیچ عکسی تحلیل نشد.</div>') +
+    '<div class="hint" style="margin-top:10px">' + (tally || '') + '</div>';
+  const missing = (summary.views_missing || []).map((view) => ONE_VIEW_FA[view] || view).join('، ');
+  $('oneMissing').textContent = missing
+    ? 'نماهای بی‌عکس: ' + missing + ' — می‌توانی عکس بیشتری اضافه کنی یا با همین عکس‌ها ادامه بدهی.'
+    : 'برای هر سه نما عکس پذیرفته‌شده هست.';
+  $('oneToDossier').disabled = !(summary.counts && summary.counts.accepted > 0);
+  ONE.photos.forEach((photo) => {
+    const row = summary.captures.find((item) => item.capture_id === photo.capture.capture_id);
+    if (row) photo.capture = { ...photo.capture, ...row };
+  });
+}
+
+function oneChecks(containerId, items, name) {
+  $(containerId).innerHTML = items.map(([value, label]) =>
+    '<label><input type="checkbox" name="' + name + '" value="' + value + '"> ' + label + '</label>'
+  ).join('');
+}
+
+function oneChecked(name) {
+  return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked')).map((input) => input.value);
+}
+
+async function oneBuildDossier() {
+  $('oneBuildStatus').textContent = 'در حال ساخت پرونده…';
+  $('oneBuild').disabled = true;
+  const height = $('oneHeight').value ? Number($('oneHeight').value) : null;
+  const weight = $('oneWeight').value ? Number($('oneWeight').value) : null;
+  try {
+    const data = await onePost('/api/dossier', {
+      set_id: ONE.setId,
+      person: {
+        person_key: $('onePersonKey').value.trim() || 'p_01',
+        name: $('oneName').value.trim(),
+        age_band: $('oneAgeBand').value,
+        height_cm: height,
+        weight_kg: weight
+      },
+      goals: {
+        goal: $('oneGoal').value,
+        experience: $('oneExperience').value,
+        days_per_week: Number($('oneDays').value),
+        session_minutes: Number($('oneMinutes').value),
+        equipment: $('oneEquipment').value,
+        include_posture_emphasis: true
+      },
+      safety: { red_flags: oneChecked('oneRedFlag') },
+      context: { lab_reported: oneChecked('oneReported') }
+    });
+    ONE.dossier = data;
+    oneRenderDossier();
+    $('oneBuildStatus').textContent = 'پرونده ساخته و ذخیره شد.';
+    $('oneProgram').disabled = false;
+  } catch (error) {
+    $('oneBuildStatus').textContent = error.message;
+  }
+  $('oneBuild').disabled = false;
+}
+
+function oneRenderDossier() {
+  const data = ONE.dossier || {};
+  const metrics = (data.metrics || []).map((row) => {
+    const value = row.status === 'valid' && row.value !== null && row.value !== undefined
+      ? oneFarsi(Number(row.value).toFixed(1)) + ' ' + (ONE_UNIT_FA[row.unit] || row.unit || '')
+      : 'ارزیابی نشد';
+    return '<div class="one-row"><span>' + esc(row.id || row.measurement_id || '') + '</span><div>' + esc(row.name_fa || '') +
+      (row.status === 'valid' ? '' : '<div class="hint">' + esc(row.reason_fa || 'داده‌ای برای این شاخص نبود.') + '</div>') +
+      '</div><span>' + value + '</span></div>';
+  }).join('');
+  const dispersion = (data.dispersion_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('');
+  const notes = (data.notes_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('');
+  const referral = (data.referral_fa || []).map((line) => '<div class="hint" style="color:#f8d17a">' + esc(line) + '</div>').join('');
+  $('oneDossier').innerHTML = '<h2 style="font-size:16px">شاخص‌های پرونده</h2>' +
+    (metrics || '<div class="empty">شاخص پاسچری ثبت نشد؛ برنامهٔ عمومی ساخته می‌شود.</div>') +
+    dispersion + notes + referral +
+    '<div class="hint">شناسهٔ پرونده: <code>' + esc(data.dossier_id || '') + '</code> · اثر انگشت محتوا: <code>' +
+    esc((data.content_sha256 || '').slice(0, 16)) + '…</code></div>';
+}
+
+async function oneBuildProgram() {
+  if (!ONE.dossier) return;
+  $('oneProgramStatus').textContent = 'در حال ساخت برنامه…';
+  $('oneProgram').disabled = true;
+  try {
+    const data = await onePost('/api/dossier/program', { dossier_id: ONE.dossier.dossier_id });
+    ONE.program = data;
+    const body = data.status === 'withheld_for_safety'
+      ? '<div class="notice">' + esc(data.status_label_fa) + '</div>' +
+        (data.withheld_reason_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('') +
+        (data.withheld_actions_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('')
+      : '<div class="program-html">' + data.html + '</div>';
+    $('oneProgramBox').innerHTML = body;
+    $('oneProgramStatus').textContent = 'شناسهٔ برنامه: ' + data.program_id;
+    $('oneDownloadMd').hidden = false;
+    $('oneDownloadHtml').hidden = false;
+    $('onePrint').hidden = data.status === 'withheld_for_safety';
+  } catch (error) {
+    $('oneProgramStatus').textContent = error.message;
+  }
+  $('oneProgram').disabled = false;
+}
+
+function oneDownload(name, text, type) {
+  const blob = new Blob([text], { type: type });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+}
+
+function oneReset() {
+  ONE.setId = null; ONE.photos = []; ONE.summary = null; ONE.dossier = null; ONE.program = null;
+  $('oneList').innerHTML = '';
+  $('oneResults').innerHTML = '';
+  $('oneDossier').innerHTML = '';
+  $('oneProgramBox').innerHTML = '';
+  $('oneMissing').textContent = '';
+  $('oneBuildStatus').textContent = '';
+  $('oneProgramStatus').textContent = '';
+  $('oneDownloadMd').hidden = true;
+  $('oneDownloadHtml').hidden = true;
+  $('onePrint').hidden = true;
+  $('oneProgram').disabled = true;
+  oneStatus('', false);
+  oneRenderList();
+  oneShow(1);
+}
+
 document.querySelectorAll('.mode').forEach((button) => {
   button.addEventListener('click', () => {
     document.querySelectorAll('.mode').forEach((other) => other.classList.remove('active'));
     button.classList.add('active');
-    const multi = button.dataset.mode === 'multi';
-    $('multiPane').hidden = !multi;
-    $('singlePane').classList.toggle('mv-off', multi);
-    $('historyCard').classList.toggle('mv-off', multi);
+    const mode = button.dataset.mode;
+    $('onePane').hidden = mode !== 'one';
+    $('multiPane').hidden = mode !== 'multi';
+    $('singlePane').hidden = mode !== 'single';
+    $('singlePane').classList.toggle('mv-off', mode !== 'single');
+    $('historyCard').classList.toggle('mv-off', mode !== 'single');
   });
+});
+
+oneChecks('oneRedFlags', ONE_RED_FLAGS, 'oneRedFlag');
+oneChecks('oneReported', ONE_REPORTED, 'oneReported');
+oneShow(1);
+$('oneDrop').addEventListener('click', (event) => { if (event.target !== $('oneFile')) $('oneFile').click(); });
+$('oneDrop').addEventListener('dragover', (event) => { event.preventDefault(); $('oneDrop').classList.add('hot'); });
+$('oneDrop').addEventListener('dragleave', () => $('oneDrop').classList.remove('hot'));
+$('oneDrop').addEventListener('drop', async (event) => {
+  event.preventDefault();
+  $('oneDrop').classList.remove('hot');
+  for (const file of Array.from(event.dataTransfer.files || [])) await oneAddFile(file);
+});
+$('oneFile').addEventListener('change', async (event) => {
+  for (const file of Array.from(event.target.files || [])) await oneAddFile(file);
+  event.target.value = '';
+});
+$('oneAnalyze').addEventListener('click', oneAnalyze);
+$('oneClear').addEventListener('click', oneReset);
+$('oneBackTo1').addEventListener('click', () => oneShow(1));
+$('oneToDossier').addEventListener('click', () => oneShow(3));
+$('oneBuild').addEventListener('click', oneBuildDossier);
+$('oneProgram').addEventListener('click', oneBuildProgram);
+$('oneRestart').addEventListener('click', oneReset);
+$('oneDownloadMd').addEventListener('click', () => {
+  if (ONE.program) oneDownload('program-' + ONE.program.program_id + '.md', ONE.program.markdown, 'text/markdown;charset=utf-8');
+});
+$('oneDownloadHtml').addEventListener('click', () => {
+  if (ONE.program) oneDownload('program-' + ONE.program.program_id + '.html', ONE.program.html, 'text/html;charset=utf-8');
+});
+$('onePrint').addEventListener('click', () => {
+  if (!ONE.program) return;
+  const frame = window.open('', '_blank');
+  if (!frame) return;
+  frame.document.write('<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8">' +
+    '<title>برنامهٔ تمرینی</title></head><body>' + ONE.program.html + '</body></html>');
+  frame.document.close();
+  frame.focus();
+  frame.print();
 });
 
 $('mvStart').addEventListener('click', mvStart);

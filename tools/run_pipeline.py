@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Run the one path from the terminal: photos -> dossier -> program.
+
+    python tools/run_pipeline.py photos/*.jpg
+    python tools/run_pipeline.py photos/*.jpg --person-key p_01 --goal corrective
+    python tools/run_pipeline.py a.jpg b.jpg --out ~/posture-ai-outputs/run --save
+
+Any number of photos is accepted (the soft caps in
+``configs/lab_capture_policy.json`` apply, and a duplicate is skipped, not
+counted). Each photo gets its own analysis, the accepted ones become one person
+dossier, and the program is generated from that dossier — no second form and no
+separate posture snapshot.
+
+Nothing is written unless ``--out`` is given; nothing is stored unless ``--save``
+is given. Exit codes: 0 success, 2 bad arguments, 3 the output path is inside
+the repository, 4 the dossier could not be built.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from posture_ai.lab.capture_set import CaptureLimitReached, CaptureSet, load_capture_policy  # noqa: E402
+from posture_ai.lab.dossier import DossierError, dossier_from_capture_set  # noqa: E402
+from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine  # noqa: E402
+from posture_ai.lab.program import (  # noqa: E402
+    build_program_from_dossier,
+    render_program_html_fa,
+    render_program_markdown_fa,
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Posture AI lab — photos to dossier to program")
+    parser.add_argument("photos", nargs="+", help="one or more still photos")
+    parser.add_argument("--person-key", default="p_cli", help="anonymous key for this person")
+    parser.add_argument("--name", default="", help="local display name (never exported)")
+    parser.add_argument("--age-band", default="adult_18_39")
+    parser.add_argument("--height-cm", type=float, default=None)
+    parser.add_argument("--weight-kg", type=float, default=None)
+    parser.add_argument(
+        "--goal",
+        default="health",
+        choices=("health", "corrective", "strength", "endurance", "weight_loss", "mobility", "sport"),
+    )
+    parser.add_argument("--experience", default="beginner", choices=("beginner", "intermediate", "advanced"))
+    parser.add_argument("--days", type=int, default=3, choices=(2, 3, 4, 5, 6))
+    parser.add_argument("--minutes", type=int, default=45)
+    parser.add_argument("--equipment", default="bodyweight", choices=("bodyweight", "dumbbells", "bands", "full_gym"))
+    parser.add_argument("--red-flag", action="append", default=[], help="reported red flag (repeatable)")
+    parser.add_argument("--reported", action="append", default=[], help="reported lab finding (repeatable)")
+    parser.add_argument("--out", default="", help="output directory (outside the repository)")
+    parser.add_argument("--json", action="store_true", help="print the program JSON to stdout")
+    parser.add_argument("--save", action="store_true", help="store the dossier and program in SQLite")
+    parser.add_argument("--db", default="", help="SQLite path for --save (default: data/lab/posture_lab.sqlite)")
+    parser.add_argument("--no-vision", action="store_true", help="skip the optional vision pass")
+    parser.add_argument(
+        "--landmarks",
+        default="",
+        help="replay a JSON landmark file instead of running pose estimation (tests, re-render)",
+    )
+    return parser
+
+
+def _guard_out(path: Path) -> Path:
+    resolved = path.expanduser().resolve()
+    if ROOT in resolved.parents or resolved == ROOT:
+        raise SystemExit(3)
+    return resolved
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    capture_set = CaptureSet(policy=load_capture_policy())
+    skipped: list[str] = []
+    for photo in args.photos:
+        path = Path(photo).expanduser()
+        if not path.is_file():
+            print(f"[skip] not a file: {path.name}", file=sys.stderr)
+            skipped.append(path.name)
+            continue
+        try:
+            entry, warnings = capture_set.add(path.read_bytes())
+        except CaptureLimitReached as exc:
+            print(f"[cap] {exc}", file=sys.stderr)
+            break
+        for warning in warnings:
+            print(f"[warn] {path.name}: {warning}", file=sys.stderr)
+        print(f"[add] {path.name} -> {entry.capture_id}")
+
+    if not capture_set.entries:
+        print("no readable photo was added", file=sys.stderr)
+        return 2
+
+    backend = JsonLandmarkBackend(args.landmarks) if args.landmarks else create_pose_engine()
+    summary = capture_set.analyze(pose_backend=backend, vision_factory=None)
+    for row in summary["captures"]:
+        print(f"[analyse] {row['capture_id']} view={row['view']} state={row['state']}")
+        for message in row["messages_fa"]:
+            print(f"          · {message}")
+    if summary["views_missing"]:
+        print(f"[views] still missing: {', '.join(summary['views_missing'])}")
+
+    try:
+        dossier = dossier_from_capture_set(
+            capture_set,
+            person={
+                "person_key": args.person_key,
+                "name": args.name,
+                "age_band": args.age_band,
+                "height_cm": args.height_cm,
+                "weight_kg": args.weight_kg,
+            },
+            goals={
+                "goal": args.goal,
+                "experience": args.experience,
+                "days_per_week": args.days,
+                "session_minutes": args.minutes,
+                "equipment": args.equipment,
+                "include_posture_emphasis": True,
+            },
+            safety={"red_flags": args.red_flag},
+            context={"lab_reported": args.reported},
+        )
+    except DossierError as exc:
+        print(f"dossier_error: {exc}", file=sys.stderr)
+        return 4
+
+    program = build_program_from_dossier(dossier)
+    print(f"[dossier] id={dossier.dossier_id} sha256={dossier.content_sha256()[:16]}…")
+    print(f"[program] id={program.program_id} status={program.status.value} days={len(program.days)}")
+
+    if args.save:
+        from posture_ai.lab.database import LabRepository
+
+        db_path = args.db or str(ROOT / "data" / "lab" / "posture_lab.sqlite")
+        with LabRepository(db_path) as repository:
+            repository.save_dossier(dossier)
+            repository.save_program(dossier.dossier_id, program, inputs_sha256=dossier.content_sha256())
+        print(f"[saved] {db_path}")
+
+    if args.out:
+        out_dir = _guard_out(Path(args.out))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        markdown = render_program_markdown_fa(program)
+        (out_dir / "dossier.json").write_text(
+            json.dumps(dossier.for_export(), ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+        (out_dir / "program.json").write_text(
+            json.dumps(program.as_dict(), ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
+        (out_dir / "program.md").write_text(markdown, encoding="utf-8")
+        (out_dir / "program.html").write_text(render_program_html_fa(program), encoding="utf-8")
+        (out_dir / "analysis.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"[out] {out_dir}")
+
+    if args.json:
+        print(json.dumps(program.as_dict(), ensure_ascii=False, indent=2))
+    elif not args.out:
+        print()
+        print(render_program_markdown_fa(program))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

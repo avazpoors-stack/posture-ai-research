@@ -34,6 +34,7 @@ REQUIRED_LAB_DOCS = (
     "docs/SCIENTIFIC_INTEGRITY_FA.md",
     "docs/DEMO_ANIMATION_FA.md",
     "docs/UPGRADE_CHANGELOG_FA.md",
+    "docs/DOSSIER_AND_PROGRAM_FA.md",
 )
 
 REQUIRED_LAB_MODULES = (
@@ -47,6 +48,9 @@ REQUIRED_LAB_MODULES = (
     "report_generator",
     "web_ui",
     "api",
+    "capture_set",
+    "view_assignment",
+    "dossier",
 )
 
 REQUIRED_LAB_TOOLS = (
@@ -58,6 +62,7 @@ REQUIRED_LAB_TOOLS = (
     "tools/prepare_qwen_local.py",
     "tools/generate_synthetic_data.py",
     "tools/make_demo_animation.py",
+    "tools/run_pipeline.py",
 )
 
 REQUIRED_LAB_TESTS = (
@@ -71,6 +76,18 @@ REQUIRED_LAB_TESTS = (
     "tests/test_multiview_v2_end_to_end.py",
     "tests/test_run_multiview.py",
     "tests/test_posture_api.py",
+    "tests/test_capture_set_n_photos.py",
+    "tests/test_view_assignment.py",
+    "tests/test_dossier_contract.py",
+    "tests/test_program_from_dossier.py",
+    "tests/test_dossier_storage.py",
+    "tests/test_one_path_pipeline.py",
+    "tests/test_program_corrective.py",
+    "tests/test_program_dedicated.py",
+    "tests/test_program_generator.py",
+    "tests/test_program_posture.py",
+    "tests/test_program_safety.py",
+    "tests/test_program_bridge.py",
 )
 
 

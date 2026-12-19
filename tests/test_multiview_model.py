@@ -235,8 +235,8 @@ def test_single_image_pipeline_is_byte_for_byte_unchanged():
 # --------------------------------------------------------------------------- #
 # Schema v6
 # --------------------------------------------------------------------------- #
-def test_schema_version_is_six():
-    assert SCHEMA_VERSION == "6"
+def test_schema_version_is_seven():
+    assert SCHEMA_VERSION == "7"
 
 
 def test_fresh_database_has_the_multiview_tables(tmp_path):
@@ -253,7 +253,7 @@ def test_fresh_database_has_the_multiview_tables(tmp_path):
     assert {"confidence", "candidates_json", "why_fa"} <= metric_columns
     assert connection.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'"
-    ).fetchone()[0] == "6"
+    ).fetchone()[0] == "7"
 
 
 def test_v4_database_upgrades_without_losing_rows(tmp_path):
@@ -274,7 +274,7 @@ def test_v4_database_upgrades_without_losing_rows(tmp_path):
                'q2_acceptable', '{}', 'sha-legacy', '{"observed": []}');
         """
     )
-    assert migrate(connection) == "6"
+    assert migrate(connection) == "7"
     row = connection.execute(
         "SELECT run_id, image_sha256, occlusion_json, view FROM analysis_runs"
     ).fetchone()
@@ -287,4 +287,4 @@ def test_v4_database_upgrades_without_losing_rows(tmp_path):
     assert {"confidence", "candidates_json", "why_fa"} <= metric_columns
     assert connection.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'"
-    ).fetchone()[0] == "6"
+    ).fetchone()[0] == "7"

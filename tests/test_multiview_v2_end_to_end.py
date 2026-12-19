@@ -130,7 +130,7 @@ def test_the_architecture_document_reports_every_phase_and_its_own_limits():
 
 def test_the_page_never_claims_more_than_the_document(tmp_path):
     """The page's five status chips are the document's own labels."""
-    page = Path(ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8")
+    from posture_ai.lab.web_ui import PAGE as page
     views = _views(tmp_path)
     fusion = fuse([view_evidence_from_report(report, session_id="s") for report in views.values()])
     document = build_unified_report(fusion, views, session_id="s", generated_at="2026-12-01T09:30:00+00:00")

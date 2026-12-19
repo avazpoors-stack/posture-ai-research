@@ -315,7 +315,9 @@ def test_fully_observed_report_has_no_occlusion_warning(tmp_path):
 # Normal clothing stays allowed in the exhibition demo
 # --------------------------------------------------------------------------- #
 def test_exhibition_ui_never_requires_sportswear():
-    template = (ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8")
+    # The page lives in web/static/ now; the assertions are about what the user
+    # sees, so they read the assembled page.
+    from posture_ai.lab.web_ui import PAGE as template
     assert "لباس معمولی" in template
     assert "اجباری نیست" in template
     for forbidden in ("لباس ورزشی اجباری", "باید لباس چسبان", "لباس تنگ الزامی"):

@@ -54,6 +54,7 @@ files = [
     "src/posture_ai/lab/coach",
     "src/posture_ai/lab/program",
     "src/posture_ai/lab/database",
+    "src/posture_ai/lab/web",
     "src/posture_ai/lab/web_ui.py",
 ]
 warn_unused_ignores = false

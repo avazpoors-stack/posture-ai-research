@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posture AI — آزمایشگاه تک‌عکس</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Posture AI — ارزیابی وضعیت بدن از عکس (نمونهٔ پژوهشی)</h1>
+    <p>ارزیابی سه‌نمایی: راهنمای عکس‌برداری ← نمای روبه‌رو ← نمای جانبی ← نمای پشت ← بازبینی کیفیت ← گزارش.
+       تحلیل تک‌عکس هم در دسترس است.</p>
+    <div class="notice" id="notice">این ابزار پزشکی نیست؛ نمونهٔ پژوهشی است و تشخیص یا توصیهٔ درمانی نمی‌دهد.</div>
+  </header>
+
+  <div class="modes">
+    <button class="mode active" data-mode="one">مسیر واحد: عکس‌ها ← پرونده ← برنامه</button>
+    <span class="hint" style="align-self:center;margin:0 4px;">پیشرفته:</span>
+    <button class="mode" data-mode="multi">ارزیابی سه‌نمایی</button>
+    <button class="mode" data-mode="single">تحلیل تک‌عکس</button>
+  </div>
+
+  <section class="wizard" id="onePane">
+    <ol class="stepper" id="oneStepper">
+      <li data-step="1" class="active"><b>۱</b>عکس‌ها</li>
+      <li data-step="2"><b>۲</b>تحلیل هر عکس</li>
+      <li data-step="3"><b>۳</b>پرونده و ذخیره</li>
+      <li data-step="4"><b>۴</b>برنامهٔ تمرینی</li>
+    </ol>
+
+    <section class="card stack" data-step="1">
+      <h2>۱. عکس‌ها</h2>
+      <p class="hint">هر تعداد عکس که داری اضافه کن؛ هر عکس جدا تحلیل می‌شود و همه در یک پروندهٔ یک نفر جمع می‌شوند.
+        سقف نرم: <b id="oneCapTotal">۱۲</b> عکس در کل و <b id="oneCapView">۴</b> عکس برای هر نما
+        (از <code>configs/lab_capture_policy.json</code>). عکس تکراری خودکار کنار گذاشته می‌شود.</p>
+      <div class="drop" id="oneDrop">
+        <strong>عکس‌ها را اینجا رها کن یا کلیک کن (چند عکس با هم)</strong>
+        <span class="hint">JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF — هر عکس تا ۳۲ مگابایت</span>
+        <input type="file" id="oneFile" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif" multiple>
+      </div>
+      <details class="stack" id="onePersonBox">
+        <summary>پروندهٔ من — همان شخص، همهٔ هدف‌ها و سابقهٔ برنامه‌ها</summary>
+        <div class="row">
+          <label>کد شخص <input id="oneLookupKey" placeholder="p_01" autocomplete="off"></label>
+          <button id="onePersonLoad">نمایش پرونده</button>
+          <button id="onePersonForget">حذف کامل این شخص</button>
+          <span class="hint" id="onePersonStatus"></span>
+        </div>
+        <div class="stack" id="onePerson"></div>
+      </details>
+      <details class="stack" id="oneSavedBox">
+        <summary>پرونده‌های ذخیره‌شده در حافظه (SQLite) — ادامه دادن کار قبلی</summary>
+        <div class="row">
+          <button id="oneSavedRefresh">به‌روزرسانی فهرست</button>
+          <span class="hint" id="oneSavedStatus"></span>
+        </div>
+        <div class="stack" id="oneSaved"><div class="hint">برای دیدن فهرست، «به‌روزرسانی» را بزن.</div></div>
+      </details>
+      <div class="hint" id="oneListEmpty">هنوز عکسی اضافه نشده است.</div>
+      <div class="stack" id="oneList"></div>
+      <div class="row">
+        <button class="primary" id="oneAnalyze" disabled>تحلیل عکس‌ها</button>
+        <button id="oneClear">پاک کردن جلسه</button>
+        <span class="hint" id="oneStatus"></span>
+      </div>
+    </section>
+
+    <section class="card stack" data-step="2" hidden>
+      <h2>۲. تحلیل هر عکس</h2>
+      <p class="hint">هر عکس وضعیت خودش را دارد: نما، کیفیت و دلیل فارسی. اگر نمای یک عکس خودکار تشخیص داده نشد،
+        خودت انتخاب می‌کنی؛ عکس‌های تکراری یک نما میانگین گرفته نمی‌شوند و پراکندگی‌شان در پرونده می‌ماند.</p>
+      <div class="stack" id="oneResults"><div class="empty">در حال تحلیل…</div></div>
+      <div class="hint" id="oneMissing"></div>
+      <div class="row">
+        <button class="primary" id="oneToDossier">ادامه به پرونده</button>
+        <button id="oneBackTo1">افزودن عکس بیشتر</button>
+      </div>
+    </section>
+
+    <section class="card stack" data-step="3" hidden>
+      <h2>۳. پرونده و ذخیره</h2>
+      <p class="hint">این فرم کوتاه، تنها اطلاعات لازم برای برنامه را می‌پرسد. شاخص‌های پاسچر از همان عکس‌ها می‌آیند و
+        دستی وارد نمی‌شوند. نام نمایشی فقط محلی می‌ماند و در خروجی بیرونی پنهان است.</p>
+      <div class="form-grid">
+        <label>کد شخص (بی‌نام) <input id="onePersonKey" value="p_01" autocomplete="off"></label>
+        <label>نام نمایشی (اختیاری) <input id="oneName" autocomplete="off"></label>
+        <label>گروه سنی
+          <select id="oneAgeBand"></select>
+        </label>
+        <label>قد (سانتی‌متر) <input id="oneHeight" type="number" min="120" max="220" step="1" placeholder="۱۷۵"></label>
+        <label>وزن (کیلوگرم) <input id="oneWeight" type="number" min="35" max="200" step="0.5" placeholder="۷۰"></label>
+        <label>هدف
+          <select id="oneGoal"></select>
+        </label>
+        <label>سطح
+          <select id="oneExperience"></select>
+        </label>
+        <label>روز در هفته
+          <select id="oneDays"></select>
+        </label>
+        <label>مدت هر جلسه (دقیقه)
+          <select id="oneMinutes"></select>
+        </label>
+        <label>تجهیزات
+          <select id="oneEquipment"></select>
+        </label>
+      </div>
+      <fieldset class="stack">
+        <legend class="hint">پرچم قرمز (هر موردی که تیک بخورد، برنامه صادر نمی‌شود و ارجاع داده می‌شود)</legend>
+        <div class="checks" id="oneRedFlags"></div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">یافته‌های آزمایش یا شرح‌حال (اختیاری — فقط سقف شدت را پایین می‌آورد)</legend>
+        <div class="checks" id="oneReported"></div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">اولویت عضلانی (اختیاری — حداکثر دو مورد؛ یک ست اضافه می‌شود اگر در وقت جلسه جا شود)</legend>
+        <div class="checks" id="onePriority"></div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">درد گزارش‌شده (اختیاری — فقط حرکت‌های همان مفصل کنار می‌رود، نه کل تمرین)</legend>
+        <div class="checks" id="onePain"></div>
+      </fieldset>
+      <div class="row">
+        <button class="primary" id="oneBuild">ساخت و ذخیرهٔ پرونده</button>
+        <span class="hint" id="oneBuildStatus"></span>
+      </div>
+      <div class="stack" id="oneDossier"></div>
+    </section>
+
+    <section class="card stack" data-step="4" hidden>
+      <h2>۴. برنامهٔ تمرینی</h2>
+      <p class="hint">برنامه از همین پرونده ساخته می‌شود، با قاعده و بدون مدل زبانی؛ همان پرونده همیشه همان برنامه را می‌دهد.</p>
+      <div class="row">
+        <label class="hint">طول چرخه
+          <select id="oneWeeks">
+            <option value="1">یک هفته</option>
+            <option value="2">۲ هفته</option>
+            <option value="3">۳ هفته</option>
+            <option value="4" selected>۴ هفته</option>
+            <option value="6">۶ هفته</option>
+            <option value="8">۸ هفته</option>
+          </select>
+        </label>
+        <button class="primary" id="oneProgram">ساخت برنامه از پرونده</button>
+        <button id="oneDownloadMd" hidden>دانلود Markdown</button>
+        <button id="oneDownloadHtml" hidden>دانلود HTML</button>
+        <button id="onePrint" hidden>چاپ / PDF</button>
+        <span class="hint" id="oneProgramStatus"></span>
+      </div>
+      <div class="hint" id="oneLoadedHint"></div>
+      <div class="row" id="oneCycleRow" hidden></div>
+      <div class="row" id="oneGoalRow" hidden></div>
+      <div class="stack" id="oneExplanation"></div>
+      <div class="stack" id="oneProgramBox"></div>
+      <div class="row"><button id="oneRestart">شروع پروندهٔ تازه</button></div>
+    </section>
+  </section>
+
+  <section class="wizard" id="multiPane" hidden>
+    <ol class="stepper" id="mvStepper">
+      <li data-step="1" class="active"><b>۱</b>راهنمای عکس‌برداری</li>
+      <li data-step="2"><b>۲</b>نمای روبه‌رو</li>
+      <li data-step="3"><b>۳</b>نمای جانبی</li>
+      <li data-step="4"><b>۴</b>نمای پشت</li>
+      <li data-step="5"><b>۵</b>بازبینی کیفیت</li>
+      <li data-step="6"><b>۶</b>نتیجه</li>
+    </ol>
+
+    <section class="card stack" data-step="1">
+      <h2>۱. راهنمای عکس‌برداری</h2>
+      <p class="hint">سه عکس مستقل می‌گیرید و هر عکس جدا ارزیابی می‌شود. عکس بد یک نما، دو نمای دیگر را از بین نمی‌برد؛
+        همان نما را دوباره می‌گیرید و بقیه سر جای خود می‌مانند.</p>
+      <div class="guides" id="mvGuides"></div>
+      <div class="notice">این ابزار تشخیص پزشکی نیست. اگر نقطه‌ای از بدن با لباس پوشیده باشد، ارزیابی می‌شود که آن نقطه دیده نشده
+        و شاخص وابسته «ارزیابی نشد» می‌ماند؛ هیچ عددی جای‌گزین نمی‌شود.</div>
+      <p class="hint">این مسیر سه‌نمایی نقاط بدن را با MediaPipe و شاخص‌ها را با موتور هندسه می‌سازد.
+        اگر یک مدل بینایی محلی در دسترس باشد (Ollama، سرور llama.cpp یا مدل درون‌برنامه‌ای)، هر نما خودکار توصیف
+        تصویری هم می‌گیرد؛ اگر نباشد، همان تحلیل هندسی می‌ماند و گزارش دلیل را می‌گوید. توصیف مدل هرگز عدد تولید نمی‌کند.</p>
+      <div class="row">
+        <button class="primary" id="mvStart">شروع ارزیابی سه‌نمایی</button>
+        <span class="hint" id="mvSessionHint">برای شروع، دکمهٔ بالا را بزنید.</span>
+      </div>
+    </section>
+
+    <!-- یک بخش برای هر سه نما: صفحهٔ ۲ (جلو)، ۳ (جانبی) و ۴ (پشت) با همین قالب نمایش داده می‌شوند -->
+    <section class="card stack" data-step="2" data-steps="2 3 4" hidden>
+      <h2 id="mvCaptureTitle">۲. نمای روبه‌رو</h2>
+      <div id="mvGuideBox" class="hint"></div>
+      <div class="drop" id="mvDrop">
+        <strong id="mvDropTitle">عکس این نما را اینجا رها کن یا کلیک کن</strong>
+        <span class="hint">عکس ثابت تا ۳۲ مگابایت: JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF</span>
+        <input type="file" id="mvFile" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif">
+      </div>
+      <div class="preview" id="mvPreview"></div>
+      <label class="hint stack" style="display:flex;gap:8px;align-items:center;">
+        <input type="checkbox" id="mvUseVision" checked>
+        <span>توصیف تصویری این نما با هوش مصنوعی محلی (خودکار) — اندازه‌گیری‌ها همیشه با هندسه انجام می‌شود</span>
+      </label>
+      <div class="hint" id="mvVisionHint"></div>
+      <div class="row">
+        <button class="primary" id="mvAnalyze" disabled>بررسی این تصویر</button>
+        <button id="mvRetake" hidden>جایگزینی با عکس دیگر</button>
+        <button id="mvNext" hidden>نگه‌داشتن و ادامه</button>
+        <span class="hint" id="mvStatus"></span>
+      </div>
+      <div id="mvViewResult"></div>
+    </section>
+
+    <section class="card stack" data-step="5" hidden>
+      <h2>۵. بازبینی کیفیت تصاویر</h2>
+      <p class="hint">هر نما جدا ارزیابی شده است. اگر تصویری نیاز به اصلاح دارد، می‌توانید فقط همان نما را دوباره بگیرید.</p>
+      <div id="mvReview" class="stack"></div>
+      <div class="row">
+        <button id="mvBackCapture">بازگشت به تصاویر</button>
+        <button class="primary" id="mvBuild">دیدن نتیجه</button>
+      </div>
+    </section>
+
+    <section class="card stack" data-step="6" hidden>
+      <h2>۶. نتیجهٔ ارزیابی</h2>
+      <div id="mvResult"></div>
+      <div id="mvDocument" class="mv-document"></div>
+      <div class="row">
+        <button class="primary" id="mvPrint">چاپ / ذخیرهٔ PDF</button>
+        <button id="mvDownload">دانلود گزارش</button>
+        <button id="mvRestart">ارزیابی جدید</button>
+        <span class="hint" id="mvPrintHint">چاپ از مرورگر انجام می‌شود؛ فایل روی سرور ساخته نمی‌شود.</span>
+      </div>
+    </section>
+  </section>
+
+  <div class="grid mv-off" id="singlePane">
+    <section class="card stack">
+      <h2>۱. بارگذاری عکس</h2>
+      <div class="drop" id="drop">
+        <strong>عکس را اینجا رها کن یا کلیک کن</strong>
+        عکس تمام‌قد، نمای روبه‌رو، پس‌زمینهٔ ساده، بدون فیلتر و بدون برش
+        <br><span class="hint">حجم تا ۳۲ مگابایت؛ قالب‌های HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP و GIF هم پذیرفته می‌شوند.</span>
+        <br><span class="hint">لباس معمولی کافی است؛ لباس ورزشی یا چسبان اجباری نیست. اگر لباس گشاد، مانتو یا پالتو نقطه‌ای از بدن را بپوشاند، نقطه‌ای که مدل ندیده است رسم نمی‌شود و شاخص وابسته به آن «ارزیابی نشد» می‌ماند.</span>
+        <input type="file" id="file" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif">
+      </div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="useVision" checked> فراخوانی هوش مصنوعی برای توصیف تصویری (Qwen)</label>
+        <label class="switch">روش اجرای مدل:
+          <select id="visionBackend"></select>
+        </label>
+      </div>
+      <div class="hint" id="visionStatus">در حال بررسی وضعیت مدل بینایی…</div>
+      <div class="row">
+        <label class="switch" style="gap:8px">روش جداسازی بدن:
+          <select id="backend"><option value="">پیش‌فرض تنظیمات</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="primary" id="run" disabled>تحلیل عکس</button>
+        <button id="saveArtifacts" disabled>ذخیرهٔ فایل‌ها روی سرور</button>
+        <span class="hint" id="state"></span>
+      </div>
+      <div class="hint" id="artifactResult"></div>
+      <div class="tabs" id="tabs" hidden>
+        <button class="tab active" data-view="photo">عکس + اسکلت</button>
+        <button class="tab" data-view="silhouette">سیلوئت</button>
+        <button class="tab" data-view="clean">عکس انتخاب‌شده</button>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="hint">تحلیل عادی عکس را ذخیره نمی‌کند؛ چاپ PDF، دانلود یا ذخیرهٔ صریح می‌تواند اطلاعات حساس را روی دیسک ثبت کند.</div>
+      <details>
+        <summary>وضعیت موتورها</summary>
+        <div id="health" class="hint stack">در حال بررسی…</div>
+      </details>
+    </section>
+
+
+    <section class="card" id="result">
+      <h2>۲. گزارش</h2>
+      <div class="empty" id="empty">هنوز عکسی تحلیل نشده است.</div>
+    </section>
+  </div>
+
+  <section class="card mv-off" style="margin-top:18px" id="historyCard" hidden>
+    <h2>۳. تاریخچهٔ تحلیل‌ها (SQLite)</h2>
+    <div id="history" class="hint">در حال خواندن…</div>
+  </section>
+</div>
+
+<script>__APP_JS__</script>
+</body>
+</html>

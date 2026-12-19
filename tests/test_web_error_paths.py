@@ -124,7 +124,8 @@ def test_main_binds_loopback_by_default_and_warns_otherwise(monkeypatch, capsys)
             raise KeyboardInterrupt
 
     monkeypatch.setenv("POSTURE_AI_LAB_HOST", "127.0.0.1")
-    monkeypatch.setattr(web_ui, "make_server", lambda host=None, port=None: FakeServer())
+    # main() lives in the server module and binds the name it can see there.
+    monkeypatch.setattr(web_ui.server, "make_server", lambda host=None, port=None: FakeServer())
     assert web_ui.main() == 0
     out = capsys.readouterr().out
     assert "http://127.0.0.1:9999" in out

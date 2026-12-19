@@ -225,7 +225,9 @@ def test_payload_adds_labels_without_changing_values(report):
 # The browser UI
 # --------------------------------------------------------------------------- #
 def test_ui_uses_server_labels_instead_of_codes():
-    page = (ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8")
+    from posture_ai.lab.web_ui import PAGE as page_string
+
+    page = page_string
     for needle in ("unit_label_fa", "registry_label_fa", "source_label_fa", "view_label_fa"):
         assert needle in page, needle
     assert "esc(m.registry_status)" not in page

@@ -3,10 +3,14 @@
 > **Update rule:** Every implementation commit updates this concise file with phase, status, next gate and blocker. GitHub `main` is the source of truth. Long working notes and raw research remain local-only.
 
 > **Repository scope note (2026-12-19):** this branch keeps only the Python posture lab
-> (`src/posture_ai/lab`). The mobile app, the training-program path, the capture/pilot tooling and the
-> dataset-evaluation track described below were removed from the branch to leave one current posture
-> codebase; their code and documents remain retrievable from git history. Phase gates P0–P6 are
-> unchanged in meaning: nothing below is claimed as passed.
+> (`src/posture_ai/lab`). The mobile app, the capture/pilot tooling and the dataset-evaluation track
+> described below were removed from the branch to leave one current posture codebase; their code and
+> documents remain retrievable from git history.
+>
+> **Update (2026-12-01): the rule-based training-program engine is back — inside the lab.** It lives in
+> `src/posture_ai/lab/program` and is fed only by a person dossier (`lab/dossier.py`), never by a second
+> form: photos → per-photo analysis → one dossier → SQLite v7 → weekly program. Phase gates P0–P6 are
+> unchanged in meaning: nothing below is claimed as passed because of this.
 
 ## Current Position
 

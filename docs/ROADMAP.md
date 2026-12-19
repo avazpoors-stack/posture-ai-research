@@ -2,6 +2,12 @@
 
 > **Update rule:** Every implementation commit updates this concise file with phase, status, next gate and blocker. GitHub `main` is the source of truth. Long working notes and raw research remain local-only.
 
+> **Repository scope note (2026-12-19):** this branch keeps only the Python posture lab
+> (`src/posture_ai/lab`). The mobile app, the training-program path, the capture/pilot tooling and the
+> dataset-evaluation track described below were removed from the branch to leave one current posture
+> codebase; their code and documents remain retrievable from git history. Phase gates P0–P6 are
+> unchanged in meaning: nothing below is claimed as passed.
+
 ## Current Position
 
 | Phase | Status | Evidence / branch | Next gate | Blocker |
@@ -13,7 +19,7 @@
 | P4 — reliability and evaluation | ⛔ Blocked | not started | P3 complete | quality-gated data required |
 | P5 — limited ML and API | ⛔ Blocked | not started | P4 evidence | independent evaluation required |
 | P6 — professional-use readiness | ⛔ Blocked | not started | P5 evidence | risk/privacy/usability work required |
-| Experimental track — single-image lab + evaluation data | 🧪 Active | `main` (v0.4 lab, steps 1–6 of the data track) | real COCO val2017 run + expert-dataset collection and review | COCO/MPII are not reachable from the development sandbox; expert captures require consenting participants |
+| Experimental track — posture lab (single-image + multi-view) | 🧪 Active | `main` (lab v0.4 + multi-view v2) | protocolled captures and researcher review | the lab is evidence for no phase gate; dataset evaluation was removed from this branch |
 
 > **Status snapshot (2026-12-03):** the lab track is at v0.4 for the single-image MVP, and the
 > evaluation-data track has completed its tooling through step 6: audit → importer → geometry

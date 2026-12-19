@@ -8,10 +8,6 @@ data/**/*.csv
 data/**/*.png
 data/**/*.jpg
 data/**/*.jpeg
-# Real P1 pilot records and summaries must stay outside Git.
-data/pilot_capture_metadata/
-data/pilot_outputs/
-data/pilot_workspace/
 # Local assistant context and non-execution research notes stay outside Git.
 docs/research/
 docs/PROJECT_BRAIN_FA.md
@@ -19,6 +15,9 @@ assistant_private_context/
 local_release/
 build/
 dist/
+# Locally prepared participant images (originals live outside Git).
+prepared_images/
+
 # Lab MVP artefacts: demo images, generated reports, pose model bundles.
 image-search/
 lab_reports/
@@ -34,22 +33,5 @@ data/lab/
 *.sqlite-shm
 lab_artifacts/
 
-
-# Local Windows exhibition environment
-.venv-exhibition/
-
-# Android project build outputs and fetched model bundles.
-# The APK is delivered as a GitHub release asset / CI artefact, not in Git.
-android/.gradle/
-android/build/
-android/app/build/
-android/core/build/
-android/.kotlin/
-android/local.properties
-android/app/src/main/assets/models/*.task
-android/app/src/main/assets/models/*.litertlm
-android/.idea/
-*.apk
-*.aab
-# بستهٔ خروجی اپ — داخل گیت نگه داشته نمی‌شود
+# بستهٔ خروجی — داخل گیت نگه داشته نمی‌شود
 /deliverables/

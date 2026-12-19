@@ -91,6 +91,15 @@ def test_an_unassessed_metric_stays_unassessed_in_the_program():
     assert "None" not in dumped.replace("null", "")
 
 
+def test_the_dossier_posture_rows_reach_the_engine():
+    """The bridge must read the dossier's own vocabulary (``valid``), not only the
+    multi-view report's (``evaluated``); otherwise every number is silently lost."""
+    program = build_program_from_dossier(_dossier())
+    assert program.posture_used is True
+    assert any(signal.used_in_program for signal in program.posture_signals)
+    assert program.corrective_fa
+
+
 def test_no_posture_data_still_builds_a_general_program():
     program = build_program_from_dossier(_dossier(posture={"source": "none", "metrics": []}))
     assert program.status is ProgramStatus.READY

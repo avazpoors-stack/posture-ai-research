@@ -82,6 +82,12 @@ REQUIRED_LAB_TESTS = (
     "tests/test_program_from_dossier.py",
     "tests/test_dossier_storage.py",
     "tests/test_one_path_pipeline.py",
+    "tests/test_program_corrective.py",
+    "tests/test_program_dedicated.py",
+    "tests/test_program_generator.py",
+    "tests/test_program_posture.py",
+    "tests/test_program_safety.py",
+    "tests/test_program_bridge.py",
 )
 
 

@@ -160,3 +160,104 @@ def test_dossier_from_capture_set_needs_no_posture_and_says_so():
     assert dossier.posture["metrics"] == []
     assert dossier.is_empty is True
     assert dossier.dossier_id.startswith("dos_")
+
+
+# --------------------------------------------------------------------------- #
+# Phase 2 acceptance: an asymmetric session (front + back, no side photo).
+# --------------------------------------------------------------------------- #
+import json
+import tempfile
+from pathlib import Path
+
+from conftest import FixturePoseBackend, synthetic_photo
+from posture_ai.lab.capture_set import CaptureSet
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "lab"
+FRONT_LANDMARKS = FIXTURES / "landmarks_front_symmetric.json"
+
+
+def _back_landmarks_file() -> Path:
+    """The same body with the nose hidden: a back photo, ears still visible."""
+    payload = json.loads(FRONT_LANDMARKS.read_text(encoding="utf-8"))
+    for landmark in payload["landmarks"]:
+        if landmark["name"] == "nose":
+            landmark["visibility"] = 0.0
+    path = Path(tempfile.mkdtemp()) / "landmarks_back.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+ASYMMETRY_LANDMARKS = FIXTURES / "landmarks_front_shoulder_asymmetry.json"
+
+
+def _two_view_capture_set() -> CaptureSet:
+    """Front (shoulder asymmetry) + back (auto), no side photo.
+
+    The asymmetric photo is not auto-assigned — the heuristic refuses to guess —
+    so its view is set by hand, which is exactly the override the plan allows.
+    """
+    capture_set = CaptureSet()
+    entry, _ = capture_set.add(synthetic_photo() + b"\x01")
+    capture_set.set_view(entry.capture_id, "front")
+    capture_set.analyze(pose_backend=FixturePoseBackend(ASYMMETRY_LANDMARKS))
+    capture_set.add(synthetic_photo() + b"\x02")
+    capture_set.analyze(pose_backend=FixturePoseBackend(_back_landmarks_file()))
+    return capture_set
+
+
+def test_a_session_without_a_side_photo_keeps_side_metrics_unassessed():
+    capture_set = _two_view_capture_set()
+    summary = capture_set.summary()
+    assert summary["views_ready"] == ["back", "front"] or set(summary["views_ready"]) == {"front", "back"}
+    assert "side" in summary["views_missing"]
+
+    dossier = dossier_from_capture_set(capture_set, person={"person_key": "p_two"}, goals={"goal": "health"})
+    assert dossier.posture["source"] == "multiview"
+    rows = {row["id"]: row for row in dossier.posture["metrics"]}
+
+    for metric_id in ("F01", "F02", "F03", "L01", "L02"):
+        assert rows[metric_id]["status"] == "valid", metric_id
+        assert rows[metric_id]["value"] is not None
+        assert not rows[metric_id]["reason_fa"]
+    assert rows["F01"]["value"] > 0, "the asymmetric shoulder must keep its number"
+    for metric_id in ("B01", "B02"):
+        assert rows[metric_id]["status"] == "valid", metric_id
+    for metric_id in ("S01", "S02"):
+        assert rows[metric_id]["status"] == "not_assessable"
+        assert rows[metric_id]["value"] is None
+        assert "جانبی" in rows[metric_id]["reason_fa"]
+
+
+def test_no_metric_reason_blames_the_photo_for_a_missing_view():
+    dossier = dossier_from_capture_set(_two_view_capture_set(), person={"person_key": "p_two"})
+    for row in dossier.posture["metrics"]:
+        reason = row["reason_fa"] or ""
+        assert "این تصویر برای تحلیل مناسب نیست" not in reason, row["id"]
+        assert "لمب" not in reason  # never a raw code or a landmark name
+
+
+def test_the_combined_metrics_say_why_they_are_not_measured():
+    dossier = dossier_from_capture_set(_two_view_capture_set(), person={"person_key": "p_two"})
+    rows = {row["id"]: row for row in dossier.posture["metrics"]}
+    combined = [rows[key] for key in ("K01", "K02", "K03", "K04", "K05", "K06") if key in rows]
+    assert combined, "the catalog must keep the not-evaluable metrics visible"
+    for row in combined:
+        assert row["status"] == "not_assessable"
+        assert row["value"] is None
+        assert any("\u0600" <= char <= "\u06ff" for char in row["reason_fa"])
+
+
+def test_a_two_view_dossier_still_yields_a_program_that_uses_the_posture():
+    from posture_ai.lab.program import build_program_from_dossier
+
+    dossier = dossier_from_capture_set(
+        _two_view_capture_set(), person={"person_key": "p_two"}, goals={"goal": "corrective"}
+    )
+    program = build_program_from_dossier(dossier)
+    assert program.days
+    assert program.status.value == "ready"
+    # The dossier's posture rows must reach the engine, in its own vocabulary.
+    assert program.posture_used is True
+    assert {signal.measurement_id for signal in program.posture_signals} == {"F01", "F02", "F03", "L01", "L02"}
+    assert any(signal.used_in_program for signal in program.posture_signals)
+    assert program.corrective_fa

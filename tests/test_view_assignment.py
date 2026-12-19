@@ -41,13 +41,18 @@ def _front() -> LandmarkSet:
     )
 
 
-def _back() -> LandmarkSet:
-    """Face hidden, both shoulders and both hips visible and symmetric."""
+def _back(*, ears_visible: bool = False) -> LandmarkSet:
+    """Nose hidden, both shoulders and both hips visible and symmetric.
+
+    ``ears_visible`` is the realistic case: from behind, the ears are still seen,
+    so the rule must not depend on the whole face disappearing.
+    """
+    ear_visibility = 0.85 if ears_visible else 0.0
     return _set(
         {
             "nose": (0.5, 0.16, 0.0),
-            "left_ear": (0.465, 0.15, 0.0),
-            "right_ear": (0.535, 0.15, 0.0),
+            "left_ear": (0.465, 0.15, ear_visibility),
+            "right_ear": (0.535, 0.15, ear_visibility),
             "left_shoulder": (0.4, 0.30, 0.97),
             "right_shoulder": (0.6, 0.30, 0.97),
             "left_hip": (0.43, 0.55, 0.95),
@@ -80,7 +85,34 @@ def test_hidden_face_with_symmetric_body_is_back():
     assert is_back_like(landmarks) is True
     assignment = assign_view(landmarks)
     assert assignment.view == "back"
-    assert assignment.likelihood == "possibly_side_or_rotated"
+
+
+def test_a_back_photo_where_the_ears_are_still_seen_is_still_back():
+    """The realistic case: nose hidden, ears visible and equal on both sides."""
+    landmarks = _back(ears_visible=True)
+    assert is_back_like(landmarks) is True
+    assert assign_view(landmarks).view == "back"
+
+
+def test_one_visible_ear_means_rotation_not_back():
+    landmarks = _set(
+        {
+            "nose": (0.5, 0.16, 0.0),
+            "left_ear": (0.465, 0.15, 0.0),
+            "right_ear": (0.535, 0.15, 0.9),
+            "left_shoulder": (0.4, 0.30, 0.97),
+            "right_shoulder": (0.6, 0.30, 0.97),
+            "left_hip": (0.43, 0.55, 0.95),
+            "right_hip": (0.57, 0.55, 0.95),
+        }
+    )
+    assert is_back_like(landmarks) is False
+
+
+def test_a_frontal_photo_is_never_called_back_just_because_the_body_is_even():
+    assignment = assign_view(_front())
+    assert is_back_like(_front()) is False
+    assert assignment.view == "front"
 
 
 def test_hidden_face_without_symmetry_is_side():

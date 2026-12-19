@@ -75,6 +75,11 @@ def _from_single_image(report: dict[str, Any]) -> tuple[PostureMeasurement, ...]
     return tuple(items)
 
 
+#: A number is usable under either vocabulary: the multi-view report says
+#: ``evaluated``, the dossier says ``valid``. Anything else stays unassessed.
+_VALID_STATES = ("evaluated", "valid")
+
+
 def _from_multiview(report: dict[str, Any]) -> tuple[PostureMeasurement, ...]:
     items: list[PostureMeasurement] = []
     for raw in report.get("metrics", []):
@@ -82,7 +87,7 @@ def _from_multiview(report: dict[str, Any]) -> tuple[PostureMeasurement, ...]:
         if metric_id not in POSTURE_METRIC_IDS:
             continue
         state = raw.get("status")
-        if state == "evaluated" and raw.get("value") is not None:
+        if state in _VALID_STATES and raw.get("value") is not None:
             items.append(
                 PostureMeasurement(
                     measurement_id=metric_id,
@@ -99,7 +104,7 @@ def _from_multiview(report: dict[str, Any]) -> tuple[PostureMeasurement, ...]:
                     status=MeasurementStatus.NOT_ASSESSABLE,
                     unit=str(raw.get("unit") or POSTURE_METRIC_UNIT[metric_id]),
                     name_fa=str(raw.get("name_fa") or ""),
-                    reason=_reason_fa(raw.get("reason")),
+                    reason=_reason_fa(raw.get("reason_fa") or raw.get("reason")),
                 )
             )
     return tuple(items)

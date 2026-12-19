@@ -14,11 +14,13 @@ Rules (plan §9.1):
 ``not_determinable``                  unknown
 ===================================  =========================================
 
-The back rule is deliberately strict: no face landmarks at all (nose and both
-ears invisible), both shoulders *and* both hips visible, and the left/right parts
-roughly symmetric. A strict rule errs on the side of «unknown», which the UI
-resolves with one click; a loose rule would silently file a side photo as back and
-report metrics against the wrong view.
+The back rule is deliberately strict: the *nose* must be invisible (in a back
+view it never is), both ears must agree with each other (both seen or both
+hidden — one visible ear means the person is rotated), both shoulders *and* both
+hips visible, and the left/right parts separated, level and centred. A strict
+rule errs on the side of «unknown», which the UI resolves with one click; a loose
+rule would silently file a side photo as back and report metrics against the
+wrong view.
 """
 from __future__ import annotations
 
@@ -30,6 +32,7 @@ from posture_ai.lab.geometry_engine import view_likelihood
 
 __all__ = [
     "BACK_LIKE_MIN_VISIBILITY",
+    "BACK_MIN_PAIR_SEPARATION",
     "BACK_SYMMETRY_TOLERANCE",
     "ViewAssignment",
     "assign_view",
@@ -43,7 +46,9 @@ BACK_SYMMETRY_TOLERANCE = 0.12
 #: overlap on the x axis; a back view shows them as two separate sides.
 BACK_MIN_PAIR_SEPARATION = 0.12
 
-_FACE_POINTS = ("nose", "left_ear", "right_ear")
+#: In a back view the nose is never visible; the ears may be (seen from behind).
+_BACK_HIDDEN_POINT = "nose"
+_EAR_PAIR = ("left_ear", "right_ear")
 _PAIRS = (("left_shoulder", "right_shoulder"), ("left_hip", "right_hip"))
 
 
@@ -80,10 +85,14 @@ def _pair(landmarks: LandmarkSet, left: str, right: str) -> Optional[tuple]:
 
 
 def is_back_like(landmarks: Optional[LandmarkSet], *, tolerance: float = BACK_SYMMETRY_TOLERANCE) -> bool:
-    """Face hidden, both shoulders and hips visible on both sides, roughly even."""
+    """Nose hidden, ears agreeing, both sides of shoulders and hips visible and even."""
     if landmarks is None:
         return False
-    if any(landmarks.visible(name, BACK_LIKE_MIN_VISIBILITY) is not None for name in _FACE_POINTS):
+    if landmarks.visible(_BACK_HIDDEN_POINT, BACK_LIKE_MIN_VISIBILITY) is not None:
+        return False
+    # One visible ear and one hidden ear is a rotation, not a back view.
+    ears = [landmarks.visible(name, BACK_LIKE_MIN_VISIBILITY) is not None for name in _EAR_PAIR]
+    if ears[0] != ears[1]:
         return False
     for left, right in _PAIRS:
         pair = _pair(landmarks, left, right)
@@ -124,6 +133,17 @@ def assign_view(
             likelihood="not_determinable",
             reason_fa="نقاط بدن پیدا نشد؛ نما را خودت انتخاب کن.",
         )
+    # The back rule is checked first: the lab's likelihood heuristic treats visible
+    # ears as a *front* cue, and in a back view the ears often are visible while the
+    # nose is not. A visible nose always wins, because ``is_back_like`` requires the
+    # nose to be hidden.
+    if guess in {"front_like", "possibly_side_or_rotated"} and is_back_like(landmarks):
+        return ViewAssignment(
+            view="back",
+            confidence=0.7,
+            likelihood=guess,
+            reason_fa="چهره (بینی) دیده نمی‌شود ولی هر دو شانه و هر دو لگن متقارن‌اند (نمای پشت).",
+        )
     if guess == "front_like":
         return ViewAssignment(
             view="front",
@@ -132,13 +152,6 @@ def assign_view(
             reason_fa="سر و هر دو شانه روبه‌رو دیده می‌شوند.",
         )
     if guess == "possibly_side_or_rotated":
-        if is_back_like(landmarks):
-            return ViewAssignment(
-                view="back",
-                confidence=0.7,
-                likelihood=guess,
-                reason_fa="چهره دیده نمی‌شود ولی هر دو شانه و هر دو لگن متقارن‌اند (نمای پشت).",
-            )
         return ViewAssignment(
             view="side",
             confidence=0.6,

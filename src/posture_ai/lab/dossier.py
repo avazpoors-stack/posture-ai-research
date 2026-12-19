@@ -602,7 +602,11 @@ def build_posture_section(capture_set, aggregate_fn=None) -> dict:  # noqa: ANN0
                 name_fa=item.name_fa,
                 value=item.value if item.status.value == "EVALUATED" else None,
                 unit=item.unit,
-                reason_fa=_reason_sentence(item),
+                reason_fa=(
+                    _reason_sentence(item)
+                    if _metric_status(item.status.value) != "valid"
+                    else None
+                ),
             )
         )
     views = sorted(reports)
@@ -618,13 +622,34 @@ def build_posture_section(capture_set, aggregate_fn=None) -> dict:  # noqa: ANN0
     }
 
 
-def _reason_sentence(item) -> str:  # noqa: ANN001 - AggregatedMetric
-    from posture_ai.lab.multiview.messages import message_for
+def _is_persian(text: str) -> bool:
+    return any("\u0600" <= char <= "\u06ff" for char in text)
 
-    if item.reason:
-        return message_for(str(item.reason))
+
+def _reason_sentence(item) -> str:  # noqa: ANN001 - AggregatedMetric
+    """Reader-facing reason for a metric that has no number.
+
+    Three kinds of ``reason`` reach this point and each must stay itself: a lab
+    message code (``pose_backend_error:RuntimeError``), a catalog sentence that is
+    already Persian (the K0x entries), and ``view_not_provided`` — which used to
+    fall through to the framing message «این تصویر برای تحلیل مناسب نیست» and
+    blame the photo for a view that was simply never taken.
+    """
+    from posture_ai.lab.multiview.messages import GUESS_LABEL_FA, MESSAGE_FA, message_for
+
+    reason = str(item.reason or "").strip()
+    required = getattr(item, "required_view", None)
+    view_fa = GUESS_LABEL_FA.get(getattr(required, "value", required) or "", "لازم")
+    if reason == "view_not_provided":
+        return f"{view_fa} در این جلسه عکس نداشت؛ برای این شاخص عددی ساخته نشد."
+    if reason in MESSAGE_FA:
+        return MESSAGE_FA[reason]
+    if reason and _is_persian(reason):
+        return reason
+    if reason:
+        return message_for(reason)
     if item.status.value == "UNSUPPORTED_VIEW":
-        return "نمای لازم برای این شاخص در جلسه نبود؛ عددی ساخته نشد."
+        return f"{view_fa} در این جلسه عکس نداشت؛ برای این شاخص عددی ساخته نشد."
     return "این شاخص در این جلسه ارزیابی نشد."
 
 

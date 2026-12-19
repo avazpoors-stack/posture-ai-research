@@ -2650,7 +2650,7 @@ function oneRenderDossier() {
     const value = row.status === 'valid' && row.value !== null && row.value !== undefined
       ? oneFarsi(Number(row.value).toFixed(1)) + ' ' + (ONE_UNIT_FA[row.unit] || row.unit || '')
       : 'ارزیابی نشد';
-    return '<div class="one-row"><span>' + esc(row.measurement_id || '') + '</span><div>' + esc(row.name_fa || '') +
+    return '<div class="one-row"><span>' + esc(row.id || row.measurement_id || '') + '</span><div>' + esc(row.name_fa || '') +
       (row.status === 'valid' ? '' : '<div class="hint">' + esc(row.reason_fa || 'داده‌ای برای این شاخص نبود.') + '</div>') +
       '</div><span>' + value + '</span></div>';
   }).join('');

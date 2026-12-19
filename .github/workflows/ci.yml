@@ -44,10 +44,16 @@ jobs:
         run: python tools/check_p1_specification_gate.py
       - name: Enforce lab isolation gate
         run: python tools/check_lab_isolation.py
+      - name: Validate coach policy and narration guardrails
+        run: python tools/check_coach_policy.py
       - name: Validate dataset manifest and licences
         run: python tools/validate_dataset.py
       - name: Validate expert-dataset protocol
         run: python tools/check_expert_protocol.py
+      - name: Gate the on-device LLM bridge (Kotlin/Dart contract)
+        run: python tools/check_local_llm_android.py
+      - name: Run the local LLM harness checks
+        run: python tools/local_llm_harness.py guard
       - name: Run tests
         run: python -m pytest -q --tb=short 2>&1 | tee pytest-output.log
       - name: Surface failing tests as annotations

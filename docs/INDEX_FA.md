@@ -65,6 +65,23 @@
 | [`../datasets/expert/protocol.json`](../datasets/expert/protocol.json) | پروتکل مجموعهٔ متخصص به‌صورت ماشین‌خوان |
 | [`../datasets/expert/schema.json`](../datasets/expert/schema.json) | اسکیمای برچسب مجموعهٔ متخصص |
 
+## ۶. برنامهٔ تمرینی و مدل زبانی (مسیر محصولی)
+
+| سند | پاسخ به |
+|---|---|
+| [`COACH_V1_FA.md`](COACH_V1_FA.md) | برنامهٔ تمرینی چطور ساخته می‌شود، چه ایمنی‌ای دارد و چه چیزی نیست؟ |
+| [`COACH_LLM_FA.md`](COACH_LLM_FA.md) | مدل زبانی سبک چطور محلی اجرا می‌شود، چه گاردریل‌هایی دارد و اپلیکیشن چطور به آن وصل شود؟ |
+| [`BADANE_INTEGRATION_FA.md`](BADANE_INTEGRATION_FA.md) | اپ «بدنه» چه دارد، چه چیزی برای اتصال مربی کم است و فازهای اتصال چیست؟ |
+| [`BADANE_PHASES_STATUS_FA.md`](BADANE_PHASES_STATUS_FA.md) | کدام فاز اتصال بدنه انجام شده و شاهدش کجاست؟ |
+| [`COACH_TRAINEE_PRIVACY_FA.md`](COACH_TRAINEE_PRIVACY_FA.md) | مربی دقیقاً چه چیزی از شاگرد می‌بیند و چه چیزی هرگز نمی‌بیند؟ |
+| [`DEDICATED_ANALYSIS_FA.md`](DEDICATED_ANALYSIS_FA.md) | سه تحلیل اختصاصی پاسچر چیست، کدامش واقعاً سنجیده می‌شود و کدام صادقانه «سنجیده نمی‌شود»؟ |
+
+## ۷. تست و سلامت کد
+
+| سند | پاسخ به |
+|---|---|
+| [`COLAB_TEST_FA.md`](COLAB_TEST_FA.md) | تست کلی اپ (Flutter/بک‌اند/موتور) در Google Colab چطور اجرا می‌شود و چه چیزی را اثبات می‌کند؟ |
+
 ## قاعدهٔ مستندات
 
 - هر سند محصولی باید جملهٔ «ابزار تشخیص پزشکی نیست» را داشته باشد.

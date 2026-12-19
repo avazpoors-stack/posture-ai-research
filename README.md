@@ -28,6 +28,8 @@ Posture AI دیگر فقط یک پروتکل عکس‌برداری یا یک ب�
 
 قرارداد مشترک هر سه مسیر: **عدم جعل داده، عدم صفرگذاری مقدار ناموجود، ثبت دلیل `not_assessable`، و نگه‌داشتن دادهٔ خام بیرون از Git.**
 
+> **مسیر محصولی (جدا از سه مسیر پژوهشی):** بستهٔ `coach/` برنامهٔ تمرینی قاعده‌محور می‌سازد و می‌تواند خلاصه را با یک مدل زبانی محلی و سبک بازنویسی کند. این مسیر هیچ شاخصی را فعال نمی‌کند، برنامهٔ درمانی نمی‌سازد و در Gateهای P2–P6 دخالت ندارد.
+
 > **تفاوت «پیاده‌سازی آزمایشی» و «عبور از Gate رسمی»:** وجود SQLite و رابط کاربری در Lab به معنی کامل‌شدن P2 رسمی نیست. P2 تا P6 همچنان Gateهای علمی جداگانه دارند و در این README هیچ‌کدام گذرانده‌شده اعلام نمی‌شوند.
 
 ## وضعیت واقعی اجزا
@@ -57,6 +59,7 @@ Posture AI دیگر فقط یک پروتکل عکس‌برداری یا یک ب�
 | ثبت عکس‌های Pilot در ویندوز | [اجرای Capture](#۱-capture-و-pilot-در-ویندوز) |
 | تحلیل پژوهشی یک عکس | [Single-Image Lab](#۲-single-image-lab) |
 | بازتولید مسیر ارزیابی دیتاست | [Evaluation و Data](#۳-evaluation-و-data) |
+| ساخت برنامهٔ تمرینی از پاسچر + هدف | [مربی برنامهٔ تمرینی](#۴-مربی-برنامهٔ-تمرینی-coach-v1) |
 | مشارکت در کد | [کیفیت و CI](#کیفیت-توسعه-و-ci) و [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ## نصب پایه
@@ -204,6 +207,31 @@ python tools/prepare_training_export.py \
 
 وضعیت دقیق اجراها و اعداد در مستندات هر گام ثبت شده است؛ جزئیات در [فهرست مستندات](docs/INDEX_FA.md).
 
+## ۴. مربی برنامهٔ تمرینی (Coach v1)
+
+لایهٔ محصولی «بدنه»: از هدف، سطح، تجهیزات، روزهای هفته و زمان جلسه یک برنامهٔ هفتگی می‌سازد؛ گزارش پاسچر آزمایشگاه اختیاری است و فقط انتخاب متغیرهای تمرین را تغییر می‌دهد — بدون ادعای اصلاح وضعیت.
+
+```bash
+# CLI: خروجی Markdown در ترمینال
+python tools/run_coach_program.py --profile examples/coach_profile.example.json
+
+# با گزارش پاسچر و متن توضیحی (مدل محلی اختیاری)
+python tools/run_coach_program.py --profile profile.json --posture lab_report.json \
+  --narrative --out ~/coach-outputs
+
+# رابط وب
+python -m posture_ai.lab.web_ui     # http://127.0.0.1:8000/coach
+```
+
+مدل زبانی پیش‌فرض **خاموش** است و برنامه بدون آن کامل کار می‌کند. برای فعال‌کردن یک مدل سبک محلی (Ollama / llama.cpp / MediaPipe):
+
+```bash
+POSTURE_AI_LLM_BACKEND=ollama POSTURE_AI_LLM_MODEL=qwen3:0.6b \
+  python -m posture_ai.lab.web_ui
+```
+
+مدل فقط خلاصه و یادداشت را بازنویسی می‌کند؛ هر عدد، ادعای درمانی یا لینک در خروجی مدل رد می‌شود و متن قالبی جای آن می‌آید. جزئیات: [`COACH_V1_FA.md`](docs/COACH_V1_FA.md) و [`COACH_LLM_FA.md`](docs/COACH_LLM_FA.md).
+
 ## خروجی مجاز و غیرمجاز
 
 | خروجی فعلی | وضعیت |
@@ -226,6 +254,7 @@ src/posture_ai/
 ├── storage/         annotation، audit، sample registry و export
 ├── ui/              Capture Intake و import محلی
 ├── pilot/           خلاصه‌سازی Pilot
+├── coach/           برنامهٔ تمرینی قاعده‌محور + لایهٔ مدل زبانی محلی (جدا از Gateها)
 └── lab/             آزمایشگاه ایزولهٔ تک‌عکس
     ├── image_service.py
     ├── pose_engine.py
@@ -271,6 +300,7 @@ python tools/check_p1_specification_gate.py
 python tools/check_lab_isolation.py
 python tools/validate_dataset.py
 python tools/check_expert_protocol.py
+python tools/check_coach_policy.py
 python -m pytest -q
 ```
 
@@ -292,6 +322,8 @@ python -m pytest -q
 | چرا همین حالا آموزش نمی‌دهیم و چه چیزی لازم است؟ | [`LAB_TRAINING_READINESS_FA.md`](docs/LAB_TRAINING_READINESS_FA.md) |
 | لباس گشاد یا مانتو چه اثری دارد؟ | [`LAB_CLOTHING_OCCLUSION_FA.md`](docs/LAB_CLOTHING_OCCLUSION_FA.md) |
 | ارتقای چندنمایی از کجا شروع شد و چه چیزی هنوز ساخته نشده؟ | [`MULTIVIEW_AUDIT_FA.md`](docs/MULTIVIEW_AUDIT_FA.md) · [`MULTIVIEW_ARCHITECTURE_FA.md`](docs/MULTIVIEW_ARCHITECTURE_FA.md) |
+| برنامهٔ تمرینی چطور ساخته می‌شود و چه محدودیتی دارد؟ | [`COACH_V1_FA.md`](docs/COACH_V1_FA.md) |
+| مدل زبانی سبک چطور و با چه گاردریلی اجرا می‌شود؟ | [`COACH_LLM_FA.md`](docs/COACH_LLM_FA.md) |
 | سیاست نگهداری و حذف داده چیست؟ | [`data_handling.md`](docs/data_handling.md) |
 | فهرست کامل اسناد | [`INDEX_FA.md`](docs/INDEX_FA.md) |
 

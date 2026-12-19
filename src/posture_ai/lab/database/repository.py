@@ -457,6 +457,168 @@ class LabRepository:
                 ),
             )
 
+    # -- dossiers and programs (v7) ---------------------------------------
+    def save_person(self, person_key: str, *, name: Optional[str] = None, notes: Optional[str] = None) -> str:
+        """Create or update one person row. The name stays local, by design."""
+        key = str(person_key or "").strip()
+        if not key:
+            raise ValueError("person_key is required")
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO people(person_key, name, created_at, notes) VALUES(?,?,?,?) "
+                "ON CONFLICT(person_key) DO UPDATE SET "
+                "name = COALESCE(excluded.name, people.name), "
+                "notes = COALESCE(excluded.notes, people.notes)",
+                (key, name, _now(), notes),
+            )
+        return key
+
+    def get_person(self, person_key: str) -> Optional[dict]:
+        row = self.connection.execute("SELECT * FROM people WHERE person_key = ?", (person_key,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def save_dossier(self, dossier) -> str:  # noqa: ANN001 - posture_ai.lab.dossier.Dossier
+        """Insert or update one dossier, with its captures, in one transaction."""
+        payload = dossier.as_dict()
+        content = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        digest = dossier.content_sha256()
+        person = dossier.person
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO people(person_key, name, created_at) VALUES(?,?,?) "
+                "ON CONFLICT(person_key) DO UPDATE SET name = COALESCE(excluded.name, people.name)",
+                (person.person_key, person.name or None, _now()),
+            )
+            connection.execute(
+                "INSERT INTO dossiers(dossier_id, person_key, created_at, updated_at, schema_version,"
+                " content_json, content_sha256) VALUES(?,?,?,?,?,?,?) "
+                "ON CONFLICT(dossier_id) DO UPDATE SET "
+                "person_key = excluded.person_key, updated_at = excluded.updated_at, "
+                "schema_version = excluded.schema_version, content_json = excluded.content_json, "
+                "content_sha256 = excluded.content_sha256",
+                (
+                    dossier.dossier_id,
+                    person.person_key,
+                    dossier.created_at or _now(),
+                    dossier.updated_at or _now(),
+                    dossier.schema_version,
+                    content,
+                    digest,
+                ),
+            )
+            connection.execute("DELETE FROM dossier_captures WHERE dossier_id = ?", (dossier.dossier_id,))
+            for capture in dossier.captures:
+                connection.execute(
+                    "INSERT INTO dossier_captures(dossier_id, capture_id, view, view_source, run_id, state,"
+                    " quality_status, is_representative, sha256) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (
+                        dossier.dossier_id,
+                        capture.capture_id,
+                        capture.view,
+                        capture.view_source,
+                        capture.run_id,
+                        capture.state,
+                        capture.quality_status,
+                        1 if capture.is_representative else 0,
+                        capture.sha256,
+                    ),
+                )
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (_now(), "dossier_saved", "dossier", dossier.dossier_id, json.dumps({"sha256": digest})),
+            )
+        return dossier.dossier_id
+
+    def get_dossier(self, dossier_id: str):  # noqa: ANN201 - Dossier | None
+        from posture_ai.lab.dossier import Dossier
+
+        row = self.connection.execute("SELECT * FROM dossiers WHERE dossier_id = ?", (dossier_id,)).fetchone()
+        if row is None:
+            return None
+        return Dossier.from_dict(json.loads(row["content_json"]))
+
+    def find_dossier_by_hash(self, content_sha256: str) -> Optional[str]:
+        row = self.connection.execute(
+            "SELECT dossier_id FROM dossiers WHERE content_sha256 = ?", (content_sha256,)
+        ).fetchone()
+        return row[0] if row else None
+
+    def list_dossiers(self, limit: int = 50) -> list[dict]:
+        """Reader-facing index: ids, timestamps, the anonymous key, never the name."""
+        rows = self.connection.execute(
+            "SELECT d.dossier_id, d.person_key, d.created_at, d.updated_at, d.content_sha256,"
+            " (SELECT COUNT(*) FROM dossier_captures c WHERE c.dossier_id = d.dossier_id) AS captures,"
+            " (SELECT COUNT(*) FROM program_runs p WHERE p.dossier_id = d.dossier_id) AS programs"
+            " FROM dossiers d ORDER BY d.updated_at DESC LIMIT ?",
+            (int(limit),),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def delete_dossier(self, dossier_id: str) -> bool:
+        """Cascades to captures and programs; an audit row records the deletion."""
+        with self.transaction() as connection:
+            cursor = connection.execute("DELETE FROM dossiers WHERE dossier_id = ?", (dossier_id,))
+            deleted = cursor.rowcount > 0
+            if deleted:
+                connection.execute(
+                    "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                    (_now(), "dossier_deleted", "dossier", dossier_id, json.dumps({})),
+                )
+        return deleted
+
+    def link_session_to_dossier(self, session_id: str, dossier_id: str) -> bool:
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                "UPDATE multiview_sessions SET dossier_id = ? WHERE session_id = ?", (dossier_id, session_id)
+            )
+        return cursor.rowcount > 0
+
+    def save_program(self, dossier_id: str, program, *, inputs_sha256: str = "") -> str:  # noqa: ANN001
+        """Store one program run; the same dossier always yields the same id."""
+        payload = program.as_dict()
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO program_runs(program_id, dossier_id, created_at, seed, status, inputs_sha256,"
+                " program_json) VALUES(?,?,?,?,?,?,?) "
+                "ON CONFLICT(program_id) DO UPDATE SET "
+                "status = excluded.status, program_json = excluded.program_json, "
+                "inputs_sha256 = excluded.inputs_sha256",
+                (
+                    program.program_id,
+                    dossier_id,
+                    _now(),
+                    int(program.seed),
+                    program.status.value,
+                    inputs_sha256,
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                ),
+            )
+        return program.program_id
+
+    def get_program(self, program_id: str) -> Optional[dict]:
+        row = self.connection.execute(
+            "SELECT * FROM program_runs WHERE program_id = ?", (program_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        payload = dict(row)
+        payload["program"] = json.loads(payload.pop("program_json"))
+        return payload
+
+    def list_programs(self, dossier_id: str) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT program_id, created_at, status, seed FROM program_runs WHERE dossier_id = ?"
+            " ORDER BY created_at DESC",
+            (dossier_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def dossier_capture_hashes(self, dossier_id: str) -> tuple[str, ...]:
+        rows = self.connection.execute(
+            "SELECT sha256 FROM dossier_captures WHERE dossier_id = ? ORDER BY capture_id", (dossier_id,)
+        ).fetchall()
+        return tuple(row[0] for row in rows)
+
     def audit(self, event: str, entity: str = "", entity_id: str = "", details: Optional[dict] = None) -> None:
         with self.transaction() as connection:
             connection.execute(
@@ -560,6 +722,8 @@ class LabRepository:
         if table not in {
             "analysis_runs", "image_metadata", "pose_landmarks", "measurements",
             "vision_observations", "model_versions", "dataset_samples", "test_results", "audit_events",
+            "people", "dossiers", "dossier_captures", "program_runs", "multiview_sessions",
+            "multiview_views", "multiview_metrics",
         }:
             raise ValueError(f"unknown table: {table}")
         return int(self.connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])

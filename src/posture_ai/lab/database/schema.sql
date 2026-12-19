@@ -126,7 +126,8 @@ CREATE TABLE IF NOT EXISTS multiview_sessions (
     created_at    TEXT NOT NULL,
     lab_version   TEXT NOT NULL,
     summary_json  TEXT,
-    coverage_json TEXT
+    coverage_json TEXT,
+    dossier_id    TEXT   -- v7: which dossier this session fed (NULL until saved)
 );
 
 CREATE TABLE IF NOT EXISTS multiview_views (
@@ -156,3 +157,55 @@ CREATE TABLE IF NOT EXISTS multiview_metrics (
 CREATE INDEX IF NOT EXISTS idx_runs_created ON analysis_runs(created_at);
 CREATE INDEX IF NOT EXISTS idx_vision_run ON vision_observations(run_id);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events(created_at);
+
+-- ---------------------------------------------------------------------------
+-- v7 (one-path pipeline, additive): person -> dossier -> program.
+-- A dossier stores its own canonical JSON and hash; a capture row keeps only the
+-- image hash, never the image. Deleting a dossier cascades to its captures and
+-- its programs.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS people (
+    person_key TEXT PRIMARY KEY,
+    name       TEXT,
+    created_at TEXT NOT NULL,
+    notes      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS dossiers (
+    dossier_id     TEXT PRIMARY KEY,
+    person_key     TEXT REFERENCES people(person_key),
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL,
+    schema_version TEXT NOT NULL,
+    content_json   TEXT NOT NULL,
+    content_sha256 TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dossier_captures (
+    dossier_id        TEXT NOT NULL REFERENCES dossiers(dossier_id) ON DELETE CASCADE,
+    capture_id        TEXT NOT NULL,
+    view              TEXT NOT NULL,
+    view_source       TEXT,
+    run_id            TEXT REFERENCES analysis_runs(run_id),
+    state             TEXT,
+    quality_status    TEXT,
+    is_representative INTEGER NOT NULL DEFAULT 0,
+    sha256            TEXT NOT NULL,
+    PRIMARY KEY (dossier_id, capture_id)
+);
+
+CREATE TABLE IF NOT EXISTS program_runs (
+    program_id    TEXT PRIMARY KEY,
+    dossier_id    TEXT NOT NULL REFERENCES dossiers(dossier_id) ON DELETE CASCADE,
+    created_at    TEXT NOT NULL,
+    seed          INTEGER NOT NULL,
+    status        TEXT NOT NULL,
+    inputs_sha256 TEXT NOT NULL,
+    program_json  TEXT NOT NULL,
+    narrative_json TEXT,
+    llm_model     TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_dossiers_person ON dossiers(person_key);
+CREATE INDEX IF NOT EXISTS idx_dossier_captures_hash ON dossier_captures(sha256);
+CREATE INDEX IF NOT EXISTS idx_program_runs_dossier ON program_runs(dossier_id);

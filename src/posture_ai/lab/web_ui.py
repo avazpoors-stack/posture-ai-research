@@ -63,6 +63,13 @@ from posture_ai.lab.silhouette_engine import (
     silhouette_image,
 )
 from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict
+from posture_ai.lab.capture_set import (
+    CaptureLimitReached,
+    CaptureSet,
+    CaptureSetStore,
+    load_capture_policy,
+)
+from posture_ai.lab.dossier import Dossier, DossierError, dossier_from_capture_set
 
 # 64 MB of JSON room: a 32 MB photo becomes ~43 MB once base64-encoded.
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
@@ -645,6 +652,235 @@ def multiview_save_payload(payload: dict) -> dict:
     return {"session_id": session_id, "stored_session_id": stored}
 
 
+# --------------------------------------------------------------------------- #
+# One path: photos -> dossier -> storage -> program (plan phases 1-4)
+# --------------------------------------------------------------------------- #
+CAPTURE_SETS = CaptureSetStore()
+
+#: Where dossiers live. The operator can point this at any file; the default is
+#: outside the repository's tracked files (see .gitignore).
+DEFAULT_DOSSIER_DB = "data/lab/posture_lab.sqlite"
+
+
+def _dossier_db_path(payload: Optional[dict] = None) -> str:
+    requested = (payload or {}).get("db_path")
+    if isinstance(requested, str) and requested.strip():
+        return requested.strip()
+    return os.environ.get("POSTURE_AI_LAB_DB") or DEFAULT_DOSSIER_DB
+
+
+def _repository(payload: Optional[dict] = None):  # noqa: ANN201 - LabRepository
+    from posture_ai.lab.database import LabRepository
+
+    return LabRepository(_dossier_db_path(payload))
+
+
+def capture_start_payload(payload: Optional[dict] = None) -> dict:
+    """A new capture session; the soft caps come from the policy file."""
+    policy = load_capture_policy()
+    capture_set = CAPTURE_SETS.create(policy=policy)
+    return {
+        "set_id": capture_set.set_id,
+        "created_at": capture_set.created_at,
+        "caps": {
+            "soft_cap_total": capture_set.soft_cap_total,
+            "soft_cap_per_view": capture_set.soft_cap_per_view,
+            "on_cap": policy.get("on_cap", "reject"),
+        },
+        "steps_fa": ["عکس‌ها", "تحلیل هر عکس", "پرونده و ذخیره", "برنامهٔ تمرینی"],
+    }
+
+
+def _require_set(payload: dict) -> CaptureSet:
+    set_id = payload.get("set_id")
+    if not isinstance(set_id, str) or not set_id:
+        raise ImageRejected("missing_set")
+    capture_set = CAPTURE_SETS.get(set_id)
+    if capture_set is None:
+        raise ImageRejected("set_not_found")
+    return capture_set
+
+
+def capture_add_payload(payload: dict) -> dict:
+    """Add one photo to a session. The image is decoded, then dropped from disk."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    raw = _decode_image(payload)
+    view = payload.get("view")
+    if view in ("", None):
+        view = None
+    elif view not in {item.value for item in ViewName}:
+        raise ImageRejected("unknown_view")
+    try:
+        entry, warnings = capture_set.add(raw, view=view)
+    except CaptureLimitReached as exc:
+        raise ImageRejected(str(exc).split(":", 1)[0]) from exc
+    return {
+        "set_id": capture_set.set_id,
+        "capture": entry.as_dict(),
+        "warnings_fa": list(warnings),
+        "summary": capture_set.summary(),
+    }
+
+
+def capture_analyze_payload(payload: dict, *, pose_backend=None) -> dict:  # noqa: ANN001
+    """Analyse every queued photo of the session, then name the representatives."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    use_vision = payload.get("use_vision")
+    use_vision = True if use_vision is None else bool(use_vision)
+    vision_factory = None
+    if use_vision:
+        try:
+            client = create_vision_client(backend=payload.get("vision_backend") or None)
+        except Exception:  # a broken runtime must not stop the geometry
+            client = None
+        if client is not None:
+            vision_factory = lambda view: vision_stage(client, view)  # noqa: E731
+    summary = capture_set.analyze(
+        pose_backend=pose_backend or create_pose_engine(),
+        vision_factory=vision_factory,
+    )
+    return {"set_id": capture_set.set_id, "summary": summary}
+
+
+def capture_view_payload(payload: dict) -> dict:
+    """Manual view override; the photo is re-analysed on the next analyze call."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    capture_id = payload.get("capture_id")
+    view = payload.get("view")
+    if not isinstance(capture_id, str) or not capture_id:
+        raise ImageRejected("missing_capture")
+    if view not in {item.value for item in ViewName}:
+        raise ImageRejected("unknown_view")
+    try:
+        entry = capture_set.set_view(capture_id, view)
+    except KeyError as exc:
+        raise ImageRejected("capture_not_found") from exc
+    except CaptureLimitReached as exc:
+        raise ImageRejected(str(exc).split(":", 1)[0]) from exc
+    return {"set_id": capture_set.set_id, "capture": entry.as_dict(), "summary": capture_set.summary()}
+
+
+def capture_remove_payload(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    capture_id = payload.get("capture_id")
+    if not isinstance(capture_id, str) or not capture_id:
+        raise ImageRejected("missing_capture")
+    removed = capture_set.remove(capture_id)
+    return {"set_id": capture_set.set_id, "removed": removed, "summary": capture_set.summary()}
+
+
+def dossier_build_payload(payload: dict, *, save: Optional[bool] = None) -> dict:
+    """Build the dossier from a session (or from a posted dossier) and store it.
+
+    Two shapes are accepted, on purpose:
+
+    * ``{"set_id": ..., "person": ..., "goals": ..., "safety": ..., "context": ...}``
+      — the normal path, dossier built from the analysed photos;
+    * ``{"dossier": {...}}`` — a complete dossier from a client or a tool.
+    """
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    if isinstance(payload.get("dossier"), dict):
+        try:
+            dossier = Dossier.from_dict(payload["dossier"])
+        except DossierError as exc:
+            raise ImageRejected(f"invalid_dossier:{exc}") from exc
+    else:
+        capture_set = _require_set(payload)
+        try:
+            dossier = dossier_from_capture_set(
+                capture_set,
+                person=payload.get("person") or {"person_key": ""},
+                goals=payload.get("goals") or {},
+                safety=payload.get("safety") or {},
+                context=payload.get("context") or {},
+                dossier_id=payload.get("dossier_id") or "",
+            )
+        except DossierError as exc:
+            raise ImageRejected(f"invalid_dossier:{exc}") from exc
+    should_save = bool(payload.get("save", True)) if save is None else save
+    stored = False
+    if should_save:
+        with _repository(payload) as repository:
+            repository.save_dossier(dossier)
+        stored = True
+    return {
+        "dossier": dossier.as_dict(),
+        "dossier_id": dossier.dossier_id,
+        "content_sha256": dossier.content_sha256(),
+        "posture_source": dossier.posture.get("source"),
+        "metrics": dossier.posture.get("metrics", []),
+        "dispersion_fa": dossier.posture.get("dispersion_fa", []),
+        "notes_fa": list(dossier.notes_fa()),
+        "referral_fa": list(dossier.referral_fa()),
+        "saved": stored,
+    }
+
+
+def dossier_program_payload(payload: dict) -> dict:
+    """Build (and store) the program for a saved dossier — no second form."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    dossier_id = payload.get("dossier_id")
+    if not isinstance(dossier_id, str) or not dossier_id:
+        raise ImageRejected("missing_dossier")
+    with _repository(payload) as repository:
+        dossier = repository.get_dossier(dossier_id)
+        if dossier is None:
+            raise ImageRejected("dossier_not_found")
+        from posture_ai.lab.program import build_program_from_dossier, render_program_html_fa, render_program_markdown_fa
+
+        program = build_program_from_dossier(dossier)
+        repository.save_program(dossier_id, program, inputs_sha256=dossier.content_sha256())
+    return {
+        "dossier_id": dossier_id,
+        "program_id": program.program_id,
+        "status": program.status.value,
+        "status_label_fa": program.status_label_fa,
+        "program": program.as_dict(),
+        "markdown": render_program_markdown_fa(program),
+        "html": render_program_html_fa(program),
+        "withheld_reason_fa": list(program.withheld_reason_fa),
+        "withheld_actions_fa": list(program.withheld_actions_fa),
+        "safety_fa": list(program.safety_fa),
+        "dossier_referral_fa": list(program.dossier_referral_fa),
+    }
+
+
+def dossier_get_payload(dossier_id: str, *, show_name: bool = False) -> dict:
+    if not dossier_id:
+        raise ImageRejected("missing_dossier")
+    with _repository() as repository:
+        dossier = repository.get_dossier(dossier_id)
+        if dossier is None:
+            raise ImageRejected("dossier_not_found")
+        programs = repository.list_programs(dossier_id)
+    return {
+        "dossier": dossier.for_export(show_name=show_name),
+        "dossier_id": dossier.dossier_id,
+        "content_sha256": dossier.content_sha256(),
+        "programs": programs,
+        "notes_fa": list(dossier.notes_fa()),
+        "referral_fa": list(dossier.referral_fa()),
+    }
+
+
+def dossier_delete_payload(dossier_id: str) -> dict:
+    if not dossier_id:
+        raise ImageRejected("missing_dossier")
+    with _repository() as repository:
+        deleted = repository.delete_dossier(dossier_id)
+    return {"dossier_id": dossier_id, "deleted": deleted}
+
+
 class LabRequestHandler(BaseHTTPRequestHandler):
     server_version = "PostureAILab/0.1"
 
@@ -689,6 +925,27 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._json(200, history(limit))
         elif path == "/api/notice":
             self._json(200, {"notice_fa": LAB_NOTICE_FA, "version": LAB_VERSION})
+        elif path.startswith("/api/dossier/"):
+            dossier_id = path[len("/api/dossier/") :].strip("/")
+            try:
+                self._json(200, dossier_get_payload(dossier_id))
+            except ImageRejected as exc:
+                status = 404 if str(exc) == "dossier_not_found" else 400
+                self._json(status, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+            except Exception as exc:  # a storage bug must not leak a stack trace
+                self._json(500, {"error": "dossier_read_failed", "message_fa": f"خواندن پرونده انجام نشد ({type(exc).__name__})."})
+        elif path == "/api/capture/policy":
+            policy = load_capture_policy()
+            self._json(
+                200,
+                {
+                    "policy": policy,
+                    "caps": {
+                        "soft_cap_total": policy.get("soft_cap_total"),
+                        "soft_cap_per_view": policy.get("soft_cap_per_view"),
+                    },
+                },
+            )
         else:
             self._json(404, {"error": "not_found"})
 
@@ -701,6 +958,13 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/multiview/view",
             "/api/multiview/report",
             "/api/multiview/save",
+            "/api/capture/set",
+            "/api/capture/add",
+            "/api/capture/analyze",
+            "/api/capture/view",
+            "/api/capture/remove",
+            "/api/dossier",
+            "/api/dossier/program",
         }:
             self._json(404, {"error": "not_found"})
             return
@@ -728,12 +992,39 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, multiview_report_payload(payload))
             elif path == "/api/multiview/save":
                 self._json(200, multiview_save_payload(payload))
+            elif path == "/api/capture/set":
+                self._json(200, capture_start_payload(payload))
+            elif path == "/api/capture/add":
+                self._json(200, capture_add_payload(payload))
+            elif path == "/api/capture/analyze":
+                self._json(200, capture_analyze_payload(payload))
+            elif path == "/api/capture/view":
+                self._json(200, capture_view_payload(payload))
+            elif path == "/api/capture/remove":
+                self._json(200, capture_remove_payload(payload))
+            elif path == "/api/dossier":
+                self._json(200, dossier_build_payload(payload))
+            elif path == "/api/dossier/program":
+                self._json(200, dossier_program_payload(payload))
             else:
                 self._json(200, analyze_payload(payload))
         except ImageRejected as exc:
             self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
         except Exception as exc:  # keep the UI alive; never echo image data
             self._json(500, {"error": "analysis_failed", "message_fa": f"تحلیل انجام نشد ({type(exc).__name__})."})
+
+    def do_DELETE(self) -> None:  # noqa: N802 - stdlib naming
+        path = self.path.split("?", 1)[0]
+        if not path.startswith("/api/dossier/"):
+            self._json(404, {"error": "not_found"})
+            return
+        dossier_id = path[len("/api/dossier/") :].strip("/")
+        try:
+            self._json(200, dossier_delete_payload(dossier_id))
+        except ImageRejected as exc:
+            self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+        except Exception as exc:
+            self._json(500, {"error": "dossier_delete_failed", "message_fa": f"حذف پرونده انجام نشد ({type(exc).__name__})."})
 
     def log_message(self, fmt: str, *args) -> None:  # noqa: A003
         # Deliberately minimal: no query strings, no image content, no identifiers.
@@ -753,6 +1044,14 @@ _IMAGE_ERRORS_FA = {
     "session_not_found": "جلسهٔ ارزیابی منقضی شده است؛ لطفاً از ابتدا شروع کنید.",
     "save_unavailable": "ذخیره‌سازی در این نسخه فعال نیست؛ گزارش را دانلود کنید.",
     "unknown_vision_backend": "روش انتخاب‌شده برای مدل بینایی معتبر نیست.",
+    "missing_set": "جلسهٔ عکس مشخص نشده است؛ صفحه را دوباره باز کنید.",
+    "set_not_found": "جلسهٔ عکس پیدا نشد؛ از گام ۱ دوباره شروع کنید.",
+    "soft_cap_total": "این جلسه به سقف نرم عکس رسیده است؛ سقف در فایل سیاست عکس قابل تغییر است.",
+    "soft_cap_view": "این نما به سقف نرم عکس رسیده است؛ سقف در فایل سیاست عکس قابل تغییر است.",
+    "missing_capture": "عکس انتخاب نشده است.",
+    "capture_not_found": "این عکس در جلسه نیست.",
+    "missing_dossier": "پرونده مشخص نشده است.",
+    "dossier_not_found": "پروندهٔ ذخیره‌شده پیدا نشد.",
 }
 
 

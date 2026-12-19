@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "6"
+SCHEMA_VERSION = "7"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -91,6 +91,24 @@ def _upgrade_to_v6(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE multiview_metrics ADD COLUMN {name} {kind}")
 
 
+V7_TABLES = ("people", "dossiers", "dossier_captures", "program_runs")
+
+
+def _upgrade_to_v7(connection: sqlite3.Connection) -> None:
+    """Dossier/program tables (v7) plus one optional column on saved sessions.
+
+    The tables themselves come from ``schema.sql`` (``CREATE TABLE IF NOT
+    EXISTS``); this function only has to add the column that an older database
+    cannot have. Nothing is dropped and no row is rewritten.
+    """
+    existing = _columns(connection, "multiview_sessions")
+    if "dossier_id" not in existing:
+        connection.execute("ALTER TABLE multiview_sessions ADD COLUMN dossier_id TEXT")
+    missing = [name for name in V7_TABLES if not _columns(connection, name)]
+    if missing:  # a database whose schema script predates v7 and was never re-run
+        raise RuntimeError(f"schema v7 tables missing: {', '.join(missing)}")
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -99,6 +117,7 @@ def migrate(connection: sqlite3.Connection) -> str:
     _upgrade_to_v4(connection)
     _upgrade_to_v5(connection)
     _upgrade_to_v6(connection)
+    _upgrade_to_v7(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

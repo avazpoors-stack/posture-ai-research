@@ -21,6 +21,7 @@ from posture_ai.lab.assessment_engine import occlusion_block
 from posture_ai.lab.contracts import (
     OBSERVED_VISIBILITY_MIN,
     ImageQuality,
+    PoseEstimate,
     QualityStatus,
     QUALITY_ORDER,
     StageQuality,
@@ -181,12 +182,17 @@ def analyze_view(
     pose_backend: Optional[PoseBackend] = None,
     policy: Optional[dict] = None,
     vision: Optional[Callable[[bytes], object]] = None,
+    pose_estimate: Optional[PoseEstimate] = None,
 ) -> ViewReport:
     """Analyse one capture for one view. Never raises for a bad photo.
 
     ``vision`` is an injected stage (see ``multiview.vision.vision_stage``). The
     engine never imports a model client and never creates one: with no stage, no
     vision is requested at all, which is the default path.
+
+    ``pose_estimate`` lets a caller that already extracted the landmarks (the
+    N-photo capture set needs them to guess the view) reuse them instead of paying
+    for a second pose pass over the same bytes.
     """
     if not isinstance(view, ViewName):
         raise TypeError("view must be a ViewName")
@@ -230,13 +236,16 @@ def analyze_view(
 
     backend = pose_backend or create_pose_engine()
     pose_error: Optional[str] = None
-    try:
-        pose = backend.extract(image_bytes)
-    except Exception as exc:  # a backend bug must not take the whole session down
-        pose = None
-        # Swallowing this silently would let the app say «پردازش ناموفق» and hide
-        # a real defect; the stage record and the warning keep it visible.
-        pose_error = f"pose_backend_error:{type(exc).__name__}"
+    if pose_estimate is not None:
+        pose = pose_estimate
+    else:
+        try:
+            pose = backend.extract(image_bytes)
+        except Exception as exc:  # a backend bug must not take the whole session down
+            pose = None
+            # Swallowing this silently would let the app say «پردازش ناموفق» and hide
+            # a real defect; the stage record and the warning keep it visible.
+            pose_error = f"pose_backend_error:{type(exc).__name__}"
     if pose is None:
         return _report(
             view,

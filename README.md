@@ -49,7 +49,19 @@ python -m posture_ai.lab.web_ui
 صفحهٔ فارسی، آپلود عکس، نمایش نقاط روی تصویر، گزارش قابل چاپ و جادوگر سه‌نما (جلو/جانبی/پشت) در همین رابط است.
 در ویندوز می‌توانید `Launch_Lab.bat` را اجرا کنید؛ همان دستور را اجرا و مرورگر را باز می‌کند.
 
-### ۲) تحلیل تک‌عکس از خط فرمان
+### ۲) مسیر واحد: عکس‌ها → پرونده → برنامه (تازه)
+
+```bash
+# هر تعداد عکس؛ تکراری‌ها نادیده گرفته می‌شوند، سقف نرم ۱۲ عکس است
+python tools/run_pipeline.py ~/photos/*.jpg \
+    --person-key p_01 --goal corrective --days 3 \
+    --out ~/posture-ai-outputs/run1 --save
+```
+
+نام نمایشی به‌صورت محلی می‌ماند، تصویر در دیتابیس نوشته نمی‌شود (فقط `sha256`)، و برنامه از
+همان پرونده ساخته می‌شود. شرح کامل: [`docs/DOSSIER_AND_PROGRAM_FA.md`](docs/DOSSIER_AND_PROGRAM_FA.md).
+
+### ۳) تحلیل تک‌عکس از خط فرمان
 
 ```bash
 # اگر مدل بینایی محلی نصب باشد، برنامه خودش صدایش می‌زند؛ برای اجرای فقط-هندسی:
@@ -116,6 +128,11 @@ router = create_posture_router(max_image_bytes=32 * 1024 * 1024)
 | Qwen | خودکار: اگر Ollama / سرور llama.cpp / مدل درون‌برنامه‌ای در دسترس باشد خودش صدا زده می‌شود (`POSTURE_AI_LAB_VISION_BACKEND=auto`)؛ ادعای اجرای واقعی فقط با `tools/verify_qwen.py` |
 | قالب عکس | JPEG/MPO، PNG، WEBP، HEIC/HEIF (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF |
 | سقف حجم | ۳۲ مگابایت برای هر عکس (`POSTURE_AI_LAB_MAX_IMAGE_BYTES`) و ۸۰ مگاپیکسل (`POSTURE_AI_LAB_MAX_PIXELS`)؛ بالاتر از آن پیام فارسی روشن می‌دهد |
+| مسیر واحد | `POST /api/capture/{set,add,analyze,view,remove}` → `POST /api/dossier` → `GET|DELETE /api/dossier/{id}` → `POST /api/dossier/{id}/program` |
+| پرونده | یک شخص، یک پرونده؛ `dossier_id` + `content_sha256`؛ نام نمایشی در خروجی بیرونی پنهان است |
+| سقف عکس | نرم: ۱۲ عکس در کل و ۴ برای هر نما، از `configs/lab_capture_policy.json`؛ عکس تکراری (`sha256`) دوباره تحلیل نمی‌شود |
+| برنامهٔ تمرینی | قاعده‌محور و تکرارپذیر (`prog_<hash>`)، بدون LLM؛ پرچم قرمز ⇒ `withheld_for_safety` بدون هیچ روز تمرین |
+| دیتابیس | SQLite نسخهٔ **۷**: `people`, `dossiers`, `dossier_captures`, `program_runs` |
 | آموزش مدل | انجام نشده؛ هیچ threshold برای «بهتر شدن» تنظیم نمی‌شود |
 
 ## تست و گیت‌ها

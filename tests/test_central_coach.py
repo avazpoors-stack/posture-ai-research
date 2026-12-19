@@ -690,3 +690,108 @@ def test_every_delivery_path_goes_through_the_coach(tmp_path, monkeypatch):
     source = (ROOT / "tools" / "run_pipeline.py").read_text(encoding="utf-8")
     assert "plan_program(" in source
     assert "build_program_from_dossier(" not in source
+
+
+# ---------------------------------------------------------------------------
+# privacy: the profile and the explanations are the person's, and they can go
+# ---------------------------------------------------------------------------
+def test_the_stored_profile_keeps_its_fingerprint(coach, repo):
+    result = coach.plan("health")
+    row = repo.connection.execute(
+        "SELECT fingerprint FROM coach_profiles WHERE person_key = ?", ("p_coach",)
+    ).fetchone()
+    assert row is not None and row[0]
+    assert row[0] == result.profile.fingerprint()
+
+
+def test_deleting_one_dossier_takes_its_decisions_and_keeps_the_rest(repo):
+    first = CentralCoach(make_dossier(person_key="p_two"), repository=repo, now="2026-12-01T00:00:00+00:00")
+    healthy = first.plan("health")
+    other_dossier = make_dossier(person_key="p_two")
+    second = CentralCoach(other_dossier, repository=repo, now="2026-12-02T00:00:00+00:00")
+    strength = second.switch_goal("strength")
+
+    assert repo.get_coach_decision(healthy.decision_id) is not None
+    repo.delete_dossier(healthy.program and healthy.brief.dossier_id)
+
+    assert repo.get_coach_decision(healthy.decision_id) is None, "a deleted dossier keeps no decision"
+    assert repo.get_coach_decision(strength.decision_id) is not None
+    profile = repo.get_coach_profile("p_two")
+    assert [row["goal"] for row in profile["goals"]] == ["strength"]
+
+
+def test_deleting_a_person_erases_every_coaching_row(repo):
+    coach = CentralCoach(make_dossier(person_key="p_erase"), repository=repo, now="2026-12-01T00:00:00+00:00")
+    result = coach.plan("hypertrophy")
+    assert repo.get_coach_decision(result.decision_id) is not None
+
+    counts = repo.delete_person("p_erase")
+    assert counts["dossiers"] >= 1 and counts["decisions"] >= 1 and counts["profiles"] == 1
+    assert repo.get_coach_profile("p_erase") is None
+    assert repo.decisions_for_person("p_erase") == []
+    assert repo.programs_for_person("p_erase") == []
+    assert repo.get_person("p_erase") is None
+
+    # Nothing of the person's text survives anywhere in the file.
+    dump = "\n".join(repo.connection.iterdump())
+    assert "p_erase" not in dump.replace("person_deleted", "")
+    assert "چرا این برنامه" not in dump
+
+
+def test_http_can_forget_a_person(server):
+    dossier_id = _saved_dossier(server, "p_forget")
+    _post_json(server, f"/api/dossier/{dossier_id}/program", {"goal": "health"})
+    assert _get_json(server, "/api/coach/p_forget")["profile"]["person_key"] == "p_forget"
+
+    import json
+    import urllib.request
+
+    request = urllib.request.Request(server + "/api/coach/p_forget", method="DELETE")
+    with urllib.request.urlopen(request) as response:  # noqa: S310
+        body = json.loads(response.read().decode("utf-8"))
+    assert body["deleted"] is True
+    assert body["profiles"] == 1
+
+    import urllib.error
+
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        _get_json(server, "/api/coach/p_forget")
+    assert excinfo.value.code == 404
+
+
+# ---------------------------------------------------------------------------
+# exports answer "why" too
+# ---------------------------------------------------------------------------
+def test_the_downloaded_program_carries_the_why_sheet(coach):
+    result = coach.plan("strength", persist=False)
+    from posture_ai.lab.program import render_program_html_fa, render_program_markdown_fa
+
+    markdown = result.explanation.attach_markdown(render_program_markdown_fa(result.program))
+    html_body = result.explanation.attach_html(render_program_html_fa(result.program))
+    assert "چرا این برنامه" in markdown
+    assert markdown.index("چرا این برنامه") > markdown.index("برنامهٔ تمرینی")
+    assert "why-sheet" in html_body
+    assert "<script" not in html_body.lower(), "the sheet must not inject markup"
+    # the sheet is escaped text, not raw markdown-to-html
+    assert "**هدف:**" in html_body
+
+
+def test_the_http_program_payload_ships_the_sheet_with_the_download(server):
+    dossier_id = _saved_dossier(server, "p_sheet")
+    payload = _post_json(server, f"/api/dossier/{dossier_id}/program", {"goal": "fat_loss"})
+    assert "چرا این برنامه" in payload["markdown"]
+    assert "why-sheet" in payload["html"]
+    assert payload["coach"]["explanation"]["goal"] == "fat_loss"
+
+
+def test_the_options_endpoint_is_served_over_http(server):
+    payload = _get_json(server, "/api/options")
+    assert [goal["value"] for goal in payload["goals"]] == [
+        "health",
+        "corrective",
+        "general_fitness",
+        "fat_loss",
+        "hypertrophy",
+        "strength",
+    ]
+    assert payload["red_flags"] and payload["reported"]

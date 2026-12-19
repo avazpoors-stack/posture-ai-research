@@ -163,6 +163,7 @@ class CentralCoach:
                 days_per_week=merged.days_per_week,
                 session_minutes=merged.session_minutes,
                 limitations=merged.limitations,
+                medical_clearance=merged.medical_clearance,
                 include_posture_emphasis=merged.include_posture_emphasis,
                 goals=stored.goals,
                 created_at=stored.created_at or self._now,

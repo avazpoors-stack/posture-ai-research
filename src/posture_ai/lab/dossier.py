@@ -20,6 +20,11 @@ import json
 from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Optional
 
+from posture_ai.lab.program.policy import (
+    RED_FLAGS,
+    RED_FLAG_CODES,
+    normalize_red_flags,
+)
 from posture_ai.lab.program.text import fa_digits
 from posture_ai.lab.program.vocabulary import (
     CHILD_SCREENING_ITEMS,
@@ -232,6 +237,13 @@ class SafetySection:
     medical_clearance: bool = False
     notes_fa: tuple[str, ...] = ()
 
+    def __post_init__(self) -> None:
+        flags = normalize_red_flags(self.red_flags)
+        unknown = [code for code in flags if code not in RED_FLAG_CODES]
+        if unknown:
+            raise DossierError("پرچم ناشناخته در بخش ایمنی: " + "، ".join(unknown))
+        object.__setattr__(self, "red_flags", flags)
+
     def as_dict(self) -> dict:
         return {
             "red_flags": list(self.red_flags),
@@ -245,8 +257,17 @@ class SafetySection:
             return cls()
         if not isinstance(data, dict):
             raise DossierError("بخش ایمنی معتبر نیست.")
+        flags = normalize_red_flags(data.get("red_flags") or ())
+        unknown = [code for code in flags if code not in RED_FLAG_CODES]
+        if unknown:
+            labels = "، ".join(RED_FLAGS[code]["label_fa"] for code in unknown if code in RED_FLAGS)
+            raise DossierError(
+                "این مورد در فهرست پرچم‌های ایمنی نیست: "
+                + (labels or "، ".join(unknown))
+                + ". از فهرست پرچم‌های فرم یکی را انتخاب کن."
+            )
         return cls(
-            red_flags=_clean_tuple(data.get("red_flags")),
+            red_flags=flags,
             medical_clearance=bool(data.get("medical_clearance", False)),
             notes_fa=_clean_tuple(data.get("notes_fa")),
         )

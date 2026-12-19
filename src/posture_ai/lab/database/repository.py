@@ -5,6 +5,7 @@ no ORM. It stores derived data and provenance only — never image bytes.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -556,16 +557,129 @@ class LabRepository:
         return [dict(row) for row in rows]
 
     def delete_dossier(self, dossier_id: str) -> bool:
-        """Cascades to captures and programs; an audit row records the deletion."""
+        """Cascades to captures and programs, and takes its coaching rows with it.
+
+        The person keeps the rest of their history: decisions and goal records that
+        belong to *this* dossier are removed, everything else stays.
+        """
         with self.transaction() as connection:
+            row = connection.execute(
+                "SELECT person_key FROM dossiers WHERE dossier_id = ?", (dossier_id,)
+            ).fetchone()
+            person_key = row[0] if row else None
+            program_ids = {
+                item[0]
+                for item in connection.execute(
+                    "SELECT program_id FROM program_runs WHERE dossier_id = ?", (dossier_id,)
+                ).fetchall()
+            }
             cursor = connection.execute("DELETE FROM dossiers WHERE dossier_id = ?", (dossier_id,))
             deleted = cursor.rowcount > 0
             if deleted:
                 connection.execute(
+                    "DELETE FROM coach_decisions WHERE dossier_id = ?", (dossier_id,)
+                )
+                for program_id in program_ids:
+                    connection.execute(
+                        "DELETE FROM coach_decisions WHERE program_id = ?", (program_id,)
+                    )
+                if person_key:
+                    self._prune_profile_goals(connection, person_key)
+                connection.execute(
                     "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
-                    (_now(), "dossier_deleted", "dossier", dossier_id, json.dumps({})),
+                    (
+                        _now(),
+                        "dossier_deleted",
+                        "dossier",
+                        dossier_id,
+                        json.dumps({"programs": len(program_ids)}, ensure_ascii=False),
+                    ),
                 )
         return deleted
+
+    def _prune_profile_goals(self, connection, person_key: str) -> None:  # noqa: ANN001
+        """Drop goal records whose program is gone; keep every other fact."""
+        row = connection.execute(
+            "SELECT profile_json FROM coach_profiles WHERE person_key = ?", (person_key,)
+        ).fetchone()
+        if row is None:
+            return
+        profile = json.loads(row[0])
+        alive = {
+            item[0]
+            for item in connection.execute(
+                "SELECT p.program_id FROM program_runs p JOIN dossiers d ON d.dossier_id = p.dossier_id"
+                " WHERE d.person_key = ?",
+                (person_key,),
+            ).fetchall()
+        }
+        goals = [goal for goal in (profile.get("goals") or []) if goal.get("program_id") in alive]
+        profile["goals"] = goals
+        connection.execute(
+            "UPDATE coach_profiles SET profile_json = ? WHERE person_key = ?",
+            (json.dumps(profile, ensure_ascii=False, sort_keys=True), person_key),
+        )
+
+    def delete_person(self, person_key: str) -> dict:
+        """Erase one person: dossiers, programs, decisions, profile and the row.
+
+        This is the "forget me" operation. It is explicit and complete — there is no
+        copy of the profile or the explanations left behind.
+        """
+        person_key = str(person_key or "").strip()
+        if not person_key:
+            raise ValueError("person_key is required")
+        with self.transaction() as connection:
+            dossiers = [
+                item[0]
+                for item in connection.execute(
+                    "SELECT dossier_id FROM dossiers WHERE person_key = ?", (person_key,)
+                ).fetchall()
+            ]
+            programs = connection.execute(
+                "SELECT COUNT(*) FROM program_runs p JOIN dossiers d ON d.dossier_id = p.dossier_id"
+                " WHERE d.person_key = ?",
+                (person_key,),
+            ).fetchone()[0]
+            for dossier_id in dossiers:
+                connection.execute("DELETE FROM dossiers WHERE dossier_id = ?", (dossier_id,))
+            decisions = connection.execute(
+                "DELETE FROM coach_decisions WHERE person_key = ?", (person_key,)
+            ).rowcount
+            profiles = connection.execute(
+                "DELETE FROM coach_profiles WHERE person_key = ?", (person_key,)
+            ).rowcount
+            people = connection.execute(
+                "DELETE FROM people WHERE person_key = ?", (person_key,)
+            ).rowcount
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (
+                    _now(),
+                    "person_deleted",
+                    "person",
+                    # The audit row records that an erasure happened, not who: the
+                    # identifier itself must not survive the erasure.
+                    "sha256:" + hashlib.sha256(person_key.encode("utf-8")).hexdigest()[:16],
+                    json.dumps(
+                        {
+                            "dossiers": len(dossiers),
+                            "programs": int(programs or 0),
+                            "decisions": max(0, decisions),
+                            "profiles": max(0, profiles),
+                        },
+                        ensure_ascii=False,
+                    ),
+                ),
+            )
+        return {
+            "person_key": person_key,
+            "dossiers": len(dossiers),
+            "programs": int(programs or 0),
+            "decisions": max(0, decisions),
+            "profiles": max(0, profiles),
+            "people": max(0, people),
+        }
 
     def link_session_to_dossier(self, session_id: str, dossier_id: str) -> bool:
         with self.transaction() as connection:
@@ -619,8 +733,11 @@ class LabRepository:
             raise ValueError("person_key is required")
         now = _now()
         body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        fingerprint = ""
-        goals = payload.get("goals") or []
+        fingerprint = str(payload.get("fingerprint") or "")
+        if not fingerprint:
+            from posture_ai.lab.coach.profile import CoachProfile
+
+            fingerprint = CoachProfile.from_dict(payload).fingerprint()
         with self.transaction() as connection:
             connection.execute(
                 "INSERT INTO coach_profiles(person_key, created_at, updated_at, schema_version,"
@@ -633,13 +750,9 @@ class LabRepository:
                     str(payload.get("updated_at") or now),
                     str(payload.get("schema_version") or "1"),
                     body,
-                    str(payload.get("fingerprint") or fingerprint),
+                    fingerprint,
                 ),
             )
-            if not goals:
-                connection.execute(
-                    "UPDATE coach_profiles SET fingerprint = ? WHERE person_key = ?", ("", person_key)
-                )
         return person_key
 
     def get_coach_profile(self, person_key: str) -> Optional[dict]:

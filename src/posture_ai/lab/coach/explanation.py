@@ -11,6 +11,7 @@ claim, no treatment promise and no numbers the engine did not compute.
 """
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -53,6 +54,26 @@ class Explanation:
             "alternatives_fa": list(self.alternatives_fa),
             "limits_fa": list(self.limits_fa),
         }
+
+    def attach_markdown(self, program_markdown: str) -> str:
+        """The program's markdown, followed by the sheet. Downloads carry both."""
+        return program_markdown.rstrip() + "\n\n---\n\n" + self.markdown_fa()
+
+    def attach_html(self, program_html: str) -> str:
+        """The program's HTML plus the sheet as escaped pre-formatted text.
+
+        The sheet is markdown; escaping it keeps the guarantee that no text from a
+        strategy can become markup in the delivered document.
+        """
+        body = self.markdown_fa()
+        if body.startswith("# "):
+            body = body.split("\n", 1)[1].lstrip("\n") if "\n" in body else body
+        return (
+            program_html.rstrip()
+            + '\n<section class="why-sheet" dir="rtl">\n<h2>چرا این برنامه؟</h2>\n<pre>'
+            + html.escape(body)
+            + "</pre>\n</section>\n"
+        )
 
     def markdown_fa(self) -> str:
         lines = [

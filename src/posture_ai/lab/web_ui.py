@@ -74,7 +74,7 @@ from posture_ai.lab.dossier import Dossier, DossierError, dossier_from_capture_s
 
 # 64 MB of JSON room: a 32 MB photo becomes ~43 MB once base64-encoded.
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
-PAGE = ""  # assigned below
+PAGE = ""  # assigned below: the HTML template with the policy options injected
 
 #: The three ways the vision model can be reached, in the order the UI lists them.
 VISION_BACKENDS = ("auto", "ollama", "llama_server", "transformers")
@@ -826,9 +826,22 @@ def dossier_build_payload(payload: dict, *, save: Optional[bool] = None) -> dict
     }
 
 
-def _program_response(dossier_id: str, program, *, stored: bool, coach=None) -> dict:  # noqa: ANN001
+def _program_response(
+    dossier_id: str,
+    program,  # noqa: ANN001
+    *,
+    stored: bool,
+    coach=None,
+    explanation=None,  # noqa: ANN001
+) -> dict:
     from posture_ai.lab.program import render_program_html_fa, render_program_markdown_fa
 
+    markdown = render_program_markdown_fa(program)
+    html_body = render_program_html_fa(program)
+    if explanation is not None:
+        # The printed or downloaded program answers "why" too, not only the screen.
+        markdown = explanation.attach_markdown(markdown)
+        html_body = explanation.attach_html(html_body)
     payload = {
         "stored": stored,
         "dossier_id": dossier_id,
@@ -836,8 +849,8 @@ def _program_response(dossier_id: str, program, *, stored: bool, coach=None) -> 
         "status": program.status.value,
         "status_label_fa": program.status_label_fa,
         "program": program.as_dict(),
-        "markdown": render_program_markdown_fa(program),
-        "html": render_program_html_fa(program),
+        "markdown": markdown,
+        "html": html_body,
         "withheld_reason_fa": list(program.withheld_reason_fa),
         "withheld_actions_fa": list(program.withheld_actions_fa),
         "safety_fa": list(program.safety_fa),
@@ -920,7 +933,20 @@ def dossier_program_for(
         result.program,
         stored=stored,
         coach=_coach_response(result),
+        explanation=result.explanation,
     )
+
+
+def person_delete_payload(person_key: str, *, payload: Optional[dict] = None) -> dict:
+    """Forget one person completely: dossiers, programs, decisions and profile."""
+    person_key = str(person_key or "").strip()
+    if not person_key:
+        raise ImageRejected("missing_person")
+    with _repository(payload) as repository:
+        if repository.get_person(person_key) is None and repository.get_coach_profile(person_key) is None:
+            raise ImageRejected("person_not_found")
+        result = repository.delete_person(person_key)
+    return {"deleted": True, **result}
 
 
 def coach_profile_payload(person_key: str, *, payload: Optional[dict] = None) -> dict:
@@ -1051,6 +1077,10 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                     except ValueError:
                         limit = 10
             self._json(200, history(limit))
+        elif path == "/api/options":
+            from posture_ai.lab.options import lab_form_options
+
+            self._json(200, lab_form_options())
         elif path == "/api/notice":
             self._json(200, {"notice_fa": LAB_NOTICE_FA, "version": LAB_VERSION})
         elif path == "/api/dossier":
@@ -1187,8 +1217,17 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_DELETE(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
-        if not path.startswith("/api/dossier/"):
+        if not path.startswith(("/api/dossier/", "/api/coach/")):
             self._json(404, {"error": "not_found"})
+            return
+        if path.startswith("/api/coach/"):
+            person_key = path[len("/api/coach/") :].strip("/")
+            try:
+                self._json(200, person_delete_payload(person_key))
+            except ImageRejected as exc:
+                self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+            except Exception as exc:
+                self._json(500, {"error": "person_delete_failed", "message_fa": f"حذف پروندهٔ شخص انجام نشد ({type(exc).__name__})."})
             return
         dossier_id = path[len("/api/dossier/") :].strip("/")
         try:
@@ -1485,58 +1524,24 @@ PAGE = r"""<!DOCTYPE html>
         <label>کد شخص (بی‌نام) <input id="onePersonKey" value="p_01" autocomplete="off"></label>
         <label>نام نمایشی (اختیاری) <input id="oneName" autocomplete="off"></label>
         <label>گروه سنی
-          <select id="oneAgeBand">
-            <option value="teen_13_17">۱۳ تا ۱۷ سال</option>
-            <option value="adult_18_39" selected>۱۸ تا ۳۹ سال</option>
-            <option value="adult_40_59">۴۰ تا ۵۹ سال</option>
-            <option value="adult_60_plus">۶۰ سال و بیشتر</option>
-          </select>
+          <select id="oneAgeBand"></select>
         </label>
         <label>قد (سانتی‌متر) <input id="oneHeight" type="number" min="120" max="220" step="1" placeholder="۱۷۵"></label>
         <label>وزن (کیلوگرم) <input id="oneWeight" type="number" min="35" max="200" step="0.5" placeholder="۷۰"></label>
         <label>هدف
-          <select id="oneGoal">
-            <option value="health" selected>سلامت عمومی</option>
-            <option value="corrective">تمرین اصلاحی</option>
-            <option value="strength">قدرت</option>
-            <option value="endurance">استقامت</option>
-            <option value="weight_loss">کاهش وزن</option>
-            <option value="mobility">تحرک</option>
-            <option value="sport">ورزش تخصصی</option>
-          </select>
+          <select id="oneGoal"></select>
         </label>
         <label>سطح
-          <select id="oneExperience">
-            <option value="beginner" selected>مبتدی</option>
-            <option value="intermediate">متوسط</option>
-            <option value="advanced">پیشرفته</option>
-          </select>
+          <select id="oneExperience"></select>
         </label>
         <label>روز در هفته
-          <select id="oneDays">
-            <option value="2">۲</option>
-            <option value="3" selected>۳</option>
-            <option value="4">۴</option>
-            <option value="5">۵</option>
-            <option value="6">۶</option>
-          </select>
+          <select id="oneDays"></select>
         </label>
         <label>مدت هر جلسه (دقیقه)
-          <select id="oneMinutes">
-            <option value="30">۳۰</option>
-            <option value="45" selected>۴۵</option>
-            <option value="60">۶۰</option>
-            <option value="75">۷۵</option>
-            <option value="90">۹۰</option>
-          </select>
+          <select id="oneMinutes"></select>
         </label>
         <label>تجهیزات
-          <select id="oneEquipment">
-            <option value="bodyweight" selected>وزن بدن</option>
-            <option value="dumbbells">دمبل</option>
-            <option value="bands">کش تمرینی</option>
-            <option value="full_gym">باشگاه کامل</option>
-          </select>
+          <select id="oneEquipment"></select>
         </label>
       </div>
       <fieldset class="stack">
@@ -2627,25 +2632,34 @@ const ONE_STATE_FA = {
   queued: 'در صف', analyzing: 'در حال تحلیل', accepted: 'پذیرفته شد', needs_retake: 'نیاز به عکس دوباره',
   failed: 'تحلیل نشد', duplicate: 'تکراری', unassigned: 'نما انتخاب نشده'
 };
-const ONE_RED_FLAGS = [
-  ['chest_pain', 'درد قفسهٔ سینه در فعالیت'],
-  ['dizziness', 'سرگیجه یا غش'],
-  ['unexplained_weight_loss', 'کاهش وزن بی‌دلیل'],
-  ['night_pain', 'درد شبانهٔ مداوم'],
-  ['numbness', 'بی‌حسی یا ضعف پیش‌رونده'],
-  ['recent_surgery', 'جراحی اخیر ستون فقرات'],
-  ['pregnancy', 'بارداری'],
-  ['fever', 'تب یا عفونت فعال']
-];
+// فرم فقط همان چیزی را نشان می‌دهد که سیاست موتور می‌پذیرد؛ فهرست دستی ندارد.
+const LAB_OPTIONS = __LAB_OPTIONS__;
+const ONE_RED_FLAGS = LAB_OPTIONS.red_flags.map((item) => [
+  item.value, item.label_fa + (item.hint_fa ? ' — ' + item.hint_fa : '')
+]);
 const ONE_UNIT_FA = { degrees: 'درجه', ratio: 'نسبت', percent: 'درصد', cm: 'سانتی‌متر', mm: 'میلی‌متر', px: 'پیکسل' };
-const ONE_REPORTED = [
-  ['vitamin_d_low', 'کمبود ویتامین D'],
-  ['anemia', 'کم‌خونی'],
-  ['diabetes', 'دیابت'],
-  ['hypertension', 'فشار خون بالا'],
-  ['thyroid', 'مشکل تیروئید'],
-  ['osteoporosis', 'پوکی استخوان']
-];
+const ONE_REPORTED = LAB_OPTIONS.reported.map((item) => [item.value, item.label_fa]);
+
+function oneFillSelect(id, options, selected) {
+  const select = $(id);
+  if (!select) return;
+  select.innerHTML = options.map((item) => {
+    const value = typeof item === 'object' ? item.value : item;
+    const label = typeof item === 'object' ? item.label_fa : oneFarsi(item);
+    const active = String(value) === String(selected) ? ' selected' : '';
+    return '<option value="' + esc(String(value)) + '"' + active + '>' + esc(String(label)) + '</option>';
+  }).join('');
+}
+
+function oneFillForm() {
+  const defaults = LAB_OPTIONS.defaults || {};
+  oneFillSelect('oneGoal', LAB_OPTIONS.goals, defaults.goal);
+  oneFillSelect('oneExperience', LAB_OPTIONS.experience, defaults.experience);
+  oneFillSelect('oneEquipment', LAB_OPTIONS.equipment, defaults.equipment);
+  oneFillSelect('oneAgeBand', LAB_OPTIONS.age_bands, defaults.age_band);
+  oneFillSelect('oneDays', LAB_OPTIONS.days_per_week, defaults.days_per_week);
+  oneFillSelect('oneMinutes', LAB_OPTIONS.session_minutes, defaults.session_minutes);
+}
 
 function oneShow(step) {
   document.querySelectorAll('#onePane > section[data-step]').forEach((section) => {
@@ -3099,6 +3113,7 @@ document.querySelectorAll('.mode').forEach((button) => {
   });
 });
 
+oneFillForm();
 oneChecks('oneRedFlags', ONE_RED_FLAGS, 'oneRedFlag');
 oneChecks('oneReported', ONE_REPORTED, 'oneReported');
 oneShow(1);
@@ -3185,6 +3200,24 @@ mvRenderGuides();
 </body>
 </html>
 """
+
+
+def page_with_options(template: str) -> str:
+    """The page, with the form vocabulary generated from the policy tables.
+
+    The JSON is injected into the template at import time (not at request time):
+    the same page bytes are served for every request, and a test can read ``PAGE``
+    to prove the form offers exactly what the engine accepts.
+    """
+    from posture_ai.lab.options import lab_form_options
+
+    return template.replace(
+        "__LAB_OPTIONS__", json.dumps(lab_form_options(), ensure_ascii=False)
+    )
+
+
+PAGE = page_with_options(PAGE)
+
 
 
 if __name__ == "__main__":

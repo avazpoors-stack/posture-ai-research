@@ -160,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.out:
         out_dir = _guard_out(Path(args.out))
         out_dir.mkdir(parents=True, exist_ok=True)
-        markdown = render_program_markdown_fa(program)
+        markdown = result.explanation.attach_markdown(render_program_markdown_fa(program))
         (out_dir / "dossier.json").write_text(
             json.dumps(dossier.for_export(), ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
         )
@@ -172,7 +172,9 @@ def main(argv: list[str] | None = None) -> int:
         (out_dir / "coach.json").write_text(
             json.dumps(result.as_dict(), ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
         )
-        (out_dir / "program.html").write_text(render_program_html_fa(program), encoding="utf-8")
+        (out_dir / "program.html").write_text(
+            result.explanation.attach_html(render_program_html_fa(program)), encoding="utf-8"
+        )
         (out_dir / "analysis.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
         )

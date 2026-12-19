@@ -58,7 +58,8 @@ def test_the_full_path_produces_one_document_with_the_five_statuses(tmp_path):
     document = build_unified_report(fusion, views, session_id="s", generated_at="2026-12-01T09:30:00+00:00")
     html = render_unified_html_fa(document)
 
-    assert len(fusion.findings) == len(CATALOG) == 15
+    # S03 is catalogued as optional and is never merged into the fused set.
+    assert len(fusion.findings) == len([spec for spec in CATALOG if not spec.optional]) == 15
     assert len(document.metrics) == 15
     assert {metric.status for metric in document.metrics} <= set(AssessmentStatus)
     # a number exists only where the status says so

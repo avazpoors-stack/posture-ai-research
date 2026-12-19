@@ -35,6 +35,7 @@ from posture_ai.lab.web.assets import PAGE, STATIC_DIR, page_with_options
 from posture_ai.lab.web.capture_routes import (
     capture_add_payload,
     capture_analyze_payload,
+    capture_median_payload,
     capture_remove_payload,
     capture_start_payload,
     capture_view_payload,

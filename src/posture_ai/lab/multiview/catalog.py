@@ -18,6 +18,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from posture_ai.lab.multiview.head_shoulder import (
+    FORMULA as HEAD_SHOULDER_FORMULA,
+    LIMITATIONS as HEAD_SHOULDER_LIMITATIONS,
+    NAME_FA as HEAD_SHOULDER_NAME_FA,
+    REGISTRY_ID as HEAD_SHOULDER_REGISTRY_ID,
+    REGISTRY_STATUS as HEAD_SHOULDER_REGISTRY_STATUS,
+)
 from posture_ai.lab.geometry_engine import (
     BACK_MIRROR_LIMITATION,
     FRONT_VIEW_LANDMARKS,
@@ -70,6 +77,9 @@ class MetricSpec:
     registry_id: Optional[str] = None
     registry_status: str = "not_registered_display_only"
     implemented: bool = False
+    #: Optional metrics are computed only when a caller asks for them, so they are
+    #: catalogued but are not part of the default per-view set the engine returns.
+    optional: bool = False
     evaluable: bool = True
     not_evaluable_reason: Optional[str] = None
 
@@ -199,6 +209,19 @@ CATALOG: tuple[MetricSpec, ...] = (
         limitations=SIDE_PROXY_LIMITATION,
         implemented=True,
     ),
+    MetricSpec(
+        metric_id="S03",
+        name_fa=HEAD_SHOULDER_NAME_FA,
+        unit="degrees",
+        view=ViewName.SIDE,
+        required_landmarks=("left_ear", "left_shoulder", "right_ear", "right_shoulder"),
+        formula=HEAD_SHOULDER_FORMULA,
+        limitations=HEAD_SHOULDER_LIMITATIONS,
+        registry_id=HEAD_SHOULDER_REGISTRY_ID,
+        registry_status=HEAD_SHOULDER_REGISTRY_STATUS,
+        implemented=True,
+        optional=True,
+    ),
     # ---- permanently not evaluable from a still image ----------------------
     _not_evaluable("K01", "کیفوز", "degrees"),
     _not_evaluable("K02", "لوردوز", "degrees"),
@@ -241,7 +264,7 @@ def validate_catalog(catalog: tuple[MetricSpec, ...] = CATALOG) -> None:
     }
     for view, produced in engines.items():
         engine = {item.measurement_id: item for item in produced}
-        declared = {spec.metric_id: spec for spec in catalog if spec.view is view}
+        declared = {spec.metric_id: spec for spec in catalog if spec.view is view and not spec.optional}
         if set(engine) != set(declared):
             raise ValueError(
                 f"{view.value} metrics drifted: engine={sorted(engine)} catalog={sorted(declared)}"
@@ -268,6 +291,7 @@ def item_landmarks(metric_id: str) -> tuple[str, ...]:
         "B02": ("left_hip", "right_hip"),
         "S01": ("nose", "left_shoulder", "right_shoulder", "left_hip", "right_hip"),
         "S02": ("left_shoulder", "right_shoulder", "left_hip", "right_hip"),
+        "S03": ("left_ear", "left_shoulder", "right_ear", "right_shoulder"),
     }[metric_id]
 
 

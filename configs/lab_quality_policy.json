@@ -45,5 +45,9 @@
       "landmark_hull"
     ],
     "note": "No default backend is decided. fallback_backend is used only when a request names none, so that every request still runs exactly one method. The decision waits for tools/compare_segmentation_protocol.py on our own protocol photos."
+  },
+  "camera_tilt": {
+    "warn_above_deg": 3.0,
+    "note": "Deviation of the shoulder-to-hip midline from vertical, in degrees, above which the UI asks for a retake before the numbers are read. This is a quality prompt, not a validated limit, and it cannot separate a tilted phone from a leaning person. src/posture_ai/lab/multiview/robustness.py mirrors the value and a test keeps the two equal."
   }
 }

@@ -21,7 +21,7 @@ from posture_ai.lab.multiview import (
     SessionNotFound,
     ViewName,
 )
-from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN
+from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN, QualityStatus
 from posture_ai.lab.geometry_engine import FRONT_VIEW_LANDMARKS
 from posture_ai.lab.multiview.messages import (
     landmark_label_fa,
@@ -37,6 +37,8 @@ from .errors import MAX_UPLOAD_BYTES
 from . import state
 from .media_routes import VISION_BACKENDS
 from . import deps
+from posture_ai.lab.multiview.head_shoulder import ear_to_shoulder_angle
+from posture_ai.lab.multiview.robustness import camera_tilt, visible_side
 
 
 def _decode_image(payload: dict) -> bytes:
@@ -219,7 +221,17 @@ def _view_response(view: ViewName, report, *, vision_requested: bool = False) ->
         "vision": _vision_payload(report, requested=vision_requested),
         "warnings_fa": list(report.warnings),
         "limitations_fa": list(report.limitations),
+        "side_head_shoulder": _side_head_shoulder_payload(report) if view is ViewName.SIDE else None,
         "view_guess": report.view_guess,
+        # --- phase D: what the photo itself allows ------------------------------
+        # A tilted phone rotates every horizontal line, so this warning is placed
+        # next to the numbers rather than replacing them: it is a prompt to retake.
+        "camera_tilt": camera_tilt(
+            report.pose.landmarks if report.pose is not None else None
+        ).as_dict(),
+        "visible_side": visible_side(
+            report.pose.landmarks if report.pose is not None else None
+        ).as_dict(),
         # Developer appendix: internal codes, never shown in the reader copy.
         "technical": {
             "state": report.state.value,
@@ -241,6 +253,36 @@ def _view_response(view: ViewName, report, *, vision_requested: bool = False) ->
                 else None
             ),
         },
+    }
+
+
+def _side_head_shoulder_payload(report) -> dict:  # noqa: ANN001 - ViewReport
+    """S03, computed only for a side view, only above the q2 floor.
+
+    The measurement is kept out of ``measurements`` on purpose: the default
+    per-view set stays exactly what the engine returns, and this optional row is
+    labelled as optional everywhere it appears.
+    """
+    landmarks = report.pose.landmarks if report.pose is not None else None
+    quality = report.quality.status if report.quality is not None else None
+    allowed = quality in {QualityStatus.Q2_ACCEPTABLE, QualityStatus.Q3_PROTOCOL_COMPLIANT}
+    chosen = visible_side(landmarks)
+    measurement = ear_to_shoulder_angle(
+        landmarks,
+        side=chosen.side,
+        measurement_allowed=allowed,
+    )
+    return {
+        "id": measurement.measurement_id,
+        "name_fa": measurement.name_fa,
+        "unit": measurement.unit,
+        "unit_label_fa": UNIT_LABEL_FA.get(measurement.unit, measurement.unit),
+        "status": measurement.status.value,
+        "value": measurement.value,
+        "reason": measurement.reason,
+        "reason_fa": message_for(measurement.reason) if measurement.reason else "ارزیابی نشد.",
+        "limitations_fa": list(measurement.limitations),
+        "label_fa": "پراکسی دوبعدی؛ زاویهٔ ستون فقرات نیست",
     }
 
 

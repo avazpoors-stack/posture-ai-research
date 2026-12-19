@@ -45,6 +45,7 @@ from .capture_routes import (
     capture_add_payload,
     capture_analyze_payload,
     capture_remove_payload,
+    capture_median_payload,
     capture_start_payload,
     capture_view_payload,
 )
@@ -247,6 +248,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/capture/analyze",
             "/api/capture/view",
             "/api/capture/remove",
+            "/api/capture/median",
             "/api/dossier",
             "/api/dossier/program",
             "/api/coach/program",
@@ -305,6 +307,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, capture_view_payload(payload))
             elif path == "/api/capture/remove":
                 self._json(200, capture_remove_payload(payload))
+            elif path == "/api/capture/median":
+                self._json(200, capture_median_payload(payload))
             elif path == "/api/dossier":
                 self._json(200, dossier_build_payload(payload))
             elif path == "/api/dossier/program":

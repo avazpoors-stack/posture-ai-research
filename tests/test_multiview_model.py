@@ -146,6 +146,12 @@ def test_back_view_metrics_carry_the_mirroring_limitation():
 
 def test_side_view_metrics_are_ratios_not_spinal_angles():
     for spec in metrics_for_view(ViewName.SIDE):
+        if spec.optional:
+            # S03 carries degrees by design, and says in its own limitations that it
+            # is a two-dimensional proxy rather than a spinal angle.
+            assert spec.metric_id == "S03"
+            assert spec.limitations and "دوبعدی" in spec.limitations[0]
+            continue
         assert spec.unit == "ratio"
         assert any("ساژیتال" in item for item in spec.limitations), spec.metric_id
         assert "کیفوز" in " ".join(spec.limitations)

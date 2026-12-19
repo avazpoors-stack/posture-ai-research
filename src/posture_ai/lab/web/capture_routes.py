@@ -125,3 +125,71 @@ def capture_remove_payload(payload: dict) -> dict:
         raise ImageRejected("missing_capture")
     removed = capture_set.remove(capture_id)
     return {"set_id": capture_set.set_id, "removed": removed, "summary": capture_set.summary()}
+
+
+def capture_median_payload(payload: dict) -> dict:
+    """One view, several photos: median landmarks and the spread that produced them.
+
+    Only photos that reached the point of a usable report take part. The median is
+    taken over *landmark positions*, not over finished metric values, because an
+    outlying nose position must not be able to move a shoulder line through the
+    average of two numbers.
+    """
+    from posture_ai.lab.multiview.robustness import camera_tilt, median_landmarks, visible_side
+
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    capture_set = _require_set(payload)
+    view = str(payload.get("view") or "").strip()
+    if view not in {item.value for item in ViewName}:
+        raise ImageRejected("invalid_view")
+
+    sets = []
+    skipped: list[dict] = []
+    for entry in capture_set.entries:
+        if entry.view != view or entry.state != "accepted" or entry.report is None:
+            continue
+        pose = getattr(entry.report, "pose", None)
+        landmarks = getattr(pose, "landmarks", None) if pose is not None else None
+        if landmarks is None:
+            skipped.append({"capture_id": entry.capture_id, "reason": "no_landmarks"})
+            continue
+        sets.append(landmarks)
+
+    if not sets:
+        return {
+            "set_id": capture_set.set_id,
+            "view": view,
+            "n": 0,
+            "status": "no_usable_captures",
+            "status_fa": "برای این نما هنوز عکسی با نقاط بدن نداریم.",
+            "skipped": skipped,
+            "median": None,
+            "camera_tilt": None,
+            "visible_side": None,
+        }
+
+    merged = median_landmarks(sets)
+    quality_flags = [
+        entry.quality_status for entry in capture_set.entries if entry.view == view
+    ]
+    return {
+        "set_id": capture_set.set_id,
+        "view": view,
+        "n": merged.n,
+        "status": "ok" if merged.n >= 2 else "single_capture",
+        "status_fa": (
+            "میانهٔ نقطه‌های بدن از چند عکس ساخته شد؛ پراکندگی هر نقطه ثبت شده است."
+            if merged.n >= 2
+            else "فقط یک عکس قابل‌استفاده بود؛ میانه با یک عکس همان خودش است."
+        ),
+        "skipped": skipped,
+        "median": merged.as_dict(),
+        "camera_tilt": camera_tilt(merged.landmarks).as_dict(),
+        "visible_side": visible_side(merged.landmarks).as_dict(),
+        "quality": {
+            "flags": quality_flags,
+            "usable_for_median": "pass" in quality_flags,
+            "min_quality_fa": "تنها عکس‌های پذیرفته‌شده (q2 و بالاتر) در میانه شرکت می‌کنند.",
+        },
+    }

@@ -269,8 +269,16 @@ async function mvReview() {
       const where = result.failure
         ? '<div class="fail">متوقف در مرحلهٔ «' + esc(result.failure.label_fa) + '»</div>'
         : '';
+      // A tilted phone rotates every horizontal line, so this comes *before* the
+      // numbers rather than being quietly subtracted from them.
+      const tilt = result.camera_tilt || {};
+      const tiltHtml = tilt.warning
+        ? '<div class="fail">کجی دوربین: ' +
+          esc((tilt.reason_fa || []).slice(-1)[0] || 'دوربین تراز نیست؛ پیش از خواندن شاخص‌ها عکس را دوباره بگیر.') +
+          '</div>'
+        : '';
       return head + '<span class="badge ' + tone + '">' + esc(result.state_label_fa) + '</span></h3>' +
-        '<div class="hint">' + esc(message) + '</div>' + where +
+        '<div class="hint">' + esc(message) + '</div>' + where + tiltHtml +
         '<div class="row"><button data-mv-fix="' + view + '">اصلاح این تصویر</button></div></div>';
     }).join('');
     const coverage = mv.report && mv.report.coverage ? mv.report.coverage : {};

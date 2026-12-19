@@ -689,6 +689,11 @@ def metric_contracts() -> tuple[MetricContract, ...]:
     blocking = tuple(code for code, _status in reason_status_pairs())
     contracts = []
     for spec in CATALOG:
+        # Optional rows (S03) are catalogued and documented, but they are not part of
+        # the fused set: a session without a side view must not gain a row that only
+        # ever says "missing".
+        if spec.optional:
+            continue
         contracts.append(
             MetricContract(
                 metric_id=spec.metric_id,

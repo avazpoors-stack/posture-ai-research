@@ -73,9 +73,14 @@ def _visible_text(html: str) -> str:
 
 def test_every_catalogue_metric_appears_exactly_once_in_order(tmp_path):
     _, unified = build(three_views(tmp_path))
-    assert [metric.metric_id for metric in unified.metrics] == [spec.metric_id for spec in CATALOG]
+    # Optional rows (S03) are computed on request and stay out of the fused document.
+    assert [metric.metric_id for metric in unified.metrics] == [
+        spec.metric_id for spec in CATALOG if not spec.optional
+    ]
     html = html_of(unified)
     for spec in CATALOG:
+        if spec.optional:
+            continue
         assert html.count(f"<b>{spec.name_fa}</b>") >= 1
 
 

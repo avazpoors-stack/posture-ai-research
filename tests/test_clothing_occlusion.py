@@ -322,18 +322,7 @@ def test_exhibition_ui_never_requires_sportswear():
         assert forbidden not in template
 
 
-def test_exhibition_guide_explains_normal_clothing_and_occlusion():
-    guide = (ROOT / "docs" / "EXHIBITION_FA.md").read_text(encoding="utf-8")
-    assert "لباس معمولی" in guide
-    assert "not_assessable" in guide or "ارزیابی نشد" in guide
-    assert "تخمینی" in guide
-    for forbidden in ("لباس ورزشی اجباری", "پوشیدن لباس چسبان الزامی"):
-        assert forbidden not in guide
 
-
-# --------------------------------------------------------------------------- #
-# Persistence: the limitation survives in SQLite (schema v4)
-# --------------------------------------------------------------------------- #
 def test_database_stores_the_occlusion_record(tmp_path):
     import sqlite3
 

@@ -104,14 +104,14 @@ def test_a_stored_reason_is_the_sentence_the_reader_saw(tmp_path):
 
 
 #: The aggregate document survives in exactly one place outside its own module:
-#: the FastAPI adapter the coach app talks to. Its response shape (``metrics``
-#: with ``status``, plus ``coach_posture``) is parsed by the Dart client, so it
+#: the FastAPI adapter external clients talk to. Its response shape (``metrics``
+#: with ``status``, plus ``coach_posture``) is parsed outside this repository, so it
 #: moves to the fused vocabulary separately. Naming it here means a new caller
 #: of ``aggregate`` cannot appear without this test — and the architecture
 #: document — being updated on purpose.
 TOLERATED_AGGREGATE_FILES = {
     "src/posture_ai/lab/multiview/aggregator.py",  # the definition itself
-    "src/posture_ai/lab/api.py",  # the coach adapter; see its own NOTE
+    "src/posture_ai/lab/api.py",  # the HTTP adapter; see its own NOTE
     "tools/compare_landmark_geometry.py",  # an unrelated function of the same name
 }
 

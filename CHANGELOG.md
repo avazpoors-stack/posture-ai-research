@@ -1,5 +1,22 @@
 # تغییرات
 
+## ۲۰۲۶-۱۲-۱۹ — پاک‌سازی شاخه: حذف نرم‌افزار موبایل، نگه‌داشتن فقط آزمایشگاه پاسچر پایتون
+
+- **حذف شد (کامل):** `android/` (Kotlin/Compose + parity fixtures + ابزارهایش)، `integrations/badane/` (اندروید و Flutter)،
+  `.github/workflows/android.yml`، `tools/check_local_llm_android.py`، `tools/local_llm_harness.py` و مستندات موبایل.
+- **حذف شد (مسیرهای قدیمی پایتون):** بسته‌های `coach/`، `domain/`، `features/`، `pilot/`، `screening/`، `storage/`، `ui/`
+  به‌همراه ابزارها، تست‌ها و اسنادشان؛ Capture/Pilot و نمایشگاه ویندوز و چهار اسکریپت `.bat`؛ ارزیابی دیتاست
+  (`datasets/`، `tools/import_*`، `tools/run_dataset_eval.py`، پروتکل دادهٔ متخصص) و دو نوت‌بوک Colab.
+- **ماند:** فقط `src/posture_ai/lab/` (تک‌عکس + چندنما + رابط وب + `api.py` + دیتابیس اختیاری + Qwen محلی)
+  با ابزارهای `run_lab_mvp.py`، `run_multiview.py`، `generate_synthetic_data.py`، `make_demo_animation.py`،
+  `prepare_qwen_local.py`، `verify_qwen.py`، `compare_landmark_geometry.py`، `compare_segmentation_protocol.py`.
+- **تغییر در رابط وب:** صفحه و endpointهای `/coach` و `lab/coach_page.py` حذف شدند تا `web_ui.py` دیگر به بستهٔ حذف‌شده
+  وابسته نباشد؛ مسیرهای تحلیل تک‌عکس و چندنما دست‌نخورده‌اند.؛ همه در تاریخچهٔ گیت قابل بازیابی‌اند
+- **گیت بازنویسی‌شده:** `tools/check_lab_isolation.py` حالا سه چیز را تضمین می‌کند: هیچ بسته‌ای جز `lab` زیر
+  `src/posture_ai` نباشد، ماژول‌های lab چیزی بیرون از `posture_ai.lab` ایمپورت نکنند، و هیچ Feature فعال نشود.
+- **CI:** فقط سه گیت می‌ماند (`check_terminology`، `check_p0_gate`، `check_lab_isolation`) و سپس تست‌ها.
+- **تست:** ۵۳۱ تست سبز؛ پوشش مسیرهای حذف‌شده هم با خودشان حذف شد (نه skip یا xfail).
+
 ## ۲۰۲۶-۱۲-۱۳ (ادامه) — یک خطای واقعیِ کامپایل در اپ پیدا و رفع شد
 
 - **ایراد:** `AppServices` سازنده‌اش `required this.remote` داشت ولی فیلد

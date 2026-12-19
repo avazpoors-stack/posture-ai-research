@@ -16,11 +16,11 @@
 
 ## چک‌لیست
 
-- [ ] گیت‌ها پاس: `check_terminology`، `check_p0_gate`، `check_feature_registry`، `check_p1_specification_gate`، `check_lab_isolation`، `validate_dataset`، `check_expert_protocol`
+- [ ] گیت‌ها پاس: `check_terminology`، `check_p0_gate`، `check_lab_isolation`
 - [ ] تست‌ها پاس: `python -m pytest -q`
 - [ ] **هیچ دادهٔ خامی** (عکس، CSV، دیتابیس، لاگ، مدل) در این PR نیست
 - [ ] Feature Registry دست‌نخورده است (`enabled: false`)
-- [ ] هیچ ماژول P0/P1 از `posture_ai.lab` ایمپورت نمی‌کند
+- [ ] فقط مسیر `posture_ai.lab` تغییر کرده و چیزی از بیرون آن ایمپورت نمی‌شود
 - [ ] هیچ threshold بدون گزارش ارزیابی تنظیم نشده
 - [ ] مقدار گمشده با صفر پر نشده
 - [ ] اگر عددی گزارش شده، منبع و ابزار بازتولید ذکر شده

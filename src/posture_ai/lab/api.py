@@ -10,12 +10,13 @@ images (front / back / side) and returns the aggregated, per-view report:
 * a failed capture blocks only its own metrics;
 * no number is produced for a metric the capture cannot support.
 
-Base64 JSON is used instead of multipart because the target app already has a
-JSON request path and no multi-file upload helper. Images are processed in
+Base64 JSON is used instead of multipart because the callers of this router
+already speak JSON and have no multi-file upload helper. Images are processed in
 memory and never written to disk.
 
-The coach only consumes the front-view metrics (F01–F03, L01–L02); the response
-says so explicitly with ``coach_supported`` and ``coach_note_fa``.
+Downstream consumers only act on the front-view metrics (F01–F03, L01–L02); the
+response says so explicitly with ``coach_supported`` and ``coach_note_fa``
+(field names kept for wire compatibility).
 """
 from __future__ import annotations
 
@@ -29,9 +30,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from posture_ai.lab import LAB_NOTICE_FA
 # NOTE (multi-view v2, phase I): this adapter is the last surface that still
-# returns the aggregate document. The coach app and the Flutter client parse that
-# shape (``metrics[].status``, ``coach_posture``), so moving it to the fused
-# five-status vocabulary is its own change with its own consumers to update.
+# returns the aggregate document. External callers parse that shape
+# (``metrics[].status``, ``coach_posture``), so moving it to the fused five-status
+# vocabulary is its own change with its own consumers to update.
 # tests/test_multiview_storage_alignment.py pins this as the only exception, so a
 # new caller of ``aggregate`` cannot appear without someone noticing.
 from posture_ai.lab.multiview.aggregator import MultiViewReport, aggregate
@@ -40,7 +41,7 @@ from posture_ai.lab.multiview.views import MetricStatus, ViewName
 
 __all__ = ["create_posture_router", "COACH_METRIC_IDS"]
 
-#: Metrics the coach can turn into posture emphasis; everything else is display.
+#: Metrics external clients use for posture emphasis; everything else is display.
 COACH_METRIC_IDS = ("F01", "F02", "F03", "L01", "L02")
 
 VIEW_KEYS = {"front": ViewName.FRONT, "back": ViewName.BACK, "side": ViewName.SIDE}

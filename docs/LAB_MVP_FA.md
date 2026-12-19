@@ -97,7 +97,6 @@
 نام روش در `report.silhouette.backend`، در `provenance.silhouette_backend`، در پاسخ API (`segmentation_backend`)، در نام پوشهٔ فایل‌های ذخیره‌شده (`<run_id>__<روش>`) و در `run_metadata.json` هر پوشه ثبت می‌شود. ترکیب دو روش انجام نمی‌شود و ترتیب اجرا هم ندارد.
 
 ```bash
-python tools/benchmark_segmentation.py --out /tmp/seg_bench            # مقایسه روی شماتیک + دیتاست عمومی
 python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /tmp/seg_compare
 ```
 
@@ -133,13 +132,16 @@ python tools/compare_segmentation_protocol.py --images ~/protocol_shots --out /t
 1. روشی که در ≥ ۲۰٪ تصاویر شکست می‌خورد، پیش‌فرض نمی‌شود؛
 2. بین گزینه‌های باقی‌مانده، کمترین انحراف مرز نسبت به خط دستی ملاک است؛
 3. اگر تفاوت دو روش کمتر از ۵ درصد باشد، تصمیم به تعویق می‌افتد تا نمونهٔ بزرگ‌تر؛
-4. تصمیم در `docs/LAB_DATASETS_FA.md` و همین صفحه با تاریخ ثبت می‌شود و هیچ Feature فعال نمی‌شود.
+4. تصمیم در همین صفحه با تاریخ ثبت می‌شود و هیچ Feature فعال نمی‌شود.
 
 **وضعیت:** ⏳ منتظر عکس‌های پروتکل. عددهای فعلی فقط از دیتاست عمومی و تصویر نمونه‌اند و برای تصمیم کافی نیستند.
 
 ### انتخاب مدل جداسازی: اندازه‌گیری مقدماتی (بدون تنظیم آستانه)
 
-`tools/benchmark_segmentation.py` دو گزینه را روی دو مرجع متفاوت می‌سنجد:
+> ابزار این اندازه‌گیری (`tools/benchmark_segmentation.py`) و مسیر دیتاست عمومی از این شاخه حذف شده‌اند؛
+> اعداد زیر **تاریخی** و در تاریخچهٔ گیت قابل بازتولیدند. هیچ آستانه‌ای بر مبنای آن‌ها تغییر نکرد.
+
+اندازه‌گیری دو گزینه را روی دو مرجع متفاوت می‌سنجید:
 
 | بک‌اند | IoU روی شکل شماتیک (۵ حالت، ماسک پیکسلی مرجع) | IoU جعبه روی ۲۵ عکس دیتاست عمومی | سهم ماسک بیرون جعبهٔ فرد | در دسترس |
 |---|---|---|---|---|
@@ -230,16 +232,12 @@ python -m pytest tests/test_synthetic_geometry.py -q
 
 تصاویر شماتیک عمداً ساده‌اند: MediaPipe معمولاً بدن را در آن‌ها پیدا نمی‌کند و نتیجه `not_assessable` است — این رفتار درست است و با نقاط ساختگی پنهان نمی‌شود.
 
-## ۷. ارزیابی روی دیتاست عمومی
+## ۷. ارزیابی روی دیتاست عمومی — از این شاخه حذف شده است
 
-جزئیات کامل، مجوزها و اعداد اندازه‌گیری‌شده در [`LAB_DATASETS_FA.md`](LAB_DATASETS_FA.md). خلاصه:
-
-```bash
-python datasets/download_scripts/fetch_selfmadehumanpose.py
-python tools/run_dataset_eval.py --dataset ~/posture-ai-datasets/selfmadehumanpose --limit 40 --out /tmp/lab_eval
-```
-
-دیتاست عمومی فقط برای سنجش **نرخ تشخیص و خطای موضع‌یابی** است؛ مرجع پاسچر نیست.
+مسیر ارزیابی دیتاست عمومی (دانلود، ممیزی مجوز، واردسازی، بنچمارک و محاسبهٔ عدم‌قطعیت) همراه با اپ موبایل و
+مسیرهای قدیمی از این شاخه حذف شد تا فقط آخرین نسخهٔ پاسچر بماند. کد و مستندات آن در تاریخچهٔ گیت هست
+(`git log --diff-filter=D -- tools/run_dataset_eval.py`). نتیجه‌گیری‌های آن مسیر برای آزمایشگاه مدرک عبور
+هیچ Gate‌ای محسوب نمی‌شد و نمی‌شود.
 
 ## ۸. دیتابیس
 
@@ -278,11 +276,8 @@ src/posture_ai/lab/
 |---|---|
 | `tools/run_lab_mvp.py` | تحلیل یک عکس + گزارش + ذخیرهٔ اختیاری فایل‌ها |
 | `tools/generate_synthetic_data.py` | تولید داده مصنوعی و مقدار مرجع مستقل |
-| `tools/run_dataset_eval.py` | ارزیابی واقعی MediaPipe روی دیتاست عمومی |
-| `tools/benchmark_segmentation.py` | مقایسهٔ دو روش جداسازی روی شماتیک + جعبهٔ دیتاست |
 | `tools/compare_segmentation_protocol.py` | آزمایش مقایسه روی عکس‌های پروتکل خودمان |
 | `tools/verify_qwen.py` | بررسی اجرای واقعی Qwen روی Ollama همین دستگاه |
-| `tools/validate_dataset.py` | اعتبارسنجی Manifest و مجوز دیتاست‌ها |
 
 ## ۱۰. آزمون و گیت‌ها
 
@@ -290,15 +285,12 @@ src/posture_ai/lab/
 python -m pytest -q
 python tools/check_terminology.py
 python tools/check_p0_gate.py
-python tools/check_feature_registry.py
-python tools/check_p1_specification_gate.py
 python tools/check_lab_isolation.py
-python tools/validate_dataset.py
 ```
 
 تعداد آزمون‌ها به‌صورت ثابت در این سند نگهداری نمی‌شود؛ `python -m pytest -q` و نشان CI در README مبنای وضعیت لحظه‌ای‌اند.
 
-`check_lab_isolation.py` تضمین می‌کند: هیچ Feature فعال نشده، هیچ ماژول P0/P1 از `posture_ai.lab` ایمپورت نمی‌کند، و هیچ تصویری در `datasets/` کامیت نشده است.
+`check_lab_isolation.py` تضمین می‌کند: تنها بستهٔ زیر `src/posture_ai` همان `lab` است، ماژول‌های آزمایشگاه چیزی بیرون از `posture_ai.lab` ایمپورت نمی‌کنند، و هیچ Feature در رجیستری فعال نشده است.
 
 ## ۱۱. معیار تحویل نسخهٔ ۰.۴
 
@@ -307,7 +299,7 @@ python tools/validate_dataset.py
 | تطبیق سناریوهای مصنوعی با مقدار مرجع | ✅ | `tests/test_synthetic_geometry.py` (۱۶ سناریو + ۲۰۰ حالت تصادفی) |
 | تست‌های امنیت و حریم خصوصی | ✅ | `tests/test_lab_security.py` |
 | رد خروجی عددی/پزشکی مدل در همهٔ فیلدها | ✅ | همان + `tests/test_lab_qwen_and_pose.py` |
-| اجرای واقعی MediaPipe روی دیتاست عمومی با ثبت نرخ شکست | ✅ | `tools/run_dataset_eval.py` + `docs/LAB_DATASETS_FA.md` |
+| اجرای واقعی MediaPipe روی دیتاست عمومی با ثبت نرخ شکست | 🗄 تاریخی | ابزار و مستندش از این شاخه حذف شده؛ در تاریخچهٔ گیت |
 | ذخیره و بازیابی دیتابیس | ✅ | `tests/test_lab_database.py` |
 | گزارش فارسی JSON/Markdown/HTML + PDF چاپی | ✅ | `report_generator.py`، دکمهٔ چاپ در UI |
 | ایزوله‌بودن از گیت‌های P0/P1 | ✅ | `tools/check_lab_isolation.py` در CI |
@@ -315,7 +307,7 @@ python tools/validate_dataset.py
 | سیلوئت دیده می‌شود (نه فقط محاسبه) | ✅ | `silhouette_png` در پاسخ `/api/analyze`، تب‌های نمایش، تصویر در PDF |
 | عکس `q1` به مدل بینایی نرود | ✅ | `tests/test_lab_security.py::test_retake_required_capture_is_not_sent_to_the_model` |
 | اطمینان هر مرحله در گزارش و DB | ✅ | `stage_quality` در JSON/MD/HTML + `tests/test_lab_views.py` |
-| مقایسهٔ مدل‌های جداسازی با عدد | ✅ | `tools/benchmark_segmentation.py` + جدول بالا |
+| مقایسهٔ مدل‌های جداسازی با عدد | 🗄 تاریخی | جدول بالا؛ ابزارش از این شاخه حذف شده |
 | اجرای واقعی Qwen روی سخت‌افزار کاربر | ⏳ | `tools/verify_qwen.py` آماده است؛ در این محیط Ollama نیست |
 | دو روش جداسازی مستقل، برچسب‌دار، بدون ترکیب | ✅ | `SEGMENTATION_BACKENDS`، `select_segmenter`، `tests/test_lab_views.py` |
 | `not_assessable` وقتی نقاط برای hull کافی نیست | ✅ | `hull_segmenter` + همان تست‌ها |

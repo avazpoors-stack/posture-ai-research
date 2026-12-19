@@ -23,6 +23,13 @@ from posture_ai.lab.program.policy import (
     RED_FLAGS,
     RED_FLAG_SEVERITY_FA,
 )
+from posture_ai.lab.program.preferences import (
+    MAX_PRIORITY_MUSCLES,
+    PAIN_AREAS,
+    PAIN_AREAS_LABEL_FA,
+    PRIORITY_MUSCLES,
+    PRIORITY_MUSCLE_LABEL_FA,
+)
 from posture_ai.lab.program.vocabulary import REPORTED_CONDITIONS
 
 __all__ = [
@@ -76,6 +83,11 @@ def lab_form_options() -> dict[str, Any]:
             for code, label in REPORTED_CONDITIONS.items()
             if code != "none"
         ],
+        # The two optional answers that make the plan this person's plan. They are
+        # not safety inputs and not medical terms: eight joints, ten muscles.
+        "priority_muscles": _labeled(PRIORITY_MUSCLES, PRIORITY_MUSCLE_LABEL_FA),
+        "max_priority_muscles": MAX_PRIORITY_MUSCLES,
+        "pain_areas": _labeled(PAIN_AREAS, PAIN_AREAS_LABEL_FA),
         "defaults": {
             "goal": "health",
             "experience": "beginner",

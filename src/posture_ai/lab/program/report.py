@@ -55,6 +55,13 @@ def render_program_markdown_fa(program: Program) -> str:
             lines.append(f"- {item}")
         lines.append("")
 
+    if program.preferences_fa:
+        lines.append("## ۲.۵. تنظیم‌های خودت")
+        lines.append("")
+        for item in program.preferences_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
     if program.days:
         lines.append("## ۳. برنامهٔ هفتگی")
         lines.append("")
@@ -175,6 +182,13 @@ def render_program_html_fa(program: Program, *, person_label_fa: str = "") -> st
             parts.append(
                 '<ul>' + "".join(f"<li>{escape(line)}</li>" for line in program.withheld_actions_fa) + "</ul>"
             )
+    if program.preferences_fa:
+        parts.append("<h3>تنظیم‌های خودت</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.preferences_fa)
+            + "</ul>"
+        )
     for day in program.days:
         parts.append(f"<h3>{escape(day.name_fa)} <span class='muted'>({escape(day.focus_label_fa)})</span></h3>")
         parts.append(

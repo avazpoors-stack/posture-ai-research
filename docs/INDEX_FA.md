@@ -53,6 +53,7 @@
 
 | سند / ابزار | پاسخ به |
 |---|---|
+| [`PLAN_PRECISION_FA.md`](PLAN_PRECISION_FA.md) | چه ورودی‌ای واقعاً برنامه را دقیق می‌کند؛ شکاف‌ها و فازهای بعدی |
 | `tools/seed_demo.py` | ساخت پایگاه دادهٔ دمو با چهار شخص ساختگی (چرخه، بازخورد، یک «صادر نشد») بدون هیچ دادهٔ واقعی |
 | `tools/run_pipeline.py` | همان مسیر واحد از خط فرمان: `--weeks`، `cycle.md` و `cycle.json` |
 | `.github/workflows/ci.yml` | سه گیت سیاست + lint (ruff) + type-check هستهٔ مربی (mypy) + کف پوشش ۸۵٪ |

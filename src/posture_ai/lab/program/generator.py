@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Optional
 
 from posture_ai.lab.program.constants import PROGRAM_NOTICE_FA, PROGRAM_VERSION
@@ -41,6 +41,10 @@ if TYPE_CHECKING:  # pragma: no cover - the dossier is duck-typed at runtime
     from posture_ai.lab.dossier import Dossier
 from posture_ai.lab.program.library import EXERCISES, Exercise
 from posture_ai.lab.program.strategies import GoalStrategy, StrategyInput, strategy_for
+from posture_ai.lab.program.preferences import (
+    TrainingPreferences,
+    preferences_lines_fa,
+)
 from posture_ai.lab.program.policy import (
     CONSERVATIVE_REST_BONUS_SECONDS,
     DEFAULT_CUE_FA,
@@ -193,6 +197,11 @@ class _Context:
     lock: Optional[dict[int, frozenset[str]]] = None
     corrective: tuple[CorrectiveItem, ...] = ()
     dossier: Optional[Dossier] = None
+    #: The person's own two answers: emphasis and the joint that hurts.
+    preferences: TrainingPreferences = TrainingPreferences()
+    #: A small counter for the sheet (the context itself is frozen):
+    #: ``trimmed_days`` counts days that lost a slot to a reported pain area.
+    stats: dict[str, int] = field(default_factory=dict)
 
 
 def _canonical(payload: object) -> str:
@@ -321,6 +330,36 @@ def _prescribe(
     return sets, reps_fa, rpe, rest
 
 
+def _apply_priority(
+    exercises: list[ProgramExercise], ctx: _Context
+) -> list[ProgramExercise]:
+    """One extra set on the first exercise of a muscle the person asked to emphasise.
+
+    The same discipline as the weekly ramp: a single set, on one exercise, capped
+    by ``MAX_SETS_PER_EXERCISE`` and dropped entirely if the day would then exceed
+    its session budget. The engine never adds an exercise for a preference.
+    """
+    priorities = ctx.preferences.priority_muscles
+    if not priorities or not exercises:
+        return exercises
+    budget = ctx.profile.session_minutes
+    for index, item in enumerate(exercises):
+        if item.muscle not in priorities:
+            continue
+        bigger = min(MAX_SETS_PER_EXERCISE, item.sets + 1)
+        if bigger == item.sets:
+            return exercises
+        candidate = list(exercises)
+        candidate[index] = replace(item, sets=bigger)
+        if estimate_session_minutes(candidate) <= budget:
+            return candidate
+        # No slack: the set is not added. Dropping an accessory to make room would
+        # change a movement the person did not ask to change — a preference is not
+        # a permission to rewrite the rest of the day.
+        return exercises
+    return exercises
+
+
 def _apply_week_volume(
     exercises: list[ProgramExercise],
     week: Optional[WeekPlan],
@@ -444,6 +483,12 @@ def _build_days(
         # already been used), and a lighter week must not train other movements.
         count = min(base_count, len(slots))
         selected = slots[:count]
+        avoided = ctx.preferences.avoided_patterns()
+        if avoided:
+            kept = [pattern for pattern in selected if pattern not in avoided]
+            if len(kept) < len(selected):
+                ctx.stats["trimmed_days"] = ctx.stats.get("trimmed_days", 0) + 1
+            selected = kept
 
         # The core slot is kept whenever the session allows four exercises.
         if "core" in slots and "core" not in selected and count >= 5:
@@ -530,6 +575,10 @@ def _build_days(
         exercises = _fit_to_time(exercises, profile.session_minutes)
         if not exercises:
             continue
+        # The person's emphasis is applied *after* the clock has done its work:
+        # a set that only fits because the fitter has not run yet is not a set
+        # that fits. From here the only way to add it is to trade an accessory.
+        exercises = _apply_priority(exercises, ctx)
         days.append(
             ProgramDay(
                 name_fa=day_name,
@@ -560,6 +609,9 @@ def build_program(
     decision = screen(profile)
     if dossier is not None and dossier.is_empty:
         dossier = None
+    preferences = TrainingPreferences.from_context(
+        getattr(dossier, "context", None) if dossier is not None else None
+    )
     chosen = strategy if strategy is not None else strategy_for(profile.goal)
     signals = signals_from_snapshot(posture)
     if not profile.include_posture_emphasis:
@@ -597,6 +649,11 @@ def build_program(
             withheld_actions_fa=decision.actions_fa,
             safety_fa=SAFETY_LINES_FA,
             limitations_fa=LIMITATIONS_FA,
+            preferences_fa=(
+                ("اولویت/درد گزارش‌شده اعمال نشد: برای این درخواست برنامه‌ای صادر نشد.",)
+                if preferences.active
+                else ()
+            ),
             notes_fa=("هیچ تمرینی برای این درخواست انتخاب نشد.",),
             notice_fa=PROGRAM_NOTICE_FA,
             seed=seed,
@@ -658,10 +715,24 @@ def build_program(
         ),
         corrective=corrective_items,
         dossier=dossier,
+        preferences=preferences,
     )
     split = choose_split(profile)
     days = _build_days(profile, split, ctx)
     posture_used = emphasis.active and any(signal.used_in_program for signal in signals)
+
+    # What the person's two answers actually did to this plan — computed from the
+    # built days, never asserted. A priority that no day trains is reported as such.
+    applied = tuple(
+        muscle
+        for muscle in preferences.priority_muscles
+        if any(item.muscle == muscle for day in days for item in day.exercises)
+    )
+    preferences_lines = preferences_lines_fa(
+        preferences,
+        applied=applied,
+        days_trimmed=ctx.stats.get("trimmed_days", 0),
+    )
 
     safety_lines = list(SAFETY_LINES_FA)
     dossier_referrals = dossier.referral_fa() if dossier is not None else ()
@@ -703,6 +774,7 @@ def build_program(
         dossier_referral_fa=dossier_referrals,
         talent_fa=dossier.talent_fa() if dossier is not None else (),
         limitations_fa=LIMITATIONS_FA,
+        preferences_fa=preferences_lines,
         notes_fa=_notes_fa(ctx) + ((week.note_fa,) if week is not None and week.note_fa else ()),
         notice_fa=PROGRAM_NOTICE_FA,
         seed=seed,

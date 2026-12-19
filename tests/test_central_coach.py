@@ -839,3 +839,56 @@ def test_http_feedback_roundtrip_and_the_held_week(server):
     with pytest.raises(urllib.error.HTTPError) as missing:
         _post_json(server, "/api/coach/p_nobody/feedback", {"felt": "easy"})
     assert missing.value.code == 404
+
+
+# ---------------------------------------------------------------------------
+# the two optional answers travel from the form to the plan
+# ---------------------------------------------------------------------------
+def test_http_options_offer_the_precision_fields(server):
+    options = _get_json(server, "/api/options")
+    muscles = [item["value"] for item in options["priority_muscles"]]
+    joints = [item["value"] for item in options["pain_areas"]]
+    assert muscles[:3] == ["chest", "back", "shoulders"]
+    assert joints == ["knee", "low_back", "shoulder", "elbow", "wrist", "hip", "ankle", "neck"]
+    assert options["max_priority_muscles"] == 2
+    assert all(item["label_fa"] for item in options["priority_muscles"])
+
+
+def test_http_dossier_carries_the_answers_into_the_sheet(server):
+    import base64
+    import json
+    import urllib.error
+
+    set_id = _post_json(server, "/api/capture/set", {})["set_id"]
+    added = _post_json(
+        server,
+        "/api/capture/add",
+        {
+            "set_id": set_id,
+            "view": "front",
+            "image_base64": "data:image/jpeg;base64," + base64.b64encode(synthetic_photo()).decode("ascii"),
+        },
+    )
+    _post_json(server, "/api/capture/analyze", {"set_id": set_id, "capture_id": added["capture"]["capture_id"]})
+    base = {
+        "set_id": set_id,
+        "person": {"person_key": "p_precision", "age_band": "adult_18_39", "height_cm": 176, "weight_kg": 72},
+        "goals": {"goal": "hypertrophy", "experience": "beginner", "days_per_week": 3, "session_minutes": 45, "equipment": "dumbbells"},
+        "safety": {"red_flags": []},
+    }
+    built = _post_json(server, "/api/dossier", {**base, "context": {"priority_muscles": ["chest"], "pain_areas": ["knee"]}})
+    assert built["dossier"]["context"]["priority_muscles"] == ["chest"]
+    assert built["dossier"]["context"]["pain_areas"] == ["knee"]
+
+    program = _post_json(server, "/api/dossier/program", {"dossier_id": built["dossier_id"], "weeks": 1})
+    lines = program["program"]["preferences_fa"]
+    assert any("اولویت" in line for line in lines)
+    assert any("درد" in line for line in lines)
+    assert "تنظیم‌های خودت" in program["markdown"]
+    assert "تنظیم‌های خودت" in program["html"]
+
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        _post_json(server, "/api/dossier", {**base, "context": {"priority_muscles": ["wing"]}})
+    assert excinfo.value.code == 400
+    detail = json.loads(excinfo.value.read().decode("utf-8"))
+    assert "wing" in detail.get("message_fa", "") or "wing" in detail.get("error", "")

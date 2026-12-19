@@ -500,6 +500,8 @@ class Program:
     withheld_reason_fa: tuple[str, ...] = ()
     withheld_actions_fa: tuple[str, ...] = ()
     limitations_fa: tuple[str, ...] = ()
+    #: What the person's own emphasis / pain answers did to this plan.
+    preferences_fa: tuple[str, ...] = ()
     notes_fa: tuple[str, ...] = ()
     notice_fa: str = ""
     seed: int = 0
@@ -561,6 +563,7 @@ class Program:
                 "actions_fa": list(self.withheld_actions_fa),
             },
             "limitations_fa": list(self.limitations_fa),
+            "preferences_fa": list(self.preferences_fa),
             "notes_fa": list(self.notes_fa),
             "notice_fa": self.notice_fa,
             "seed": self.seed,

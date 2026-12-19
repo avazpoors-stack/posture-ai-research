@@ -344,6 +344,22 @@ class Dossier:
     updated_at: str = ""
     schema_version: str = DOSSIER_SCHEMA_VERSION
 
+    def __post_init__(self) -> None:
+        # The two preference answers are validated here, not only in from_dict, so
+        # a dossier built in code cannot carry a muscle or a joint the engine does
+        # not know. The values are stored in the vocabulary's own order.
+        from posture_ai.lab.program.preferences import TrainingPreferences
+
+        try:
+            preferences = TrainingPreferences.from_context(self.context, strict=True)
+        except ValueError as exc:
+            raise DossierError(str(exc)) from exc
+        if preferences.active:
+            context = dict(self.context)
+            context["priority_muscles"] = list(preferences.priority_muscles)
+            context["pain_areas"] = list(preferences.pain_areas)
+            object.__setattr__(self, "context", context)
+
     # ---------- construction ----------
     @classmethod
     def from_dict(cls, data: Any) -> "Dossier":
@@ -435,6 +451,16 @@ class Dossier:
 
     # ---------- helpers used by the program engine ----------
     @property
+    def preferences(self):  # noqa: ANN201 - TrainingPreferences, imported lazily
+        """The emphasis and pain answers, typed. Never raises: the dossier validated them."""
+        from posture_ai.lab.program.preferences import TrainingPreferences
+
+        try:
+            return TrainingPreferences.from_context(self.context)
+        except ValueError:
+            return TrainingPreferences()
+
+    @property
     def is_empty(self) -> bool:
         """True when nothing beyond the person/goals exists (engine drops it)."""
         return not (
@@ -442,6 +468,8 @@ class Dossier:
             or self.posture.get("metrics")
             or self.safety.red_flags
             or self.safety.notes_fa
+            or self.context.get("priority_muscles")
+            or self.context.get("pain_areas")
             or self.context.get("lab_reported")
             or self.context.get("child_screening")
             or self.context.get("nutrition_brief")
@@ -541,7 +569,17 @@ class Dossier:
 
 
 def _clean_context(data: dict) -> dict:
+    from posture_ai.lab.program.preferences import TrainingPreferences
+
+    # Fail closed: an unknown muscle or joint is a mistake, not something to drop
+    # silently — the same rule the red flags follow.
+    try:
+        preferences = TrainingPreferences.from_context(data, strict=True)
+    except ValueError as exc:
+        raise DossierError(str(exc)) from exc
     return {
+        "priority_muscles": list(preferences.priority_muscles),
+        "pain_areas": list(preferences.pain_areas),
         "sports": list(_clean_tuple(data.get("sports"), SPORTS)),
         "talent_interests": list(_clean_tuple(data.get("talent_interests"), TALENT_INTERESTS)),
         "nutrition_brief": _clean_text(data.get("nutrition_brief"), 300),

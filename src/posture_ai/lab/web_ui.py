@@ -1330,6 +1330,10 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 )
             else:
                 self._json(200, analyze_payload(payload))
+        except DossierError as exc:
+            # The message is Persian and names only the value the person typed, so it
+            # is safe to show as-is. A 500 here would hide an input mistake.
+            self._json(400, {"error": "invalid_dossier", "message_fa": str(exc)})
         except ImageRejected as exc:
             self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
         except Exception as exc:  # keep the UI alive; never echo image data
@@ -1696,6 +1700,14 @@ PAGE = r"""<!DOCTYPE html>
       <fieldset class="stack">
         <legend class="hint">یافته‌های آزمایش یا شرح‌حال (اختیاری — فقط سقف شدت را پایین می‌آورد)</legend>
         <div class="checks" id="oneReported"></div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">اولویت عضلانی (اختیاری — حداکثر دو مورد؛ یک ست اضافه می‌شود اگر در وقت جلسه جا شود)</legend>
+        <div class="checks" id="onePriority"></div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">درد گزارش‌شده (اختیاری — فقط حرکت‌های همان مفصل کنار می‌رود، نه کل تمرین)</legend>
+        <div class="checks" id="onePain"></div>
       </fieldset>
       <div class="row">
         <button class="primary" id="oneBuild">ساخت و ذخیرهٔ پرونده</button>
@@ -2795,6 +2807,9 @@ const ONE_RED_FLAGS = LAB_OPTIONS.red_flags.map((item) => [
 ]);
 const ONE_UNIT_FA = { degrees: 'درجه', ratio: 'نسبت', percent: 'درصد', cm: 'سانتی‌متر', mm: 'میلی‌متر', px: 'پیکسل' };
 const ONE_REPORTED = LAB_OPTIONS.reported.map((item) => [item.value, item.label_fa]);
+const ONE_PRIORITY = (LAB_OPTIONS.priority_muscles || []).map((item) => [item.value, item.label_fa]);
+const ONE_PAIN = (LAB_OPTIONS.pain_areas || []).map((item) => [item.value, item.label_fa]);
+const ONE_MAX_PRIORITY = LAB_OPTIONS.max_priority_muscles || 2;
 
 function oneFillSelect(id, options, selected) {
   const select = $(id);
@@ -3007,7 +3022,11 @@ async function oneBuildDossier() {
         include_posture_emphasis: true
       },
       safety: { red_flags: oneChecked('oneRedFlag') },
-      context: { lab_reported: oneChecked('oneReported') }
+      context: {
+        lab_reported: oneChecked('oneReported'),
+        priority_muscles: oneChecked('onePriorityPick'),
+        pain_areas: oneChecked('onePainPick')
+      }
     });
     ONE.dossier = data;
     oneRenderDossier();
@@ -3439,6 +3458,18 @@ document.querySelectorAll('.mode').forEach((button) => {
 oneFillForm();
 oneChecks('oneRedFlags', ONE_RED_FLAGS, 'oneRedFlag');
 oneChecks('oneReported', ONE_REPORTED, 'oneReported');
+oneChecks('onePriority', ONE_PRIORITY, 'onePriorityPick');
+oneChecks('onePain', ONE_PAIN, 'onePainPick');
+// The form enforces its own limit before the server has to: two muscles.
+document.querySelectorAll('input[name="onePriorityPick"]').forEach((input) => {
+  input.addEventListener('change', () => {
+    const picked = document.querySelectorAll('input[name="onePriorityPick"]:checked');
+    if (picked.length > ONE_MAX_PRIORITY) {
+      input.checked = false;
+      $('oneBuildStatus').textContent = 'حداکثر ' + oneFarsi(ONE_MAX_PRIORITY) + ' اولویت عضلانی می‌توان انتخاب کرد.';
+    }
+  });
+});
 oneShow(1);
 $('oneDrop').addEventListener('click', (event) => { if (event.target !== $('oneFile')) $('oneFile').click(); });
 $('oneDrop').addEventListener('dragover', (event) => { event.preventDefault(); $('oneDrop').classList.add('hot'); });

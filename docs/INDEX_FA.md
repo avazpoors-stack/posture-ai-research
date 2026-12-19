@@ -28,7 +28,8 @@
 | [`DEMO_ANIMATION_FA.md`](DEMO_ANIMATION_FA.md) | کلیپ انیمیشنی خط لوله: شش صحنه، تولید با کد، `docs/assets/lab-demo.gif` |
 | [`UPGRADE_CHANGELOG_FA.md`](UPGRADE_CHANGELOG_FA.md) | تغییرات ارتقای چندنمایی فاز به فاز و کارهای انجام‌نشده |
 | [`DOSSIER_PROGRAM_PLAN_FA.md`](DOSSIER_PROGRAM_PLAN_FA.md) | **نقشهٔ اجرایی مسیر واحد (تأییدشده):** عکس‌ها تا سقف نرم ۱۲ → پرونده → ذخیره در حافظه → برنامهٔ ورزشی قاعده‌محور |
-| [`DOSSIER_AND_PROGRAM_FA.md`](DOSSIER_AND_PROGRAM_FA.md) | **وضعیت اجراشدهٔ مسیر واحد:** ماژول‌ها، API، CLI، طرح v7 و تست‌ها |
+| [`DOSSIER_AND_PROGRAM_FA.md`](DOSSIER_AND_PROGRAM_FA.md) | **وضعیت اجراشدهٔ مسیر واحد:** ماژول‌ها، API، CLI، طرح v8 و تست‌ها |
+| [`COACHING_CORE_FA.md`](COACHING_CORE_FA.md) | **هستهٔ تمرکز coaching:** یک مربی و شش مسیر تخصصی؛ جریان تصمیم، وتوی ایمنی، اعتبارسنجی، تداوم و برگهٔ «چرا این برنامه؟» |
 
 ## ۳. معماری چندنمایی
 

@@ -104,11 +104,15 @@ def snapshot_from_dossier(dossier: "Dossier") -> Optional[PostureSnapshot]:
 
 
 def build_program_from_dossier(dossier: "Dossier") -> Program:
-    """The one public entry point: dossier in, program (or referral) out.
+    """Engine-level helper: dossier in, program (or referral) out, without the coach.
 
     Deterministic by construction: the profile and the posture snapshot are pure
     functions of the dossier, and the dossier's content hash is part of the
     program identity, so editing one dossier field changes the program.
+
+    This is *not* a delivery path: it runs neither the safety veto coordination,
+    nor the pre-delivery validation, nor the explanation. Anything that reaches a
+    person (HTTP, CLI, notebook) must call ``posture_ai.lab.coach.plan_program``.
     """
     return build_program(
         profile_from_dossier(dossier),
@@ -117,12 +121,14 @@ def build_program_from_dossier(dossier: "Dossier") -> Program:
     )
 
 
-def program_from_dossier_payload(payload: dict) -> dict:
-    """JSON in, JSON out — used by the HTTP layer and by ``tools/run_pipeline.py``."""
+def program_from_dossier_payload(payload: dict, *, goal: Optional[str] = None) -> dict:
+    """JSON in, JSON out — through the central coach, never around it."""
+    from posture_ai.lab.coach import plan_program
     from posture_ai.lab.dossier import Dossier
 
     dossier = Dossier.from_dict(payload)
-    program = build_program_from_dossier(dossier)
+    result = plan_program(dossier, goal=goal, persist=False)
+    program = result.program
     return {
         "program": program.as_dict(),
         "program_id": program.program_id,
@@ -130,4 +136,11 @@ def program_from_dossier_payload(payload: dict) -> dict:
         "markdown": render_program_markdown_fa(program),
         "html": render_program_html_fa(program),
         "dossier_sha256": dossier.content_sha256(),
+        "coach": {
+            "decision_id": result.decision_id,
+            "goal": result.goal,
+            "strategy": result.brief.strategy.goal,
+            "validation": result.validation.as_dict(),
+            "explanation": result.explanation.as_dict(),
+        },
     }

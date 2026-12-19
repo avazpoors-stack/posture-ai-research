@@ -31,7 +31,8 @@ DEFAULT_DB_PATH = Path(
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    """Microsecond resolution: history rows written in the same second stay ordered."""
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 class LabRepository:
@@ -573,16 +574,28 @@ class LabRepository:
             )
         return cursor.rowcount > 0
 
-    def save_program(self, dossier_id: str, program, *, inputs_sha256: str = "") -> str:  # noqa: ANN001
+    def save_program(
+        self,
+        dossier_id: str,
+        program,  # noqa: ANN001
+        *,
+        inputs_sha256: str = "",
+        goal: str = "",
+        strategy: str = "",
+        decision_id: str = "",
+    ) -> str:
         """Store one program run; the same dossier always yields the same id."""
         payload = program.as_dict()
         with self.transaction() as connection:
             connection.execute(
                 "INSERT INTO program_runs(program_id, dossier_id, created_at, seed, status, inputs_sha256,"
-                " program_json) VALUES(?,?,?,?,?,?,?) "
+                " program_json, goal, strategy, decision_id) VALUES(?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(program_id) DO UPDATE SET "
                 "status = excluded.status, program_json = excluded.program_json, "
-                "inputs_sha256 = excluded.inputs_sha256",
+                "inputs_sha256 = excluded.inputs_sha256, "
+                "goal = COALESCE(NULLIF(excluded.goal, ''), program_runs.goal), "
+                "strategy = COALESCE(NULLIF(excluded.strategy, ''), program_runs.strategy), "
+                "decision_id = COALESCE(NULLIF(excluded.decision_id, ''), program_runs.decision_id)",
                 (
                     program.program_id,
                     dossier_id,
@@ -591,9 +604,137 @@ class LabRepository:
                     program.status.value,
                     inputs_sha256,
                     json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                    goal or program.goal,
+                    strategy,
+                    decision_id,
                 ),
             )
         return program.program_id
+
+    # -- central coaching (v8) ---------------------------------------------
+    def save_coach_profile(self, payload: dict) -> str:
+        """Upsert the canonical profile; created_at is kept from the first write."""
+        person_key = str(payload.get("person_key") or "").strip()
+        if not person_key:
+            raise ValueError("person_key is required")
+        now = _now()
+        body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        fingerprint = ""
+        goals = payload.get("goals") or []
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO coach_profiles(person_key, created_at, updated_at, schema_version,"
+                " profile_json, fingerprint) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(person_key) DO UPDATE SET updated_at = excluded.updated_at, "
+                "schema_version = excluded.schema_version, profile_json = excluded.profile_json",
+                (
+                    person_key,
+                    str(payload.get("created_at") or now),
+                    str(payload.get("updated_at") or now),
+                    str(payload.get("schema_version") or "1"),
+                    body,
+                    str(payload.get("fingerprint") or fingerprint),
+                ),
+            )
+            if not goals:
+                connection.execute(
+                    "UPDATE coach_profiles SET fingerprint = ? WHERE person_key = ?", ("", person_key)
+                )
+        return person_key
+
+    def get_coach_profile(self, person_key: str) -> Optional[dict]:
+        row = self.connection.execute(
+            "SELECT profile_json FROM coach_profiles WHERE person_key = ?", (person_key,)
+        ).fetchone()
+        return json.loads(row[0]) if row is not None else None
+
+    def list_coach_profiles(self, limit: int = 50) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT person_key, created_at, updated_at, schema_version, profile_json"
+            " FROM coach_profiles ORDER BY updated_at DESC LIMIT ?",
+            (int(limit),),
+        ).fetchall()
+        return [
+            {
+                "person_key": row[0],
+                "created_at": row[1],
+                "updated_at": row[2],
+                "schema_version": row[3],
+                "profile": json.loads(row[4]),
+            }
+            for row in rows
+        ]
+
+    def save_coach_decision(self, payload: dict) -> str:
+        """One row per delivery: the verdict, the validation and the explanation."""
+        decision_id = str(payload.get("decision_id") or "").strip()
+        if not decision_id:
+            raise ValueError("decision_id is required")
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO coach_decisions(decision_id, person_key, dossier_id, program_id, goal,"
+                " strategy, created_at, previous_program_id, version, safety_json, validation_json,"
+                " explanation_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(decision_id) DO UPDATE SET "
+                "goal = excluded.goal, strategy = excluded.strategy, "
+                "previous_program_id = excluded.previous_program_id, "
+                "safety_json = excluded.safety_json, validation_json = excluded.validation_json, "
+                "explanation_json = excluded.explanation_json",
+                (
+                    decision_id,
+                    str(payload.get("person_key") or ""),
+                    payload.get("dossier_id"),
+                    str(payload.get("program_id") or ""),
+                    str(payload.get("goal") or ""),
+                    str(payload.get("strategy") or ""),
+                    str(payload.get("created_at") or _now()),
+                    payload.get("previous_program_id"),
+                    str(payload.get("version") or ""),
+                    str(payload.get("safety_json") or "{}"),
+                    str(payload.get("validation_json") or "{}"),
+                    str(payload.get("explanation_json") or "{}"),
+                ),
+            )
+        return decision_id
+
+    def get_coach_decision(self, decision_id: str) -> Optional[dict]:
+        row = self.connection.execute(
+            "SELECT * FROM coach_decisions WHERE decision_id = ?", (decision_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        payload = dict(row)
+        for key in ("safety_json", "validation_json", "explanation_json"):
+            payload[key.replace("_json", "")] = json.loads(payload.pop(key) or "{}")
+        return payload
+
+    def decisions_for_person(self, person_key: str, limit: int = 20) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT decision_id, person_key, dossier_id, program_id, goal, strategy, created_at,"
+            " previous_program_id FROM coach_decisions WHERE person_key = ?"
+            " ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (person_key, int(limit)),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def programs_for_person(self, person_key: str, limit: int = 50) -> list[dict]:
+        """Delivered programs of one person, newest first, with their stored payload."""
+        rows = self.connection.execute(
+            "SELECT p.program_id, p.dossier_id, p.created_at, p.status, p.goal, p.strategy,"
+            " p.decision_id, p.program_json FROM program_runs p"
+            " JOIN dossiers d ON d.dossier_id = p.dossier_id"
+            " WHERE d.person_key = ? ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?",
+            (person_key, int(limit)),
+        ).fetchall()
+        out = []
+        for row in rows:
+            payload = dict(row)
+            program = json.loads(payload.pop("program_json") or "{}")
+            payload["program"] = program
+            payload["weekly_sets"] = program.get("total_weekly_sets") or 0
+            payload["goal"] = payload.get("goal") or program.get("goal") or ""
+            out.append(payload)
+        return out
 
     def get_program(self, program_id: str) -> Optional[dict]:
         row = self.connection.execute(
@@ -723,6 +864,7 @@ class LabRepository:
             "analysis_runs", "image_metadata", "pose_landmarks", "measurements",
             "vision_observations", "model_versions", "dataset_samples", "test_results", "audit_events",
             "people", "dossiers", "dossier_captures", "program_runs", "multiview_sessions",
+            "coach_profiles", "coach_decisions",
             "multiview_views", "multiview_metrics",
         }:
             raise ValueError(f"unknown table: {table}")

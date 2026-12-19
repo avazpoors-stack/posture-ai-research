@@ -59,6 +59,12 @@
 
 ## [Unreleased]
 
+### Changed — همهٔ شاخه‌های باقی‌مانده در `main` (ادغام شاخه‌ها)
+- شاخهٔ `arena/4165e9ae…` (اپ اندروید Kotlin/Compose + هارنس تطبیق پایتون، `android/`) و شاخهٔ `arena/a001dfae…` (اپ «بدنه»/مربی، مدل روی گوشی، گزارش ۱–۳ عکسی، `server/`, `app/`, `coach/`) با `main` ادغام شدند. تنها تعارض‌ها در `.gitignore` و `CHANGELOG.md` بود و هر دو با نگه‌داشتن هر دو طرف حل شد.
+- `lab/api.py` — آداپتور FastAPI اپ مربی — تنها سطحی است که هنوز سند تجمیع را برمی‌گرداند (کلاینت Dart شکل آن را می‌خواند). این استثنا در همان فایل، در `docs/MULTIVIEW_V2_ARCHITECTURE_FA.md` §۱۲ و در تست `test_only_one_aggregation_engine_is_in_the_path` نام برده و قفل شده است.
+- CI شاخهٔ ادغام‌شده دو گیت تازه اجرا می‌کند (`tools/check_coach_policy.py`، `tools/check_local_llm_android.py`) و `tools/local_llm_harness.py guard`؛ همهٔ ۹ گیت روی درخت ادغام‌شده سبزند.
+- **آنچه تأیید نشد:** کد Kotlin/Compose و Dart در این محیط ساخته نشد (SDK اندروید/Flutter نصب نیست)؛ ادغام فقط از نظر پایتون، گیت‌ها و تست‌ها بررسی شده است.
+
 ### Changed — یک جفت تلفیق برای صفحه، CLI و پایگاه داده (مرحلهٔ I)
 - `MultiViewSessionStore.fused(session_id)` تنها راه تبدیل یک جلسه به گزارش است؛ `/api/multiview/report`، `/api/multiview/save` و CLI هر سه از همان `(FusionReport, UnifiedReport)` می‌خوانند.
 - `tools/run_multiview.py`: از `aggregate()` به `fuse` + `build_unified_report` منتقل شد. `--json` همان شکل پاسخ API را می‌دهد، `--out` سه فایل می‌نویسد (`summary.json`، `summary.md` با ستون «چرا ارزیابی نشد»، و `report.html`) و `--save` از نویسندهٔ تلفیق استفاده می‌کند. محدودیت‌های تکراری زیر هر نما چاپ نمی‌شوند.

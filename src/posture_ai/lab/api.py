@@ -28,6 +28,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from posture_ai.lab import LAB_NOTICE_FA
+# NOTE (multi-view v2, phase I): this adapter is the last surface that still
+# returns the aggregate document. The coach app and the Flutter client parse that
+# shape (``metrics[].status``, ``coach_posture``), so moving it to the fused
+# five-status vocabulary is its own change with its own consumers to update.
+# tests/test_multiview_storage_alignment.py pins this as the only exception, so a
+# new caller of ``aggregate`` cannot appear without someone noticing.
 from posture_ai.lab.multiview.aggregator import MultiViewReport, aggregate
 from posture_ai.lab.multiview.engine import analyze_view
 from posture_ai.lab.multiview.views import MetricStatus, ViewName

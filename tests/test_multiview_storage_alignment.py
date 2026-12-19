@@ -103,19 +103,33 @@ def test_a_stored_reason_is_the_sentence_the_reader_saw(tmp_path):
         assert json.loads(row.get("candidates_json") or "[]") == row.get("candidates", [])
 
 
+#: The aggregate document survives in exactly one place outside its own module:
+#: the FastAPI adapter the coach app talks to. Its response shape (``metrics``
+#: with ``status``, plus ``coach_posture``) is parsed by the Dart client, so it
+#: moves to the fused vocabulary separately. Naming it here means a new caller
+#: of ``aggregate`` cannot appear without this test — and the architecture
+#: document — being updated on purpose.
+TOLERATED_AGGREGATE_FILES = {
+    "src/posture_ai/lab/multiview/aggregator.py",  # the definition itself
+    "src/posture_ai/lab/api.py",  # the coach adapter; see its own NOTE
+    "tools/compare_landmark_geometry.py",  # an unrelated function of the same name
+}
+
+
 def test_only_one_aggregation_engine_is_in_the_path():
-    """Nothing in the app or the tools may call the retired aggregate path."""
-    allowed = {"src/posture_ai/lab/multiview/aggregator.py", "tools/compare_landmark_geometry.py"}
     offenders = []
     for base in (ROOT / "src", ROOT / "tools"):
         for path in base.rglob("*.py"):
             relative = path.relative_to(ROOT).as_posix()
-            if relative in allowed:
+            if relative in TOLERATED_AGGREGATE_FILES:
                 continue
-            text = path.read_text(encoding="utf-8")
-            if re.search(r"\baggregate\(", text):
+            if re.search(r"\baggregate\(", path.read_text(encoding="utf-8")):
                 offenders.append(relative)
     assert offenders == []
+    # and the tolerated list cannot quietly grow: it is written down here and in
+    # docs/MULTIVIEW_V2_ARCHITECTURE_FA.md (§12)
+    text = (ROOT / "docs" / "MULTIVIEW_V2_ARCHITECTURE_FA.md").read_text(encoding="utf-8")
+    assert "lab/api.py" in text
 
 
 def test_the_page_saves_what_it_printed(monkeypatch, tmp_path):

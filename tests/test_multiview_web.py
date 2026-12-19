@@ -31,6 +31,7 @@ from posture_ai.lab.multiview import (  # noqa: E402
 )
 from posture_ai.lab.multiview.fusion import fuse, view_evidence_from_report  # noqa: E402
 from posture_ai.lab.multiview.report import build_unified_report, render_unified_html_fa  # noqa: E402
+from posture_ai.lab.multiview.messages import fa_number  # noqa: E402
 from posture_ai.lab.pose_engine import JsonLandmarkBackend  # noqa: E402
 from posture_ai.lab.assessment_engine import analyze_image  # noqa: E402
 from test_multiview_engine import _write, back_rows, front_rows, side_rows  # noqa: E402
@@ -199,7 +200,8 @@ def test_section_numbers_are_persian_and_sequential(server):
     _, payload = _post(server, "/api/multiview/report", {"session_id": session_id})
     headings = re.findall(r"<h2>([^<]+)</h2>", payload["html"])
     numbers = [headline.split(".", 1)[0] for headline in headings]
-    assert numbers == ["۱", "۲", "۳", "۴", "۵", "۶"][: len(numbers)]
+    expected = [fa_number(index, 0) for index in range(1, len(numbers) + 1)]
+    assert numbers == expected
     assert len(headings) >= 5
 
 

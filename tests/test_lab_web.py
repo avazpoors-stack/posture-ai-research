@@ -78,7 +78,7 @@ def test_rejects_unsupported_image_format(server):
     from PIL import Image
 
     buffer = BytesIO()
-    Image.new("RGB", (900, 1200), (90, 90, 90)).save(buffer, format="GIF")
+    Image.new("RGB", (900, 1200), (90, 90, 90)).save(buffer, format="TGA")
     encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
     with pytest.raises(urllib.error.HTTPError) as error:
         _post(server, {"image_base64": encoded, "use_vision": False})

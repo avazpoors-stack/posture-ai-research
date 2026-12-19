@@ -299,11 +299,20 @@ def _stage_quality(
             },
         )
     else:
+        # Vision never blocks the geometric pipeline, so it must never be reported
+        # as "blocked" («متوقف شد»). A missing model is "skipped" (nothing ran); a
+        # model that answered unusably is "degraded" (it ran, its text was refused).
+        if vision.status in {"skipped", "unavailable", "not_requested"}:
+            stage_status = "skipped"
+        elif vision.status in {"invalid_response", "rejected"}:
+            stage_status = "degraded"
+        else:
+            stage_status = "degraded"
         vision_stage = StageQuality(
             stage="vision",
-            status="skipped" if vision.status in {"skipped", "unavailable"} else "blocked",
+            status=stage_status,
             reasons=(vision.reason or vision.status,),
-            details={"model": vision.model, "gate": vision_gate.value},
+            details={"model": vision.model, "gate": vision_gate.value, "vision_status": vision.status},
         )
 
     image = StageQuality(
@@ -477,7 +486,15 @@ def analyze_image(
             f"تخمین نما: {likelihood}",
             "مقادیر هندسی جداگانه محاسبه شده‌اند و نباید در پاسخ تکرار شوند.",
         ]
-        vision = client.analyze(clean_bytes, context_lines)
+        try:
+            vision = client.analyze(clean_bytes, context_lines)
+        except Exception as exc:  # a broken backend must not fail the whole capture
+            vision = VisionOutput(
+                model=getattr(client, "model", ""),
+                image_description="",
+                status="unavailable",
+                reason=f"vision_call_failed:{type(exc).__name__}",
+            )
         observations.extend(vision.observations)
 
     if quality_status is QualityStatus.Q0_UNUSABLE:

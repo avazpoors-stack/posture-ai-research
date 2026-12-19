@@ -52,8 +52,11 @@ python -m posture_ai.lab.web_ui
 ### ۲) تحلیل تک‌عکس از خط فرمان
 
 ```bash
-# بدون مدل بینایی؛ اجرای قطعی و تکرارپذیر
+# اگر مدل بینایی محلی نصب باشد، برنامه خودش صدایش می‌زند؛ برای اجرای فقط-هندسی:
 python tools/run_lab_mvp.py ~/photos/front.jpg --no-vision --out ~/posture-ai-outputs/lab
+
+# عکس گوشی (HEIC) هم پذیرفته می‌شود؛ نصب لازم: pillow-heif (در وابستگی‌های اصلی است)
+python tools/run_lab_mvp.py ~/photos/IMG_20261201.heic --out ~/posture-ai-outputs/lab
 
 # گزارش JSON در stdout
 python tools/run_lab_mvp.py ~/photos/front.jpg --no-vision --json
@@ -93,7 +96,8 @@ python tools/compare_segmentation_protocol.py --help      # مقایسهٔ پر�
 ```python
 from posture_ai.lab.api import create_posture_router
 
-router = create_posture_router(max_image_bytes=4 * 1024 * 1024)
+# سقف پیش‌فرض ۳۲ مگابایت است؛ برای سرویس خودتان می‌توانید کم یا زیاد کنید
+router = create_posture_router(max_image_bytes=32 * 1024 * 1024)
 ```
 
 قالب ورودی/خروجی و قواعد خطا (۴۰۰ برای تصویر نامعتبر، ۴۱۳ برای حجم، ۴۲۲ برای base64 خراب) در [`docs/LAB_MVP_FA.md`](docs/LAB_MVP_FA.md) توضیح داده شده است.
@@ -109,7 +113,9 @@ router = create_posture_router(max_image_bytes=4 * 1024 * 1024)
 | اعداد | فقط از موتور هندسه؛ خروجی مدل بینایی از فیلتر عدد و ادعای پزشکی عبور می‌کند |
 | متادیتا | EXIF/GPS و ICC در همان مرحلهٔ ورودی حذف می‌شوند |
 | ذخیره‌سازی | تصویر در دیتابیس ذخیره نمی‌شود؛ نوشتن گزارش فقط با درخواست صریح |
-| Qwen | اختیاری و جدا از هندسه؛ ادعای اجرای واقعی فقط با `tools/verify_qwen.py` |
+| Qwen | خودکار: اگر Ollama / سرور llama.cpp / مدل درون‌برنامه‌ای در دسترس باشد خودش صدا زده می‌شود (`POSTURE_AI_LAB_VISION_BACKEND=auto`)؛ ادعای اجرای واقعی فقط با `tools/verify_qwen.py` |
+| قالب عکس | JPEG/MPO، PNG، WEBP، HEIC/HEIF (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF |
+| سقف حجم | ۳۲ مگابایت برای هر عکس (`POSTURE_AI_LAB_MAX_IMAGE_BYTES`) و ۸۰ مگاپیکسل (`POSTURE_AI_LAB_MAX_PIXELS`)؛ بالاتر از آن پیام فارسی روشن می‌دهد |
 | آموزش مدل | انجام نشده؛ هیچ threshold برای «بهتر شدن» تنظیم نمی‌شود |
 
 ## تست و گیت‌ها

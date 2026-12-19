@@ -53,11 +53,26 @@ REGISTRY_LABEL_FA = {
 VISION_STATUS_LABEL_FA = {
     "ok": "در دسترس",
     "not_requested": "درخواست نشد",
+    "skipped": "اجرا نشد",
     "unavailable": "در دسترس نیست",
+    "invalid_response": "پاسخ مدل قابل استفاده نبود",
+    "rejected": "پاسخ مدل رد شد",
+    "capture_unusable": "عکس برای توصیف تصویری مناسب نبود",
+    "retake_required_before_vision": "پیش از توصیف تصویری باید عکس تکرار شود",
+    "vision_call_failed": "فراخوانی مدل بینایی ناموفق بود",
     "ollama_unreachable": "سرویس مدل بینایی در دسترس نیست",
     "ollama_has_no_models": "مدل بینایی روی این سیستم نصب نشده است",
     "model_not_found": "مدل بینایی خواسته‌شده نصب نیست",
 }
+
+def vision_status_label_fa(status: object, reason: object = None) -> str:
+    """One Persian sentence for the model's state, preferring the exact reason."""
+    reason_text = str(reason or "").split(":")[0]
+    for key in (str(reason or ""), reason_text, str(status or "")):
+        if key and key in VISION_STATUS_LABEL_FA:
+            return VISION_STATUS_LABEL_FA[key]
+    return "وضعیت مدل بینایی نامشخص است"
+
 
 SILHOUETTE_STATUS_LABEL_FA = {
     "ok": "انجام شد",
@@ -223,6 +238,7 @@ def report_to_dict(report: LabReport) -> dict[str, Any]:
         else {
             "model": report.vision.model,
             "status": report.vision.status,
+            "status_label_fa": vision_status_label_fa(report.vision.status, report.vision.reason),
             "reason": report.vision.reason,
             "image_description": report.vision.image_description,
             "not_visible": list(report.vision.not_visible),

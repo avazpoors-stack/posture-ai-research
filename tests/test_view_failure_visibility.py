@@ -325,7 +325,14 @@ def test_the_http_response_explains_an_accepted_capture(server):
     assert result["state"] == "ACCEPTED"
     assert result["failure"] is None
     assert result["framing"]["ok"] is True
-    assert all(stage["status"] in {"ok", "degraded"} for stage in result["stages"])
+    stages = {stage["stage"]: stage for stage in result["stages"]}
+    # Vision may legitimately be "skipped" when no local model exists, but it is
+    # never "blocked": it cannot stop the geometric pipeline.
+    assert "vision" in stages
+    assert stages["vision"]["status"] in {"ok", "degraded", "skipped"}
+    assert all(
+        stage["status"] in {"ok", "degraded"} for name, stage in stages.items() if name != "vision"
+    )
 
 
 # --------------------------------------------------------------------------- #

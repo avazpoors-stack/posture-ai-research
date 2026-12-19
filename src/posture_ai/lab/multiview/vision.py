@@ -277,7 +277,8 @@ def vision_stage(
                 return VisionEvidence(
                     view=view.value, status="unavailable", model=model, reason="client_has_no_ask"
                 )
-            raw = ask(build_prompt(view, geometry_lines=geometry_lines), image_bytes)
+            prompt = build_prompt(view, geometry_lines=geometry_lines)
+            raw = ask(prompt, image_bytes)
         except Exception as exc:  # a broken model must not take the session down
             return VisionEvidence(
                 view=view.value,
@@ -285,6 +286,18 @@ def vision_stage(
                 model=model,
                 reason=f"vision_call_failed:{type(exc).__name__}",
             )
-        return parse_vision_payload_v2(raw, view=view, model=model)
+        evidence = parse_vision_payload_v2(raw, view=view, model=model)
+        if evidence.status != "invalid_response":
+            return evidence
+        # One retry with the format rule restated. Local models often answer with a
+        # preamble or a fenced block the first time; refusing them outright is what
+        # made the stage look broken when the model was working all along.
+        try:
+            retry_prompt = prompt + "\n\nپاسخ فقط یک شیء JSON معتبر باشد؛ بدون توضیح و بدون Markdown."
+            retry_raw = ask(retry_prompt, image_bytes)
+        except Exception:
+            return evidence
+        retried = parse_vision_payload_v2(retry_raw, view=view, model=model)
+        return retried if retried.status != "invalid_response" else evidence
 
     return run

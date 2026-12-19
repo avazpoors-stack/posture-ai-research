@@ -30,7 +30,12 @@ from PIL import Image
 
 from posture_ai.lab import LAB_NOTICE_FA, LAB_VERSION
 from posture_ai.lab.assessment_engine import QUALITY_LABEL_FA, UNIT_LABEL_FA, analyze_image
-from posture_ai.lab.image_service import ImageRejected, load_image, sanitize_image
+from posture_ai.lab.image_service import (
+    SUPPORTED_FORMATS_FA,
+    ImageRejected,
+    load_image,
+    sanitize_image,
+)
 from posture_ai.lab.overlay import render_overlay_svg
 from posture_ai.lab.pose_engine import create_pose_engine, export_landmarks
 from posture_ai.lab.multiview import (
@@ -59,12 +64,14 @@ from posture_ai.lab.silhouette_engine import (
 )
 from posture_ai.lab.report_generator import render_html_fa, render_markdown_fa, report_to_dict
 
-MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+# 64 MB of JSON room: a 32 MB photo becomes ~43 MB once base64-encoded.
+MAX_UPLOAD_BYTES = 64 * 1024 * 1024
 PAGE = ""  # assigned below
 
 #: The three ways the vision model can be reached, in the order the UI lists them.
-VISION_BACKENDS = ("ollama", "llama_server", "transformers")
+VISION_BACKENDS = ("auto", "ollama", "llama_server", "transformers")
 VISION_BACKEND_LABEL_FA = {
+    "auto": "خودکار (هر مدلی که در دسترس باشد)",
     "ollama": "Ollama (سرویس محلی)",
     "llama_server": "پوشهٔ مدل محلی (llama.cpp)",
     "transformers": "درون‌برنامه‌ای (transformers)",
@@ -116,7 +123,7 @@ def vision_backends_payload() -> dict:
         if client is not None and hasattr(client, "describe_backend"):
             row["details"] = client.describe_backend()
         rows.append(row)
-    return {"backends": rows, "default": os.environ.get("POSTURE_AI_LAB_VISION_BACKEND", "ollama")}
+    return {"backends": rows, "default": os.environ.get("POSTURE_AI_LAB_VISION_BACKEND", "auto")}
 
 
 def _health() -> dict:
@@ -549,11 +556,17 @@ def multiview_view_payload(payload: dict, *, pose_backend=None) -> dict:  # noqa
         raise ImageRejected("unknown_view")
     view = ViewName(view_name)
     raw = _decode_image(payload)
-    # Vision is opt-in per capture. Without the flag nothing is sent to a model,
-    # which is why the default path stays exactly as fast and as offline as before.
+    # Vision runs by itself now: the default is "on", and the backend default is
+    # ``auto``, so the app finds whichever local model exists instead of waiting for
+    # a checkbox. ``use_vision: false`` still means "geometry only", explicitly.
+    use_vision = payload.get("use_vision")
+    use_vision = True if use_vision is None else bool(use_vision)
     stage = None
-    if bool(payload.get("use_vision")):
-        client = create_vision_client(backend=payload.get("vision_backend"))
+    if use_vision:
+        requested_backend = payload.get("vision_backend") or None
+        if requested_backend is not None and requested_backend not in VISION_BACKENDS:
+            raise ImageRejected("unknown_vision_backend")
+        client = create_vision_client(backend=requested_backend)
         stage = vision_stage(client, view)
     try:
         report = MULTIVIEW_SESSIONS.replace_view(session_id, view, raw, pose_backend=pose_backend, vision=stage)
@@ -732,7 +745,9 @@ _IMAGE_ERRORS_FA = {
     "unreadable_image": "فایل قابل خواندن به‌عنوان تصویر نیست.",
     "missing_image": "تصویری ارسال نشده است.",
     "invalid_base64": "دادهٔ تصویر معتبر نیست.",
-    "image_too_large": "حجم تصویر بیش از حد مجاز است.",
+    "image_too_large": "حجم تصویر بیش از حد مجاز است (سقف پیش‌فرض ۳۲ مگابایت).",
+    "image_too_many_pixels": "ابعاد تصویر بیش از حد مجاز است؛ عکس را در ابعاد کوچک‌تر ذخیره کن.",
+    "heic_plugin_missing": "این عکس HEIC/HEIF است؛ بستهٔ pillow-heif نصب نیست و بدون آن خوانده نمی‌شود.",
     "missing_session": "جلسهٔ ارزیابی پیدا نشد؛ صفحه را دوباره باز کنید.",
     "unknown_view": "نمای انتخاب‌شده معتبر نیست.",
     "session_not_found": "جلسهٔ ارزیابی منقضی شده است؛ لطفاً از ابتدا شروع کنید.",
@@ -743,7 +758,7 @@ _IMAGE_ERRORS_FA = {
 
 def _image_error_fa(code: str) -> str:
     if code.startswith("unsupported_format:"):
-        return "قالب تصویر پشتیبانی نمی‌شود؛ JPEG، PNG یا WEBP بفرست."
+        return "قالب تصویر پشتیبانی نمی‌شود؛ " + SUPPORTED_FORMATS_FA + " پذیرفته می‌شود."
     return _IMAGE_ERRORS_FA.get(code, "تصویر پذیرفته نشد.")
 
 
@@ -920,8 +935,9 @@ PAGE = r"""<!DOCTYPE html>
       <div class="guides" id="mvGuides"></div>
       <div class="notice">این ابزار تشخیص پزشکی نیست. اگر نقطه‌ای از بدن با لباس پوشیده باشد، ارزیابی می‌شود که آن نقطه دیده نشده
         و شاخص وابسته «ارزیابی نشد» می‌ماند؛ هیچ عددی جای‌گزین نمی‌شود.</div>
-      <p class="hint">این مسیر سه‌نمایی فقط از MediaPipe برای نقاط بدن و از موتور هندسه برای شاخص‌ها استفاده می‌کند و
-        مدل بینایی را صدا نمی‌زند. برای توصیف تصویری، از «تحلیل تک‌عکس» استفاده کنید.</p>
+      <p class="hint">این مسیر سه‌نمایی نقاط بدن را با MediaPipe و شاخص‌ها را با موتور هندسه می‌سازد.
+        اگر یک مدل بینایی محلی در دسترس باشد (Ollama، سرور llama.cpp یا مدل درون‌برنامه‌ای)، هر نما خودکار توصیف
+        تصویری هم می‌گیرد؛ اگر نباشد، همان تحلیل هندسی می‌ماند و گزارش دلیل را می‌گوید. توصیف مدل هرگز عدد تولید نمی‌کند.</p>
       <div class="row">
         <button class="primary" id="mvStart">شروع ارزیابی سه‌نمایی</button>
         <span class="hint" id="mvSessionHint">برای شروع، دکمهٔ بالا را بزنید.</span>
@@ -934,13 +950,13 @@ PAGE = r"""<!DOCTYPE html>
       <div id="mvGuideBox" class="hint"></div>
       <div class="drop" id="mvDrop">
         <strong id="mvDropTitle">عکس این نما را اینجا رها کن یا کلیک کن</strong>
-        <span class="hint">فقط عکس ثابت: JPG، PNG یا WEBP</span>
-        <input type="file" id="mvFile" accept="image/jpeg,image/png,image/webp">
+        <span class="hint">عکس ثابت تا ۳۲ مگابایت: JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF</span>
+        <input type="file" id="mvFile" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif">
       </div>
       <div class="preview" id="mvPreview"></div>
       <label class="hint stack" style="display:flex;gap:8px;align-items:center;">
-        <input type="checkbox" id="mvUseVision">
-        <span>توصیف تصویری این نما با هوش مصنوعی محلی (اختیاری) — اندازه‌گیری‌ها همیشه با هندسه انجام می‌شود</span>
+        <input type="checkbox" id="mvUseVision" checked>
+        <span>توصیف تصویری این نما با هوش مصنوعی محلی (خودکار) — اندازه‌گیری‌ها همیشه با هندسه انجام می‌شود</span>
       </label>
       <div class="hint" id="mvVisionHint"></div>
       <div class="row">
@@ -981,8 +997,9 @@ PAGE = r"""<!DOCTYPE html>
       <div class="drop" id="drop">
         <strong>عکس را اینجا رها کن یا کلیک کن</strong>
         عکس تمام‌قد، نمای روبه‌رو، پس‌زمینهٔ ساده، بدون فیلتر و بدون برش
+        <br><span class="hint">حجم تا ۳۲ مگابایت؛ قالب‌های HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP و GIF هم پذیرفته می‌شوند.</span>
         <br><span class="hint">لباس معمولی کافی است؛ لباس ورزشی یا چسبان اجباری نیست. اگر لباس گشاد، مانتو یا پالتو نقطه‌ای از بدن را بپوشاند، نقطه‌ای که مدل ندیده است رسم نمی‌شود و شاخص وابسته به آن «ارزیابی نشد» می‌ماند.</span>
-        <input type="file" id="file" accept="image/jpeg,image/png,image/webp">
+        <input type="file" id="file" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif">
       </div>
       <div class="row">
         <label class="switch"><input type="checkbox" id="useVision" checked> فراخوانی هوش مصنوعی برای توصیف تصویری (Qwen)</label>
@@ -1096,7 +1113,7 @@ function readFile(file) {
   $('preview').innerHTML = '';
   $('tabs').hidden = true;
   $('result').innerHTML = '<h2>۲. گزارش</h2><div class="empty">هنوز عکسی تحلیل نشده است.</div>';
-  if (file.size > 12 * 1024 * 1024) { setState('حجم عکس بیش از ۱۲ مگابایت است.'); return; }
+  if (file.size > 32 * 1024 * 1024) { setState('حجم عکس بیش از ۳۲ مگابایت است.'); return; }
   const reader = new FileReader();
   reader.onload = () => {
     if (revision !== state.revision) return;
@@ -1375,8 +1392,11 @@ function updateVisionHint() {
     return;
   }
   const chosen = $('visionBackend').value;
-  if (!chosen) {
-    $('visionStatus').textContent = 'روش پیش‌فرض دستگاه استفاده می‌شود.';
+  if (!chosen || chosen === 'auto') {
+    const anywhere = VISION_BACKENDS.some((b) => b.name === 'auto' ? b.available : b.available);
+    $('visionStatus').textContent = anywhere
+      ? 'حالت خودکار: مدل بینایی محلی پیدا شد و بدون تیک‌زدن اضافه، خودکار صدا زده می‌شود.'
+      : 'حالت خودکار: هیچ مدل بینایی محلی پیدا نشد؛ تحلیل هندسی اجرا می‌شود و گزارش دلیل را می‌گوید.';
     return;
   }
   const item = VISION_BACKENDS.filter((b) => b.name === chosen)[0];
@@ -1416,8 +1436,8 @@ function updateMvVisionHint() {
   }
   const anywhere = VISION_BACKENDS.some((item) => item.available);
   box.textContent = anywhere
-    ? 'مدل بینایی محلی در دسترس است؛ توصیف کیفی به نتیجهٔ هندسی اضافه می‌شود و هیچ عددی از آن گرفته نمی‌شود.'
-    : 'هیچ مدل بینایی محلی در دسترس نیست؛ در صورت تیک‌زدن، گزارش می‌گوید بینایی اجرا نشد و هندسه ادامه می‌یابد.';
+    ? 'مدل بینایی محلی به‌صورت خودکار صدا زده می‌شود؛ توصیف کیفی به نتیجهٔ هندسی اضافه می‌شود و هیچ عددی از آن گرفته نمی‌شود.'
+    : 'هیچ مدل بینایی محلی در دسترس نیست؛ این نما با هندسه ارزیابی می‌شود و گزارش می‌گوید توصیف تصویری اجرا نشد. اگر Ollama نصب و یک مدل بینایی دریافت شود، دوباره خودکار فعال می‌شود.';
 }
 
 fetch('/api/health').then((r) => r.json()).then((h) => {

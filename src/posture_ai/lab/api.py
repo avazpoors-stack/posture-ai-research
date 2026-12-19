@@ -117,7 +117,9 @@ def create_posture_router(
     current_user: Optional[Callable[..., Any]] = None,
     require_auth: bool = False,
     max_reports_per_day: int = 20,
-    max_image_bytes: int = 4 * 1024 * 1024,
+    # A 32 MB ceiling covers 108 MP phone JPEGs and HEIC uploads; the intake
+    # itself enforces the same default, so the router and the engine agree.
+    max_image_bytes: int = 32 * 1024 * 1024,
     pose_backend_factory: Optional[Callable[[ViewName], Any]] = None,
     today: Callable[[], date] = date.today,
 ) -> APIRouter:

@@ -54,9 +54,39 @@ def test_exif_orientation_is_normalized_and_metadata_dropped():
 
 def test_unsupported_format_is_rejected():
     buffer = io.BytesIO()
-    Image.new("RGB", (100, 100), (10, 10, 10)).save(buffer, format="GIF")
-    with pytest.raises(ImageRejected, match="unsupported_format:gif"):
+    Image.new("RGB", (100, 100), (10, 10, 10)).save(buffer, format="TGA")
+    with pytest.raises(ImageRejected, match="unsupported_format:tga"):
         load_image(buffer.getvalue())
+
+
+@pytest.mark.parametrize("image_format", ["GIF", "TIFF", "BMP", "WEBP", "PNG"])
+def test_phone_and_screenshot_formats_are_accepted(image_format):
+    buffer = io.BytesIO()
+    Image.new("RGB", (300, 500), (120, 130, 140)).save(buffer, format=image_format)
+    loaded = load_image(buffer.getvalue())
+    assert loaded.image.mode == "RGB"
+    assert (loaded.width, loaded.height) == (300, 500)
+
+
+def test_heic_from_a_samsung_phone_is_accepted():
+    pillow_heif = pytest.importorskip("pillow_heif")
+    pillow_heif.register_heif_opener()
+    buffer = io.BytesIO()
+    Image.new("RGB", (1080, 1920), (170, 160, 150)).save(buffer, format="HEIF", quality=70)
+    loaded = load_image(buffer.getvalue())
+    assert loaded.image_format in {"HEIF", "HEIC"}
+    assert (loaded.width, loaded.height) == (1080, 1920)
+
+
+def test_size_limit_is_generous_and_configurable():
+    buffer = io.BytesIO()
+    Image.new("RGB", (400, 600), (90, 90, 90)).save(buffer, format="JPEG")
+    data = buffer.getvalue()
+    assert load_image(data).image.size  # default budget accepts it
+    with pytest.raises(ImageRejected, match="image_too_large"):
+        load_image(data, max_bytes=len(data) - 1)
+    with pytest.raises(ImageRejected, match="image_too_many_pixels"):
+        load_image(data, max_pixels=10)
 
 
 @pytest.mark.parametrize("payload", [b"", b"not an image at all"])

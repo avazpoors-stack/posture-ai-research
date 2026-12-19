@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -16,7 +17,49 @@ from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 from posture_ai.lab.contracts import ImageQuality, QualityStatus
 
-ALLOWED_FORMATS = frozenset({"JPEG", "PNG", "WEBP"})
+# HEIC/HEIF is what many phones (Samsung, iPhone) write by default. Pillow cannot
+# read it on its own, so the plugin is registered once, at import time. When the
+# plugin is missing the rejection message says exactly what to install instead of
+# pretending the photo is broken.
+try:  # pragma: no cover - exercised by the availability flag, not by a branch
+    from pillow_heif import register_heif_opener as _register_heif_opener
+
+    _register_heif_opener()
+    HEIF_SUPPORTED = True
+except Exception:  # noqa: BLE001 - a missing optional plugin must not break import
+    HEIF_SUPPORTED = False
+
+#: Container formats the intake accepts. ``MPO`` is a JPEG with extra frames and
+#: is what several Android cameras actually write; ``HEIF``/``HEIC`` cover the
+#: default phone format; ``AVIF``, ``TIFF``, ``BMP`` and ``GIF`` show up in
+#: screenshots, scanners and downloads.
+ALLOWED_FORMATS = frozenset(
+    {
+        "JPEG",
+        "MPO",
+        "PNG",
+        "WEBP",
+        "GIF",
+        "TIFF",
+        "BMP",
+        "HEIF",
+        "HEIC",
+        "AVIF",
+        "JPEG2000",
+    }
+)
+
+#: Short reader-facing list for the UI and for error messages.
+SUPPORTED_FORMATS_FA = "JPEG، PNG، WEBP، HEIC/HEIF، AVIF، TIFF، BMP، GIF"
+
+#: 32 MB covers a 108 MP Samsung JPEG and an iPhone HEIC with room to spare.
+DEFAULT_MAX_IMAGE_BYTES = int(
+    os.environ.get("POSTURE_AI_LAB_MAX_IMAGE_BYTES", str(32 * 1024 * 1024))
+)
+
+#: A decompression guard, not a quality rule: 80 MP is above any phone camera.
+DEFAULT_MAX_PIXELS = int(os.environ.get("POSTURE_AI_LAB_MAX_PIXELS", str(80_000_000)))
+
 POLICY_PATH = Path(__file__).resolve().parents[3] / "configs" / "lab_quality_policy.json"
 
 
@@ -37,27 +80,85 @@ def load_policy(path: Optional[Path] = None) -> dict:
     return json.loads((path or POLICY_PATH).read_text(encoding="utf-8"))
 
 
-def load_image(data: bytes) -> LoadedImage:
+def _to_rgb(image: Image.Image) -> Image.Image:
+    """Convert any Pillow mode to a plain RGB image, without inventing pixels.
+
+    Palette, CMYK, 16-bit and alpha images are common from scanners, screenshots
+    and phone exports; the analysis stages require RGB or L, so the conversion is
+    explicit and alpha is composited on white rather than silently dropped.
+    """
+    if image.mode in {"RGB", "L"}:
+        return image
+    if image.mode in {"RGBA", "LA", "PA"} or (image.mode == "P" and "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        canvas = Image.new("RGB", rgba.size, (255, 255, 255))
+        canvas.paste(rgba, mask=rgba.split()[-1])
+        return canvas
+    if image.mode == "P":
+        return image.convert("RGB")
+    if image.mode.startswith("I;16") or image.mode == "I":
+        # 16-bit greyscale (scanners, some DNG exports): scale to 8-bit properly.
+        return image.convert("I").point(lambda value: value * (1 / 256)).convert("L")
+    return image.convert("RGB")
+
+
+def load_image(
+    data: bytes,
+    *,
+    max_bytes: Optional[int] = None,
+    max_pixels: Optional[int] = None,
+) -> LoadedImage:
     """Decode bytes, normalize orientation and orientation metadata.
 
     EXIF/GPS metadata is dropped: only pixels and the normalized orientation
     survive, so nothing location-bearing can be written to a report later.
+
+    The intake is deliberately generous about containers (phone HEIC, Android
+    MPO, screenshots, scans) and strict about two things: the byte budget and the
+    pixel budget. Both limits are keyword-overridable and readable from the
+    environment, so an operator with 100 MP photos can raise them without a code
+    change.
     """
     if not data:
         raise ImageRejected("empty_file")
+    byte_limit = DEFAULT_MAX_IMAGE_BYTES if max_bytes is None else int(max_bytes)
+    if byte_limit > 0 and len(data) > byte_limit:
+        raise ImageRejected("image_too_large")
     try:
         image = Image.open(io.BytesIO(data))
         image_format = (image.format or "").upper()
+        # Multi-frame containers (GIF, MPO, multi-page TIFF) use the first frame;
+        # a still analysis has no meaning for the others.
+        try:
+            image.seek(0)
+        except (EOFError, AttributeError, ValueError):
+            pass
         image.load()
+    except ImageRejected:
+        raise
     except Exception as exc:  # Pillow raises several unrelated types here
+        # An ISO-BMFF header with a HEIF/AVIF brand means the container is known
+        # but no plugin can decode it; say so instead of "not an image".
+        header = data[:32]
+        is_heif_container = b"ftyp" in header[4:12] and any(
+            brand in header for brand in (b"heic", b"heix", b"hevc", b"mif1", b"msf1")
+        )
+        if is_heif_container:
+            raise ImageRejected("heic_plugin_missing" if not HEIF_SUPPORTED else "unreadable_image") from exc
         raise ImageRejected("unreadable_image") from exc
+
     if image_format not in ALLOWED_FORMATS:
         raise ImageRejected(f"unsupported_format:{image_format.lower() or 'unknown'}")
+    if image_format in {"HEIF", "HEIC"} and not HEIF_SUPPORTED:
+        raise ImageRejected("heic_plugin_missing")
+
+    pixel_limit = DEFAULT_MAX_PIXELS if max_pixels is None else int(max_pixels)
+    if pixel_limit > 0 and image.width * image.height > pixel_limit:
+        raise ImageRejected("image_too_many_pixels")
 
     orientation = image.getexif().get(274, 1)
-    transposed = ImageOps.exif_transpose(image)
-    if transposed.mode not in {"RGB", "L"}:
-        transposed = transposed.convert("RGB")
+    transposed = ImageOps.exif_transpose(image) or image
+    transposed = _to_rgb(transposed)
     # Pixel-only copy: EXIF/GPS/ICC blocks are not carried into the lab pipeline.
     normalized = Image.new(transposed.mode, transposed.size)
     normalized.paste(transposed)

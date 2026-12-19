@@ -294,9 +294,13 @@ def test_transformers_runtime_is_imported_lazily():
 # --------------------------------------------------------------------------- #
 # 5. Backend selection keeps Ollama the default
 # --------------------------------------------------------------------------- #
-def test_default_backend_is_still_ollama(monkeypatch):
+def test_default_backend_is_auto(monkeypatch):
+    """The app no longer needs to be told which runtime exists."""
     monkeypatch.delenv("POSTURE_AI_LAB_VISION_BACKEND", raising=False)
-    assert isinstance(create_vision_client(), QwenVisionClient)
+    client = create_vision_client()
+    assert getattr(client, "backend", "") == "auto"
+    ok, reason = client.available()  # nothing installed here: still no crash
+    assert ok is False and reason
 
 
 def test_environment_switches_to_the_local_server(monkeypatch, tmp_path):

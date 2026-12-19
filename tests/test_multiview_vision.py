@@ -337,15 +337,31 @@ def _session(base: str) -> str:
     return _post(base, "/api/multiview/session", {})["session_id"]
 
 
-def test_http_without_the_flag_reports_vision_as_not_requested(server):
+def test_http_without_the_flag_calls_the_model_by_itself(server):
+    """No checkbox, no env var: the request asks the model on its own.
+
+    In CI no local model is installed, so the honest outcome is ``requested`` with
+    ``ran == false`` and a reason — never a silent "nobody asked".
+    """
     result = _post(
         server,
         "/api/multiview/view",
         {"session_id": _session(server), "view": "front", "image_base64": DATA_URL},
     )["view_result"]
-    assert result["vision"]["requested"] is False
+    assert result["vision"]["requested"] is True
     assert result["vision"]["ran"] is False
+    assert result["vision"]["status"] in {"unavailable", "skipped"}
     assert result["state"] == "ACCEPTED"
+
+
+def test_http_can_still_turn_the_model_off_explicitly(server):
+    result = _post(
+        server,
+        "/api/multiview/view",
+        {"session_id": _session(server), "view": "front", "image_base64": DATA_URL, "use_vision": False},
+    )["view_result"]
+    assert result["vision"]["requested"] is False
+    assert result["vision"]["status"] == "not_requested"
 
 
 def test_http_with_the_flag_returns_validated_observations(server, monkeypatch):

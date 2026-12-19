@@ -35,10 +35,12 @@ from posture_ai.lab.qwen_service import (
     PROMPT_FA,
     PROMPT_VERSION,
     QwenVisionClient,
+    extract_json_object,
     parse_vision_payload,
 )
 
 __all__ = [
+    "AutoVisionClient",
     "BACKEND_ENV",
     "SERVER_ENV",
     "DEFAULT_MODEL_ID",
@@ -48,12 +50,15 @@ __all__ = [
     "ModelManifest",
     "QwenLocalClient",
     "TransformersRuntime",
+    "build_backend_client",
     "create_vision_client",
     "read_manifest",
     "verify_model_dir",
 ]
 
 BACKEND_ENV = "POSTURE_AI_LAB_VISION_BACKEND"
+#: Probe order for ``auto``: the cheapest and most common path first.
+AUTO_ORDER = ("ollama", "llama_server", "transformers")
 MODEL_DIR_ENV = "POSTURE_AI_LAB_QWEN_DIR"
 SERVER_ENV = "POSTURE_AI_LAB_QWEN_SERVER"
 DEFAULT_MODEL_ID = "Qwen/Qwen3-VL-4B-Instruct"
@@ -375,27 +380,146 @@ class QwenLocalClient:
                 status="unavailable",
                 reason=f"local_vision_failed:{type(exc).__name__}",
             )
-        try:
-            parsed = json.loads(content)
-        except json.JSONDecodeError:
+        parsed = extract_json_object(content)
+        if parsed is None:
             return VisionOutput(
                 model=self.model, image_description="", status="invalid_response", reason="response_not_json"
             )
         return parse_vision_payload(parsed, self.model)
 
 
-def create_vision_client(*, backend: Optional[str] = None, **kwargs):
-    """Pick the vision backend; Ollama stays the default.
+class AutoVisionClient:
+    """Use whichever vision backend is actually usable, without being asked.
 
-    ``backend`` is an explicit choice from the request (the UI control); when it is
-    ``None`` the value of ``POSTURE_AI_LAB_VISION_BACKEND`` decides, so existing
-    behaviour is unchanged.
+    The operator should not have to know whether the model arrived as an Ollama
+    tag, a llama.cpp server or an in-process checkpoint. This client probes the
+    backends in a fixed order at call time, remembers the winner, and reports the
+    probe result so the report can explain *why* nothing ran.
+
+    Failures never masquerade as results: if every backend is unusable the client
+    returns ``VisionOutput(status="unavailable")`` with the reason of the most
+    informative probe.
     """
-    backend = (backend or os.environ.get(BACKEND_ENV, "ollama")).strip().lower()
-    model_dir = os.environ.get(MODEL_DIR_ENV)
+
+    backend = "auto"
+
+    def __init__(self, candidates: list[tuple[str, object]]) -> None:
+        self._candidates = list(candidates)
+        self._chosen: Optional[tuple[str, object]] = None
+        self.attempts: list[dict] = []
+
+    # -- probing -----------------------------------------------------------
+    def _probe(self) -> list[tuple[str, object]]:
+        usable: list[tuple[str, object]] = []
+        self.attempts = []
+        for name, client in self._candidates:
+            try:
+                ok, reason = client.available()  # type: ignore[attr-defined]
+            except Exception as exc:  # a broken runtime must not break the page
+                ok, reason = False, f"backend_error:{type(exc).__name__}"
+            self.attempts.append(
+                {
+                    "backend": name,
+                    "available": bool(ok),
+                    "reason": reason,
+                    "model": getattr(client, "model", None),
+                }
+            )
+            if ok:
+                usable.append((name, client))
+        self._chosen = usable[0] if usable else None
+        return usable
+
+    @property
+    def model(self) -> str:
+        """The model the next call will actually use, not just the first candidate."""
+        if self._chosen is not None:
+            client = self._chosen[1]
+            resolved = getattr(client, "request_model", None)
+            name = resolved() if callable(resolved) else getattr(client, "model", "")
+            return str(name or "")
+        first = self._candidates[0] if self._candidates else None
+        return str(getattr(first[1], "model", "") or "") if first else ""
+
+    def available(self) -> tuple[bool, Optional[str]]:
+        usable = self._probe()
+        if usable:
+            return True, None
+        reasons = [row["reason"] for row in self.attempts if row.get("reason")]
+        if not reasons:
+            return False, "no_vision_backend"
+        # ``*_unreachable`` and ``model_dir_not_configured`` are the least useful
+        # explanations; prefer a concrete one (queued model, missing runtime).
+        for reason in reasons:
+            if not str(reason).endswith("_unreachable") and reason != "model_dir_not_configured":
+                return False, str(reason)
+        return False, str(reasons[0])
+
+    def describe_backend(self) -> dict:
+        return {
+            "backend": self.backend,
+            "chosen": self._chosen[0] if self._chosen else None,
+            "attempts": list(self.attempts),
+        }
+
+    # -- inference ---------------------------------------------------------
+    def ask(self, prompt: str, image_bytes: bytes) -> str:
+        order = self._probe()
+        if not order:
+            ok, reason = self.available()
+            raise RuntimeError(f"no_vision_backend:{reason}")
+        errors = []
+        for name, client in order:
+            try:
+                return client.ask(prompt, image_bytes)  # type: ignore[attr-defined]
+            except Exception as exc:  # try the next usable backend
+                errors.append(f"{name}:{type(exc).__name__}")
+        raise RuntimeError("all_vision_backends_failed:" + ",".join(errors))
+
+    def analyze(
+        self,
+        image_bytes: bytes,
+        context_lines: Optional[list[str]] = None,
+        *,
+        skip_availability_check: bool = False,
+    ) -> VisionOutput:
+        """First usable backend that produces a real answer wins."""
+        clients = (
+            [(name, client) for name, client in self._candidates]
+            if skip_availability_check
+            else self._probe()
+        )
+        if not clients:
+            ok, reason = self.available()
+            return VisionOutput(model=self.model, image_description="", status="unavailable", reason=reason)
+        last: Optional[VisionOutput] = None
+        for name, client in clients:
+            try:
+                result = client.analyze(  # type: ignore[attr-defined]
+                    image_bytes, context_lines, skip_availability_check=skip_availability_check
+                )
+            except Exception as exc:
+                last = VisionOutput(
+                    model=self.model,
+                    image_description="",
+                    status="unavailable",
+                    reason=f"{name}_failed:{type(exc).__name__}",
+                )
+                continue
+            if result.status != "unavailable":
+                return result
+            last = result
+        return last or VisionOutput(
+            model=self.model, image_description="", status="unavailable", reason="no_vision_backend"
+        )
+
+
+def build_backend_client(backend: str, **kwargs):
+    """One concrete client for one named backend (no nesting, no recursion)."""
+    backend = backend.strip().lower()
     if backend in LOCAL_BACKENDS or backend in INPROCESS_BACKENDS:
         local_kwargs = {
-            "model_dir": model_dir,
+            "model_dir": os.environ.get(MODEL_DIR_ENV),
             "backend": "transformers" if backend in INPROCESS_BACKENDS else "llama_server",
             "server": os.environ.get("POSTURE_AI_LAB_QWEN_SERVER", DEFAULT_SERVER),
         }
@@ -404,5 +528,26 @@ def create_vision_client(*, backend: Optional[str] = None, **kwargs):
         if "runtime" in kwargs:
             local_kwargs["runtime"] = kwargs["runtime"]
         return QwenLocalClient(**local_kwargs)
-    ollama_kwargs = {key: value for key, value in kwargs.items() if key in {"model", "host", "transport"}}
+    ollama_kwargs = {key: value for key, value in kwargs.items() if key in {"model", "host", "transport", "timeout"}}
+    # The application may use whichever vision model is actually pulled; an
+    # operator who needs an audited, exact checkpoint sets this flag to 0.
+    strict = os.environ.get("POSTURE_AI_LAB_QWEN_STRICT_MODEL", "").strip().lower() in {"1", "true", "yes"}
+    ollama_kwargs.setdefault("allow_model_discovery", not strict)
     return QwenVisionClient(**ollama_kwargs)
+
+
+def create_vision_client(*, backend: Optional[str] = None, **kwargs):
+    """Pick the vision backend; ``auto`` is the default and calls the model itself.
+
+    ``backend`` is an explicit choice from the request (the UI control); when it is
+    ``None`` the value of ``POSTURE_AI_LAB_VISION_BACKEND`` decides. ``auto`` probes
+    Ollama, then a local llama.cpp server, then an in-process checkpoint, and uses
+    the first one that works — so a user who installs any supported model gets a
+    description without setting an environment variable or ticking a box.
+    """
+    backend = (backend or os.environ.get(BACKEND_ENV, "auto")).strip().lower()
+    if backend in {"auto", "", "any"}:
+        return AutoVisionClient(
+            [(name, build_backend_client(name, **kwargs)) for name in AUTO_ORDER]
+        )
+    return build_backend_client(backend, **kwargs)

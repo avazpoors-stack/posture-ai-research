@@ -57,8 +57,27 @@ MESSAGE_FA: dict[str, str] = {
     "landmark_estimated_not_observed": "بخشی از نقاط بدن پوشیده شده است؛ شاخص‌های وابسته به آن ارزیابی نمی‌شوند.",
     "capture_framing_failed": "کادر تصویر کامل نیست؛ برای محاسبهٔ هندسی باید کل بدن در کادر باشد.",
     "capture_quality_below_q2_measurement_blocked": "کیفیت تصویر برای محاسبهٔ هندسی کافی نیست.",
+    # vision (never a failure of the capture: only a state of the model)
+    "not_requested": "توصیف تصویری درخواست نشد؛ فقط تحلیل هندسی اجرا شد.",
+    "vision_not_run": "توصیف تصویری اجرا نشد، چون این تصویر پیش از رسیدن به آن مرحله متوقف شد.",
+    "vision_unavailable": "هیچ مدل بینایی محلی در دسترس نبود؛ گزارش با تحلیل هندسی ساخته شد.",
+    "ollama_unreachable": "سرویس Ollama پاسخ نداد؛ اگر آن را اجرا کنید، توصیف تصویری خودکار اضافه می‌شود.",
+    "ollama_has_no_models": "روی Ollama هیچ مدلی نصب نیست؛ با یک دستور مدل بینایی را اضافه کنید و دوباره عکس بگیرید.",
+    "model_not_pulled": "مدل بینایی خواسته‌شده روی این سیستم نصب نیست؛ Ollama با مدل دیگری هم پذیرفته می‌شود.",
+    "model_dir_not_configured": "پوشهٔ مدل محلی تنظیم نشده است؛ مسیر مدل را در تنظیمات مشخص کنید.",
+    "no_vision_backend": "هیچ مسیر اجرای مدل بینایی آماده نبود؛ تحلیل هندسی مستقل اجرا شد.",
+    "response_not_json": "پاسخ مدل بینایی قالب JSON نداشت؛ متن آن پذیرفته نشد و هیچ عددی از آن ساخته نشد.",
+    "response_not_object": "پاسخ مدل بینایی یک شیء JSON نبود؛ متن آن پذیرفته نشد.",
+    "response_has_no_observations": "مدل بینایی هیچ مشاهده‌ای برنگرداند؛ توصیفی به گزارش اضافه نشد.",
+    "capture_unusable": "عکس برای توصیف تصویری مناسب نبود؛ عکس روشن‌تر و کامل‌تری بگیرید.",
+    "retake_required_before_vision": "پیش از توصیف تصویری باید عکس تکرار شود.",
     # image decoding
     "image_unreadable": "فایل تصویر خوانده نشد. لطفاً عکس را دوباره و در قالب JPG یا PNG بارگذاری کنید.",
+    "unreadable_image": "فایل تصویر خوانده نشد. لطفاً عکس را دوباره و در قالب JPG یا PNG بارگذاری کنید.",
+    "unsupported_format": "قالب این فایل پشتیبانی نمی‌شود؛ JPG، PNG، WEBP، HEIC/HEIF، AVIF، TIFF، BMP یا GIF بفرستید.",
+    "image_too_large": "حجم عکس بیش از سقف ۳۲ مگابایت است؛ همان عکس را با کیفیت دوربین اصلی و بدون تغییر حجم بفرستید یا آن را کمی کوچک‌تر ذخیره کنید.",
+    "image_too_many_pixels": "ابعاد عکس بیش از سقف مجاز است؛ نسخهٔ کوچک‌تر همان عکس را بفرستید.",
+    "heic_plugin_missing": "این عکس HEIC/HEIF است و بستهٔ خواندن آن نصب نیست؛ یا pillow-heif را نصب کنید یا عکس را به JPG تبدیل کنید.",
 }
 
 #: What each BlazePose point is called in Persian. A reader is told «لگن چپ»,
@@ -84,6 +103,7 @@ STAGE_LABEL_FA: dict[str, str] = {
     "framing": "کادر و کامل‌بودن بدن",
     "view": "تطبیق نما",
     "geometry": "محاسبهٔ هندسی",
+    "vision": "توصیف تصویری (مدل بینایی)",
 }
 
 #: Stage outcome in plain Persian. «اجرا نشد» is not a failure and not a success.
@@ -183,6 +203,10 @@ def message_for(code: str) -> str:
     for prefix, key in _PREFIX_MESSAGES:
         if code.startswith(prefix):
             return MESSAGE_FA[key]
+    if code.startswith("unsupported_format"):
+        return MESSAGE_FA["unsupported_format"]
+    if code.startswith("image_too_large"):
+        return MESSAGE_FA["image_too_large"]
     return _DEFAULT
 
 

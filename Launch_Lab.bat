@@ -1,6 +1,7 @@
 @echo off
 rem Posture AI — launch the local posture lab (Persian web UI).
 rem Requires the install steps in README.md: python -m pip install -e ".[dev,lab]"
+rem HEIC/HEIF phone photos need pillow-heif, which is a core dependency (installed above).
 setlocal
 cd /d "%~dp0"
 

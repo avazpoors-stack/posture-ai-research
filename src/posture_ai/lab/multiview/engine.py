@@ -90,6 +90,44 @@ def _stage(name: str, status: str, reasons: tuple[str, ...] = ()) -> StageQualit
     return StageQuality(stage=name, status=status, reasons=tuple(reasons))
 
 
+def _vision_stage_row(vision, *, requested: bool) -> StageQuality:  # noqa: ANN001
+    """Translate the vision evidence into one honest stage row.
+
+    The mapping is the whole point of this function: geometry is never blocked by
+    vision, so the row can only be ``ok``, ``degraded`` (the model ran but its text
+    was refused) or ``skipped`` (nothing ran — with the reason). ``blocked`` is not
+    a legal outcome here anymore.
+    """
+    if vision is None:
+        reason = "vision_not_run" if requested else "not_requested"
+        return StageQuality(
+            stage="vision",
+            status="skipped",
+            reasons=(reason,),
+            details={"requested": bool(requested)},
+        )
+    status = getattr(vision, "status", "") or ""
+    reason = getattr(vision, "reason", None) or status or "vision_status_unknown"
+    details = {
+        "status": status,
+        "model": getattr(vision, "model", ""),
+        "observations": len(getattr(vision, "observations", ()) or ()),
+        "rejected_claims": len(getattr(vision, "rejected_claims", ()) or ()),
+    }
+    if status == "ok":
+        rejected = details["rejected_claims"]
+        return StageQuality(
+            stage="vision",
+            status="degraded" if rejected else "ok",
+            reasons=((reason,) if rejected else ()),
+            details=details,
+        )
+    if status in {"skipped", "unavailable", "not_requested"}:
+        return StageQuality(stage="vision", status="skipped", reasons=(reason,), details=details)
+    # invalid_response / rejected: the model answered, its answer was refused.
+    return StageQuality(stage="vision", status="degraded", reasons=(reason,), details=details)
+
+
 def _report(
     view: ViewName,
     state: CaptureState,
@@ -106,7 +144,15 @@ def _report(
     view_guess: Optional[str] = None,
     failure: Optional[str] = None,
     vision=None,
+    vision_requested: Optional[bool] = None,
 ) -> ViewReport:
+    if vision_requested is None:
+        vision_requested = vision is not None
+    # The vision stage always gets a row, even when it produced nothing: a stage
+    # that is silently absent from the table is exactly what made «مسدود» look like
+    # an unexplained failure instead of a state with a reason.
+    if vision is not None or vision_requested:
+        stages = tuple(stages) + (_vision_stage_row(vision, requested=bool(vision_requested)),)
     return ViewReport(
         view=view,
         state=state,
@@ -148,16 +194,20 @@ def analyze_view(
 
     try:
         loaded = load_image(image_bytes)
-    except ImageRejected:
+    except ImageRejected as exc:
+        # Keep the specific reason (format, size, missing HEIC plugin) so the user is
+        # told what to change instead of a generic "unreadable image".
+        code = str(exc) or "image_unreadable"
         return _report(
             view,
             CaptureState.PROCESSING_FAILED,
             measurements=_measurements_for(
                 view, None, allowed=False, reason="capture_quality_below_q2_measurement_blocked", settings=settings
             ),
-            codes=("image_unreadable",),
-            stages=(_stage("quality", "blocked", ("image_unreadable",)),) + _SKIPPED,
+            codes=(code,),
+            stages=(_stage("quality", "blocked", (code,)),) + _SKIPPED,
             failure="quality",
+            vision_requested=vision is not None,
         )
 
     quality = assess_quality(loaded.image, policy)
@@ -175,6 +225,7 @@ def analyze_view(
                 _stage("quality", "blocked", tuple(quality.reasons) or ("capture_quality_below_q2_measurement_blocked",)),
             ) + _SKIPPED,
             failure="quality",
+            vision_requested=vision is not None,
         )
 
     backend = pose_backend or create_pose_engine()
@@ -206,6 +257,7 @@ def analyze_view(
                 else ()
             ),
             failure="pose",
+            vision_requested=vision is not None,
         )
 
     if not pose.available:
@@ -225,6 +277,7 @@ def analyze_view(
                 _stage("geometry", "skipped"),
             ),
             failure="pose",
+            vision_requested=vision is not None,
         )
 
     landmarks = pose.landmarks
@@ -253,6 +306,7 @@ def analyze_view(
                 _stage("geometry", "skipped"),
             ),
             failure="pose",
+            vision_requested=vision is not None,
         )
     framing = framing_reasons(
         landmarks,
@@ -281,6 +335,7 @@ def analyze_view(
                 _stage("geometry", "skipped"),
             ),
             failure="framing",
+            vision_requested=vision is not None,
         )
 
     guess, evidence = estimate_view(landmarks, min_visibility=settings["min_visibility"])
@@ -308,6 +363,7 @@ def analyze_view(
             ),
             view_guess=guess,
             failure="view",
+            vision_requested=vision is not None,
         )
 
     measurements = _measurements_for(
@@ -350,6 +406,7 @@ def analyze_view(
         view_guess=guess,
         warnings=warnings,
         vision=vision_evidence,
+        vision_requested=vision is not None,
     )
 
 

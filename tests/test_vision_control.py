@@ -49,7 +49,7 @@ def test_backend_endpoint_lists_all_paths_in_persian(server):
     with urllib.request.urlopen(server + "/api/vision_backends") as response:  # noqa: S310
         payload = json.loads(response.read().decode("utf-8"))
     names = [row["name"] for row in payload["backends"]]
-    assert names == ["ollama", "llama_server", "transformers"]
+    assert names == ["auto", "ollama", "llama_server", "transformers"]
     for row in payload["backends"]:
         assert row["label_fa"].strip()
         assert isinstance(row["available"], bool)
@@ -119,7 +119,23 @@ def test_explicit_choice_beats_the_environment(monkeypatch):
     assert isinstance(client, QwenLocalClient)
     assert client.backend == "llama_server"
     monkeypatch.delenv("POSTURE_AI_LAB_VISION_BACKEND", raising=False)
-    assert isinstance(create_vision_client(), QwenVisionClient)
+    # The default is now "auto": the app probes every path instead of assuming one.
+    default_client = create_vision_client()
+    assert getattr(default_client, "backend", "") == "auto"
+
+
+def test_auto_backend_finds_the_first_usable_path():
+    """The whole point of automatic invocation: no env var, no checkbox."""
+    from posture_ai.lab.qwen_local import AutoVisionClient, build_backend_client
+
+    monkeypatch_targets = {}
+    client = AutoVisionClient(
+        [("ollama", build_backend_client("ollama")), ("llama_server", build_backend_client("llama_server"))]
+    )
+    ok, reason = client.available()
+    assert ok is False and reason  # nothing installed in CI: a reason, not a crash
+    assert [row["backend"] for row in client.describe_backend()["attempts"]] == ["ollama", "llama_server"]
+    monkeypatch_targets.clear()
 
 
 # --------------------------------------------------------------------------- #
@@ -131,15 +147,18 @@ def test_page_has_the_control_and_explains_both_states():
         assert element in page
     assert "فراخوانی هوش مصنوعی برای توصیف تصویری (Qwen)" in page
     assert "فقط MediaPipe اجرا می‌شود؛ هیچ مدل بینایی صدا زده نمی‌شود." in page
-    assert "روش پیش‌فرض دستگاه استفاده می‌شود." in page
+    assert "حالت خودکار: مدل بینایی محلی پیدا شد" in page
     assert "vision_backend: $('visionBackend').value || null" in page
     assert "/api/vision_backends" in page
 
 
-def test_page_says_the_three_view_flow_does_not_call_the_ai():
+def test_page_says_the_three_view_flow_calls_the_ai_by_itself():
     page = web_ui.PAGE
-    assert "مدل بینایی را صدا نمی‌زند" in page
-    assert "برای توصیف تصویری، از «تحلیل تک‌عکس» استفاده کنید." in page
+    assert "هر نما خودکار توصیف" in page
+    assert "مدل بینایی را صدا نمی‌زند" not in page
+    # The per-view switch is on by default, so a user who never touches it still
+    # gets a description when a local model exists.
+    assert 'id="mvUseVision" checked' in page
 
 
 def test_backend_labels_are_persian_and_have_no_codes():

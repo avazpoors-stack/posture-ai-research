@@ -175,7 +175,7 @@ def test_the_workflow_runs_lint_types_coverage_and_the_policy_gates():
         "python -m ruff check",
         "python -m mypy",
         "--cov=posture_ai.lab",
-        "--cov-fail-under=85",
+        "--cov-fail-under=90",
     ):
         assert step in workflow, step
 
@@ -204,3 +204,18 @@ def test_the_python_sources_pass_the_lint_gate():
         timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_the_local_operations_entry_points_exist():
+    """A container and a Makefile are promises too: each target must be runnable."""
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "posture_ai.lab.web_ui" in dockerfile
+    assert "POSTURE_AI_LAB_HOST=0.0.0.0" in dockerfile
+    assert "USER lab" in dockerfile  # never run the server as root
+
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    for target in ("run:", "test:", "lint:", "fix:", "gates:"):
+        assert target in makefile, target
+
+    ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+    assert "*.sqlite" in ignored and ".git" in ignored

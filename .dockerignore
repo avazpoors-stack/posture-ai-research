@@ -1,0 +1,12 @@
+# Nothing here is needed to build or run the lab image; photos and databases must
+# never reach a build context in the first place.
+.git
+.venv
+data
+tests
+**/__pycache__
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.pyc
+docs/assets

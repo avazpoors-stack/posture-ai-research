@@ -825,22 +825,11 @@ def dossier_build_payload(payload: dict, *, save: Optional[bool] = None) -> dict
     }
 
 
-def dossier_program_payload(payload: dict) -> dict:
-    """Build (and store) the program for a saved dossier — no second form."""
-    if not isinstance(payload, dict):
-        raise ImageRejected("invalid_body")
-    dossier_id = payload.get("dossier_id")
-    if not isinstance(dossier_id, str) or not dossier_id:
-        raise ImageRejected("missing_dossier")
-    with _repository(payload) as repository:
-        dossier = repository.get_dossier(dossier_id)
-        if dossier is None:
-            raise ImageRejected("dossier_not_found")
-        from posture_ai.lab.program import build_program_from_dossier, render_program_html_fa, render_program_markdown_fa
+def _program_response(dossier_id: str, program, *, stored: bool) -> dict:  # noqa: ANN001
+    from posture_ai.lab.program import render_program_html_fa, render_program_markdown_fa
 
-        program = build_program_from_dossier(dossier)
-        repository.save_program(dossier_id, program, inputs_sha256=dossier.content_sha256())
     return {
+        "stored": stored,
         "dossier_id": dossier_id,
         "program_id": program.program_id,
         "status": program.status.value,
@@ -852,6 +841,60 @@ def dossier_program_payload(payload: dict) -> dict:
         "withheld_actions_fa": list(program.withheld_actions_fa),
         "safety_fa": list(program.safety_fa),
         "dossier_referral_fa": list(program.dossier_referral_fa),
+    }
+
+
+def dossier_program_payload(payload: dict) -> dict:
+    """Build (and store) the program for a saved dossier — no second form."""
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    return dossier_program_for(payload.get("dossier_id"), payload=payload, save=True)
+
+
+def dossier_program_for(dossier_id, *, payload: Optional[dict] = None, save: bool = True) -> dict:  # noqa: ANN001
+    """The program of one dossier, by id.
+
+    The engine is deterministic, so a stored program can be re-rendered by simply
+    building it again from the dossier: the ``program_id`` comes out the same. That
+    keeps this endpoint free of a program deserialiser and immune to stale rows.
+    """
+    dossier_id = str(dossier_id or "").strip()
+    if not dossier_id:
+        raise ImageRejected("missing_dossier")
+    from posture_ai.lab.program import build_program_from_dossier
+
+    with _repository(payload) as repository:
+        dossier = repository.get_dossier(dossier_id)
+        if dossier is None:
+            raise ImageRejected("dossier_not_found")
+        program = build_program_from_dossier(dossier)
+        stored = any(row["program_id"] == program.program_id for row in repository.list_programs(dossier_id))
+        if save:
+            repository.save_program(dossier_id, program, inputs_sha256=dossier.content_sha256())
+            stored = True
+    return _program_response(dossier_id, program, stored=stored)
+
+
+def dossier_list_payload(limit: int = 20, *, payload: Optional[dict] = None) -> dict:
+    """Saved dossiers, newest first — ids and counts, never a display name."""
+    limit = max(1, min(100, int(limit)))
+    with _repository(payload) as repository:
+        rows = repository.list_dossiers(limit=limit)
+        total = repository.count("dossiers")
+    return {
+        "dossiers": [
+            {
+                "dossier_id": row["dossier_id"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+                "captures": row["captures"],
+                "programs": row["programs"],
+                "content_sha256": row["content_sha256"],
+            }
+            for row in rows
+        ],
+        "total": total,
+        "limit": limit,
     }
 
 
@@ -879,6 +922,14 @@ def dossier_delete_payload(dossier_id: str) -> dict:
     with _repository() as repository:
         deleted = repository.delete_dossier(dossier_id)
     return {"dossier_id": dossier_id, "deleted": deleted}
+
+
+_NOT_FOUND_CODES = {"dossier_not_found", "set_not_found", "capture_not_found"}
+
+
+def _status_for(code: str) -> int:
+    """A missing object is 404 everywhere; everything else keeps answering 400."""
+    return 404 if str(code).split(":", 1)[0] in _NOT_FOUND_CODES else 400
 
 
 class LabRequestHandler(BaseHTTPRequestHandler):
@@ -925,13 +976,33 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._json(200, history(limit))
         elif path == "/api/notice":
             self._json(200, {"notice_fa": LAB_NOTICE_FA, "version": LAB_VERSION})
+        elif path == "/api/dossier":
+            limit = 20
+            query = self.path.split("?", 1)[1] if "?" in self.path else ""
+            for part in query.split("&"):
+                if part.startswith("limit="):
+                    try:
+                        limit = int(part.split("=", 1)[1])
+                    except ValueError:
+                        limit = 20
+            try:
+                self._json(200, dossier_list_payload(limit))
+            except Exception as exc:
+                self._json(500, {"error": "dossier_list_failed", "message_fa": f"خواندن فهرست پرونده‌ها انجام نشد ({type(exc).__name__})."})
+        elif path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program"):
+            dossier_id = path[len("/api/dossier/") :].rstrip("/")[: -len("/program")].strip("/")
+            try:
+                self._json(200, dossier_program_for(dossier_id, save=False))
+            except ImageRejected as exc:
+                self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+            except Exception as exc:
+                self._json(500, {"error": "program_failed", "message_fa": f"ساخت برنامه انجام نشد ({type(exc).__name__})."})
         elif path.startswith("/api/dossier/"):
             dossier_id = path[len("/api/dossier/") :].strip("/")
             try:
                 self._json(200, dossier_get_payload(dossier_id))
             except ImageRejected as exc:
-                status = 404 if str(exc) == "dossier_not_found" else 400
-                self._json(status, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+                self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
             except Exception as exc:  # a storage bug must not leak a stack trace
                 self._json(500, {"error": "dossier_read_failed", "message_fa": f"خواندن پرونده انجام نشد ({type(exc).__name__})."})
         elif path == "/api/capture/policy":
@@ -951,6 +1022,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
+        templated = path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program")
         if path not in {
             "/api/analyze",
             "/api/artifacts",
@@ -965,7 +1037,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/capture/remove",
             "/api/dossier",
             "/api/dossier/program",
-        }:
+        } and not templated:
             self._json(404, {"error": "not_found"})
             return
         try:
@@ -1006,10 +1078,13 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, dossier_build_payload(payload))
             elif path == "/api/dossier/program":
                 self._json(200, dossier_program_payload(payload))
+            elif path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program"):
+                dossier_id = path[len("/api/dossier/") :].rstrip("/")[: -len("/program")].strip("/")
+                self._json(200, dossier_program_for(dossier_id, payload=payload, save=True))
             else:
                 self._json(200, analyze_payload(payload))
         except ImageRejected as exc:
-            self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+            self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
         except Exception as exc:  # keep the UI alive; never echo image data
             self._json(500, {"error": "analysis_failed", "message_fa": f"تحلیل انجام نشد ({type(exc).__name__})."})
 
@@ -1254,6 +1329,14 @@ PAGE = r"""<!DOCTYPE html>
         <span class="hint">JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF — هر عکس تا ۳۲ مگابایت</span>
         <input type="file" id="oneFile" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif" multiple>
       </div>
+      <details class="stack" id="oneSavedBox">
+        <summary>پرونده‌های ذخیره‌شده در حافظه (SQLite) — ادامه دادن کار قبلی</summary>
+        <div class="row">
+          <button id="oneSavedRefresh">به‌روزرسانی فهرست</button>
+          <span class="hint" id="oneSavedStatus"></span>
+        </div>
+        <div class="stack" id="oneSaved"><div class="hint">برای دیدن فهرست، «به‌روزرسانی» را بزن.</div></div>
+      </details>
       <div class="hint" id="oneListEmpty">هنوز عکسی اضافه نشده است.</div>
       <div class="stack" id="oneList"></div>
       <div class="row">
@@ -1362,6 +1445,7 @@ PAGE = r"""<!DOCTYPE html>
         <button id="onePrint" hidden>چاپ / PDF</button>
         <span class="hint" id="oneProgramStatus"></span>
       </div>
+      <div class="hint" id="oneLoadedHint"></div>
       <div class="stack" id="oneProgramBox"></div>
       <div class="row"><button id="oneRestart">شروع پروندهٔ تازه</button></div>
     </section>
@@ -2664,23 +2748,139 @@ function oneRenderDossier() {
     esc((data.content_sha256 || '').slice(0, 16)) + '…</code></div>';
 }
 
+async function oneLoadSaved() {
+  $('oneSavedStatus').textContent = 'در حال خواندن…';
+  try {
+    const response = await fetch('/api/dossier?limit=12');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'فهرست خوانده نشد.');
+    oneRenderSaved(data);
+    $('oneSavedStatus').textContent = data.total
+      ? oneFarsi(data.total) + ' پرونده در حافظه'
+      : 'هنوز پرونده‌ای ذخیره نشده است.';
+  } catch (error) {
+    $('oneSavedStatus').textContent = error.message;
+  }
+}
+
+function oneWhen(value) {
+  const text = String(value || '');
+  if (!text) return '';
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return text;
+  return oneFarsi(date.toLocaleDateString('fa-IR')) + ' ' + oneFarsi(date.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }));
+}
+
+function oneRenderSaved(data) {
+  const rows = (data.dossiers || []).map((row) =>
+    '<div class="one-photo" data-saved="' + esc(row.dossier_id) + '">' +
+      '<div class="meta"><strong>' + oneWhen(row.updated_at) + '</strong>' +
+      '<span class="hint">' + esc(row.dossier_id) + ' · ' + oneFarsi(row.captures) + ' عکس · ' +
+      oneFarsi(row.programs) + ' برنامه</span></div>' +
+      '<button data-open="' + esc(row.dossier_id) + '">باز کردن</button>' +
+      '<button data-program="' + esc(row.dossier_id) + '">برنامه</button>' +
+      '<button data-remove="' + esc(row.dossier_id) + '">حذف</button></div>'
+  ).join('');
+  $('oneSaved').innerHTML = rows || '<div class="hint">هنوز پرونده‌ای ذخیره نشده است.</div>';
+  $('oneSaved').dataset.loaded = '1';
+  $('oneSaved').querySelectorAll('[data-open]').forEach((button) => {
+    button.addEventListener('click', () => oneOpenSaved(button.dataset.open));
+  });
+  $('oneSaved').querySelectorAll('[data-program]').forEach((button) => {
+    button.addEventListener('click', () => oneOpenSaved(button.dataset.program, true));
+  });
+  $('oneSaved').querySelectorAll('[data-remove]').forEach((button) => {
+    button.addEventListener('click', () => oneDeleteSaved(button.dataset.remove));
+  });
+}
+
+async function oneOpenSaved(dossierId, showProgram) {
+  if (!dossierId) return;
+  $('oneSavedStatus').textContent = 'در حال باز کردن پرونده…';
+  try {
+    const response = await fetch('/api/dossier/' + encodeURIComponent(dossierId));
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'پرونده خوانده نشد.');
+    const posture = (data.dossier && data.dossier.posture) || {};
+    ONE.dossier = {
+      dossier_id: data.dossier_id,
+      content_sha256: data.content_sha256,
+      metrics: posture.metrics || [],
+      dispersion_fa: posture.dispersion_fa || [],
+      notes_fa: data.notes_fa || [],
+      referral_fa: data.referral_fa || [],
+      programs: data.programs || []
+    };
+    oneRenderDossier();
+    $('oneLoadedHint').textContent = 'این پرونده از حافظه خوانده شد؛ برنامه از همین پرونده ساخته می‌شود.';
+    $('oneProgram').disabled = false;
+    $('oneSavedStatus').textContent = 'پرونده باز شد.';
+    if (showProgram) {
+      oneShow(4);
+      await oneLoadStoredProgram(dossierId);
+      return;
+    }
+    oneShow(3);
+  } catch (error) {
+    $('oneSavedStatus').textContent = error.message;
+  }
+}
+
+async function oneLoadStoredProgram(dossierId) {
+  $('oneProgramStatus').textContent = 'در حال خواندن برنامهٔ ذخیره‌شده…';
+  try {
+    const response = await fetch('/api/dossier/' + encodeURIComponent(dossierId) + '/program');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'برنامه خوانده نشد.');
+    oneShowProgram(data, data.stored ? 'برنامهٔ همین پرونده (بدون نوشتن دوباره نمایش داده شد)' : 'برنامه از پرونده ساخته شد');
+  } catch (error) {
+    $('oneProgramStatus').textContent = error.message;
+  }
+}
+
+async function oneDeleteSaved(dossierId) {
+  if (!dossierId) return;
+  try {
+    const response = await fetch('/api/dossier/' + encodeURIComponent(dossierId), { method: 'DELETE' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'حذف انجام نشد.');
+    if (ONE.dossier && ONE.dossier.dossier_id === dossierId) {
+      ONE.dossier = null;
+      $('oneProgram').disabled = true;
+      $('oneDossier').innerHTML = '';
+      $('oneLoadedHint').textContent = '';
+    }
+    $('oneSavedStatus').textContent = data.deleted ? 'پرونده حذف شد.' : 'این پرونده پیدا نشد.';
+    await oneLoadSaved();
+  } catch (error) {
+    $('oneSavedStatus').textContent = error.message;
+  }
+}
+
+function oneShowProgram(data, note) {
+  ONE.program = data;
+  const body = data.status === 'withheld_for_safety'
+    ? '<div class="notice">' + esc(data.status_label_fa) + '</div>' +
+      (data.withheld_reason_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('') +
+      (data.withheld_actions_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('')
+    : '<div class="program-html">' + data.html + '</div>';
+  $('oneProgramBox').innerHTML = body;
+  $('oneProgramStatus').textContent = (note ? note + ' · ' : '') + 'شناسهٔ برنامه: ' + data.program_id;
+  $('oneDownloadMd').hidden = false;
+  $('oneDownloadHtml').hidden = false;
+  $('onePrint').hidden = data.status === 'withheld_for_safety';
+}
+
 async function oneBuildProgram() {
   if (!ONE.dossier) return;
   $('oneProgramStatus').textContent = 'در حال ساخت برنامه…';
   $('oneProgram').disabled = true;
   try {
-    const data = await onePost('/api/dossier/program', { dossier_id: ONE.dossier.dossier_id });
-    ONE.program = data;
-    const body = data.status === 'withheld_for_safety'
-      ? '<div class="notice">' + esc(data.status_label_fa) + '</div>' +
-        (data.withheld_reason_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('') +
-        (data.withheld_actions_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('')
-      : '<div class="program-html">' + data.html + '</div>';
-    $('oneProgramBox').innerHTML = body;
-    $('oneProgramStatus').textContent = 'شناسهٔ برنامه: ' + data.program_id;
-    $('oneDownloadMd').hidden = false;
-    $('oneDownloadHtml').hidden = false;
-    $('onePrint').hidden = data.status === 'withheld_for_safety';
+    const data = await onePost(
+      '/api/dossier/' + encodeURIComponent(ONE.dossier.dossier_id) + '/program',
+      {}
+    );
+    oneShowProgram(data, 'برنامهٔ تازه ساخته و ذخیره شد');
   } catch (error) {
     $('oneProgramStatus').textContent = error.message;
   }
@@ -2741,6 +2941,10 @@ $('oneDrop').addEventListener('drop', async (event) => {
 $('oneFile').addEventListener('change', async (event) => {
   for (const file of Array.from(event.target.files || [])) await oneAddFile(file);
   event.target.value = '';
+});
+$('oneSavedRefresh').addEventListener('click', oneLoadSaved);
+$('oneSavedBox').addEventListener('toggle', () => {
+  if ($('oneSavedBox').open && !$('oneSaved').dataset.loaded) oneLoadSaved();
 });
 $('oneAnalyze').addEventListener('click', oneAnalyze);
 $('oneClear').addEventListener('click', oneReset);

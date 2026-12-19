@@ -156,3 +156,68 @@ def test_the_cap_is_enforced_over_http_with_a_code(server, monkeypatch):
     body = json.loads(error.value.read().decode("utf-8"))
     assert body["error"] == "soft_cap_total"
     assert body["message_fa"]
+
+
+def _saved_dossier(server, index: int = 7) -> dict:
+    set_id = _post(server, "/api/capture/set", {})["set_id"]
+    _post(server, "/api/capture/add", {"set_id": set_id, **_photo(index)})
+    _post(server, "/api/capture/analyze", {"set_id": set_id})
+    return _post(server, "/api/dossier", {"set_id": set_id, **_dossier_person()})
+
+
+def test_saved_dossiers_can_be_listed_and_reopened(server):
+    built = _saved_dossier(server)
+    with urllib.request.urlopen(server + "/api/dossier?limit=5") as response:  # noqa: S310
+        listed = json.loads(response.read().decode("utf-8"))
+    assert listed["total"] >= 1
+    row = next(item for item in listed["dossiers"] if item["dossier_id"] == built["dossier_id"])
+    assert row["captures"] == 1
+    assert row["content_sha256"] == built["content_sha256"]
+    assert "name" not in row
+
+    with urllib.request.urlopen(server + "/api/dossier/" + built["dossier_id"]) as response:  # noqa: S310
+        reopened = json.loads(response.read().decode("utf-8"))
+    assert reopened["content_sha256"] == built["content_sha256"]
+    assert reopened["dossier"]["posture"]["metrics"] == built["metrics"]
+
+
+def test_the_stored_program_is_rebuilt_identically_and_only_written_on_request(server):
+    built = _saved_dossier(server, index=8)
+    url = server + "/api/dossier/" + built["dossier_id"] + "/program"
+
+    with urllib.request.urlopen(url) as response:  # noqa: S310 - read-only rebuild
+        preview = json.loads(response.read().decode("utf-8"))
+    assert preview["stored"] is False, "a read must not write a program row"
+
+    written = _post(server, "/api/dossier/" + built["dossier_id"] + "/program", {})
+    assert written["stored"] is True
+    assert written["program_id"] == preview["program_id"]
+    assert written["program"] == preview["program"]
+
+    with urllib.request.urlopen(url) as response:  # noqa: S310
+        again = json.loads(response.read().decode("utf-8"))
+    assert again["stored"] is True
+    assert again["status"] == written["status"]
+
+
+def test_the_program_path_form_matches_the_body_form(server):
+    built = _saved_dossier(server, index=9)
+    by_path = _post(server, "/api/dossier/" + built["dossier_id"] + "/program", {})
+    by_body = _post(server, "/api/dossier/program", {"dossier_id": built["dossier_id"]})
+    assert by_path["program_id"] == by_body["program_id"]
+    assert by_path["markdown"] == by_body["markdown"]
+
+
+def test_unknown_dossier_ids_answer_404_on_every_program_route(server):
+    for method, path in (
+        ("GET", "/api/dossier/dos_missing"),
+        ("GET", "/api/dossier/dos_missing/program"),
+        ("POST", "/api/dossier/dos_missing/program"),
+    ):
+        request = urllib.request.Request(server + path, method=method)
+        if method == "POST":
+            request.data = json.dumps({}).encode("utf-8")
+            request.add_header("Content-Type", "application/json")
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(request)  # noqa: S310
+        assert error.value.code == 404, (method, path)

@@ -134,6 +134,7 @@ router = create_posture_router(max_image_bytes=32 * 1024 * 1024)
 | سقف عکس | نرم: ۱۲ عکس در کل و ۴ برای هر نما، از `configs/lab_capture_policy.json`؛ عکس تکراری (`sha256`) دوباره تحلیل نمی‌شود |
 | برنامهٔ تمرینی | قاعده‌محور و تکرارپذیر (`prog_<hash>`)، بدون LLM؛ پرچم قرمز ⇒ `withheld_for_safety` بدون هیچ روز تمرین |
 | دیتابیس | SQLite نسخهٔ **۷**: `people`, `dossiers`, `dossier_captures`, `program_runs` |
+| حافظه | `GET /api/dossier` فهرست می‌دهد، `GET /api/dossier/{id}` باز می‌کند و `GET /api/dossier/{id}/program` برنامه را بدون نوشتن نشان می‌دهد؛ در صفحه، بخش «پرونده‌های ذخیره‌شده» |
 | آموزش مدل | انجام نشده؛ هیچ threshold برای «بهتر شدن» تنظیم نمی‌شود |
 
 ## تست و گیت‌ها

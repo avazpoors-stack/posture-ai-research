@@ -47,8 +47,8 @@ def _dossier(dossier_id: str = "dos_test", *, person_key: str = "p_test") -> Dos
     return Dossier.from_dict(payload).with_id(dossier_id)
 
 
-def test_schema_version_is_seven():
-    assert SCHEMA_VERSION == "7"
+def test_schema_version_is_eight():
+    assert SCHEMA_VERSION == "8"
 
 
 def test_an_old_database_is_migrated_without_losing_rows():
@@ -67,7 +67,7 @@ def test_an_old_database_is_migrated_without_losing_rows():
         """
     )
     version = migrate(connection)
-    assert version == "7"
+    assert version == "8"
     assert connection.execute("SELECT COUNT(*) FROM analysis_runs").fetchone()[0] == 1
     columns = {row[1] for row in connection.execute("PRAGMA table_info(multiview_sessions)")}
     assert "dossier_id" in columns

@@ -21,7 +21,9 @@
 | `src/posture_ai/lab/view_assignment.py` | تعیین خودکار نما از لندمارک‌ها؛ انتخاب دستی همیشه برنده است |
 | `src/posture_ai/lab/dossier.py` | قرارداد پرونده نسخهٔ ۱ + ساخت پرونده از جلسهٔ عکس |
 | `src/posture_ai/lab/program/` | موتور برنامهٔ قاعده‌محور (بدون LLM)، رندر مارک‌داون/HTML فارسی |
-| `src/posture_ai/lab/database/` | طرح v7: `people`, `dossiers`, `dossier_captures`, `program_runs` |
+| `src/posture_ai/lab/program/strategies/` | شش استراتژی هدف (`health`, `corrective`, `general_fitness`, `fat_loss`, `hypertrophy`, `strength`) پشت یک پروتکل |
+| `src/posture_ai/lab/coach/` | هستهٔ تمرکز coaching: هویت، پروندهٔ متعارف، وتوی ایمنی، اعتبارسنجی، تداوم و برگهٔ «چرا این برنامه؟» — [`COACHING_CORE_FA.md`](COACHING_CORE_FA.md) |
+| `src/posture_ai/lab/database/` | طرح v8: `people`, `dossiers`, `dossier_captures`, `program_runs`, `coach_profiles`, `coach_decisions` |
 | `src/posture_ai/lab/web_ui.py` | همان توابع بالا، پشت مسیرهای HTTP |
 | `tools/run_pipeline.py` | همان مسیر از ترمینال |
 | `configs/lab_capture_policy.json` | سقف‌های نرم و قاعدهٔ تخصیص نما |
@@ -51,6 +53,9 @@
   «ارزیابی نشد» می‌گرفت.
 - **شخصی‌سازی قاعده‌محور:** انتخاب تمرین‌ها با قواعد و `seed` مشتق از هش پرونده انجام می‌شود؛
   همان پرونده همیشه همان `program_id` را می‌دهد. LLM در تولید برنامه دخالتی ندارد.
+- **یک مقام تصمیم:** برنامه فقط از `CentralCoach.plan(goal)` بیرون می‌آید؛ شش هدف، شش استراتژی
+  تخصصی داخل همین مربی‌اند و ایمنی (با حق وتو) بیرون از آن‌ها اجرا می‌شود. تغییر هدف فقط استراتژی و
+  برگهٔ توضیح را عوض می‌کند، نه هویت شخص، پرونده یا قواعد ایمنی.
 
 ## ۴. API
 
@@ -89,17 +94,20 @@ python tools/run_pipeline.py photos/*.jpg \
 - `--landmarks FILE` به‌جای اجرای مدل поз، لندمارک‌های ذخیره‌شده را بازپخش می‌کند؛ برای تست و بازتولید.
 - خروجی کد: ۰ موفق، ۲ ورودی نامعتبر، ۳ مسیر خروجی داخل مخزن، ۴ پرونده ساخته نشد.
 
-## ۶. پایگاه داده (v7)
+## ۶. پایگاه داده (v8)
 
 | جدول | ستون‌های مهم |
 |---|---|
 | `people` | `person_key` (کلید بی‌نام)، `name` (فقط محلی)، `created_at` |
 | `dossiers` | `dossier_id`, `person_key`, `schema_version`, `content_json`, `content_sha256`, زمان‌ها |
 | `dossier_captures` | `dossier_id`, `capture_id`, `view`, `view_source`, `run_id`, `quality_status`, `is_representative`, `sha256` |
-| `program_runs` | `program_id`, `dossier_id`, `seed`, `status`, `inputs_sha256`, `program_json` |
+| `program_runs` | `program_id`, `dossier_id`, `seed`, `status`, `inputs_sha256`, `program_json`, `goal`, `strategy`, `decision_id` |
+| `coach_profiles` | `person_key` (کلید اصلی)، `profile_json` (پرونده + تاریخ هدف‌ها)، `fingerprint`، زمان‌ها |
+| `coach_decisions` | `decision_id`, `person_key`, `program_id`, `goal`, `strategy`, `previous_program_id`, `safety_json`, `validation_json`, `explanation_json` |
 
-`multiview_sessions` یک ستون اختیاری `dossier_id` گرفت. مهاجرت از v6 چیزی را دور نمی‌ریزد؛
-جدول‌ها با `CREATE TABLE IF NOT EXISTS` ساخته می‌شوند و فقط ستون تازه اضافه می‌شود.
+`multiview_sessions` یک ستون اختیاری `dossier_id` گرفت و در v8 سه ستون اختیاری به `program_runs`
+اضافه شد. مهاجرت چیزی را دور نمی‌ریزد؛ جدول‌ها با `CREATE TABLE IF NOT EXISTS` ساخته می‌شوند و فقط
+ستون تازه اضافه می‌شود. جزئیات معماری coaching: [`COACHING_CORE_FA.md`](COACHING_CORE_FA.md).
 
 ## ۷. تست
 
@@ -109,8 +117,9 @@ python tools/run_pipeline.py photos/*.jpg \
 | `tests/test_view_assignment.py` | نگاشت نما، قاعدهٔ نمای پشت، انتخاب دستی |
 | `tests/test_dossier_contract.py` | شکل پرونده، هش، نسخه، پنهان‌بودن نام، ارجاع |
 | `tests/test_program_from_dossier.py` | تکرارپذیری، پرچم قرمز، بدون داده هم برنامه |
-| `tests/test_dossier_storage.py` | مهاجرت v6→v7، ذخیره/بازخوانی، حذف آبشاری، نبود تصویر |
+| `tests/test_dossier_storage.py` | مهاجرت تا v8، ذخیره/بازخوانی، حذف آبشاری، نبود تصویر |
 | `tests/test_one_path_pipeline.py` | کل مسیر روی HTTP: عکس → پرونده → SQLite → برنامه |
+| `tests/test_central_coach.py` | آزمون پذیرش معماری (تغییر هدف بدون تغییر هویت/پرونده/ایمنی)، وتوی ایمنی، هدف ناشناس، اعتبارسنجی پیش از تحویل، تداوم، توضیح و سوئیچ هدف روی HTTP |
 | `tests/test_program_{generator,corrective,dedicated,posture,safety,bridge}.py` | تست‌های موتور برنامه که از نسخهٔ قبلی منتقل شده‌اند: بانک حرکت، قواعد ایمنی، نسخه‌های اختصاصی، پل گزارش و قطعیت خروجی |
 | `tests/test_view_assignment.py` | نگاشت نما، قاعدهٔ پشت (با گوش‌های دیده‌شده هم)، انتخاب دستی |
 
@@ -125,8 +134,9 @@ python tools/run_pipeline.py photos/*.jpg \
 3. **پرونده و ذخیره** — یک فرم کوتاه (کد شخص، قد/وزن، هدف، روز و دقیقه، تجهیزات، پرچم قرمز و
    یافته‌های گزارش‌شده). شاخص‌های پاسچر از عکس‌ها می‌آیند و دستی وارد نمی‌شوند؛ بعد از ساخت،
    جدول شاخص‌ها با «ارزیابی نشد» و دلیل فارسی، پراکندگی تکرارها، یادداشت‌ها و ارجاع‌ها نشان داده می‌شود.
-4. **برنامهٔ تمرینی** — ساخت برنامه از همان پرونده، نمایش رومیزی/چاپی، دانلود Markdown و HTML، و
-   دکمهٔ «شروع پروندهٔ تازه».
+4. **برنامهٔ تمرینی** — ساخت برنامه از همان پرونده، نمایش رومیزی/چاپی، دانلود Markdown و HTML،
+   شش دکمهٔ هدف برای عوض کردن هدف **همان شخص** (پرونده، سابقه و ایمنی دست‌نخورده می‌مانند)، بخش تاشوی
+   «چرا این برنامه؟» با شاهد، قواعد مشترک و گزینه‌های پنج هدف دیگر، و دکمهٔ «شروع پروندهٔ تازه».
 
 تب‌های قدیمی («ارزیابی سه‌نمایی» و «تحلیل تک‌عکس») زیر برچسب «پیشرفته» مانده‌اند و دست‌نخورده کار
 می‌کنند. سه گام نخست بدون عکس‌برداری دوباره به هم وصل‌اند: هر تغییر در عکس‌ها یا نما، با تحلیل بعدی

@@ -25,6 +25,7 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Optional
+from urllib.parse import unquote
 
 from PIL import Image
 
@@ -825,10 +826,10 @@ def dossier_build_payload(payload: dict, *, save: Optional[bool] = None) -> dict
     }
 
 
-def _program_response(dossier_id: str, program, *, stored: bool) -> dict:  # noqa: ANN001
+def _program_response(dossier_id: str, program, *, stored: bool, coach=None) -> dict:  # noqa: ANN001
     from posture_ai.lab.program import render_program_html_fa, render_program_markdown_fa
 
-    return {
+    payload = {
         "stored": stored,
         "dossier_id": dossier_id,
         "program_id": program.program_id,
@@ -842,37 +843,113 @@ def _program_response(dossier_id: str, program, *, stored: bool) -> dict:  # noq
         "safety_fa": list(program.safety_fa),
         "dossier_referral_fa": list(program.dossier_referral_fa),
     }
+    if coach is not None:
+        payload["coach"] = coach
+    return payload
+
+
+def _coach_response(result) -> dict:  # noqa: ANN001 - CoachingResult
+    """The coaching envelope: one identity, one goal, one explanation per delivery."""
+    from posture_ai.lab.program.policy import GOAL_LABEL_FA
+
+    return {
+        "decision_id": result.decision_id,
+        "person_key": result.profile.person_key,
+        "profile_fingerprint": result.profile_fingerprint,
+        "goal": result.goal,
+        "strategy": result.brief.strategy.goal,
+        "strategy_label_fa": result.brief.strategy.label_fa,
+        "goal_history": list(result.profile.goal_history),
+        "goals_available": list(result.switchable_goals),
+        "safety": result.brief.safety.as_dict(),
+        "validation": result.validation.as_dict(),
+        "continuity": result.continuity.as_dict(),
+        "explanation": result.explanation.as_dict(),
+        "explanation_markdown": result.explanation.markdown_fa(),
+        "identity": result.explanation.identity_fa,
+        "goal_labels_fa": dict(GOAL_LABEL_FA),
+    }
 
 
 def dossier_program_payload(payload: dict) -> dict:
     """Build (and store) the program for a saved dossier — no second form."""
     if not isinstance(payload, dict):
         raise ImageRejected("invalid_body")
-    return dossier_program_for(payload.get("dossier_id"), payload=payload, save=True)
+    return dossier_program_for(
+        payload.get("dossier_id"),
+        payload=payload,
+        save=True,
+        goal=payload.get("goal") or None,
+    )
 
 
-def dossier_program_for(dossier_id, *, payload: Optional[dict] = None, save: bool = True) -> dict:  # noqa: ANN001
-    """The program of one dossier, by id.
+def dossier_program_for(
+    dossier_id,  # noqa: ANN001
+    *,
+    payload: Optional[dict] = None,
+    save: bool = True,
+    goal: Optional[str] = None,
+) -> dict:
+    """The program of one dossier, by id — built by the central coach.
 
-    The engine is deterministic, so a stored program can be re-rendered by simply
-    building it again from the dossier: the ``program_id`` comes out the same. That
-    keeps this endpoint free of a program deserialiser and immune to stale rows.
+    The coach is deterministic, so a stored program can be re-rendered by simply
+    planning again from the dossier: the ``program_id`` comes out the same. The
+    optional ``goal`` selects one of the six strategies for the *same* person;
+    identity, profile, safety rules and history are untouched by that switch.
     """
     dossier_id = str(dossier_id or "").strip()
     if not dossier_id:
         raise ImageRejected("missing_dossier")
-    from posture_ai.lab.program import build_program_from_dossier
+    from posture_ai.lab.coach import plan_program
+    from posture_ai.lab.program.strategies import UnknownGoalError
 
     with _repository(payload) as repository:
         dossier = repository.get_dossier(dossier_id)
         if dossier is None:
             raise ImageRejected("dossier_not_found")
-        program = build_program_from_dossier(dossier)
-        stored = any(row["program_id"] == program.program_id for row in repository.list_programs(dossier_id))
-        if save:
-            repository.save_program(dossier_id, program, inputs_sha256=dossier.content_sha256())
-            stored = True
-    return _program_response(dossier_id, program, stored=stored)
+        try:
+            result = plan_program(dossier, goal=goal, repository=repository, persist=save)
+        except UnknownGoalError as exc:
+            raise ImageRejected("unknown_goal") from exc
+        stored = any(
+            row["program_id"] == result.program.program_id
+            for row in repository.list_programs(dossier_id)
+        )
+    return _program_response(
+        dossier_id,
+        result.program,
+        stored=stored,
+        coach=_coach_response(result),
+    )
+
+
+def coach_profile_payload(person_key: str, *, payload: Optional[dict] = None) -> dict:
+    """One person's canonical profile, goal history and recent decisions."""
+    person_key = str(person_key or "").strip()
+    if not person_key:
+        raise ImageRejected("missing_person")
+    with _repository(payload) as repository:
+        profile = repository.get_coach_profile(person_key)
+        if profile is None:
+            raise ImageRejected("person_not_found")
+        decisions = repository.decisions_for_person(person_key, limit=10)
+        programs = repository.programs_for_person(person_key, limit=10)
+    return {
+        "person_key": person_key,
+        "profile": profile,
+        "decisions": decisions,
+        "programs": [
+            {
+                "program_id": row.get("program_id"),
+                "goal": row.get("goal"),
+                "strategy": row.get("strategy"),
+                "status": row.get("status"),
+                "created_at": row.get("created_at"),
+                "weekly_sets": row.get("weekly_sets"),
+            }
+            for row in programs
+        ],
+    }
 
 
 def dossier_list_payload(limit: int = 20, *, payload: Optional[dict] = None) -> dict:
@@ -924,7 +1001,7 @@ def dossier_delete_payload(dossier_id: str) -> dict:
     return {"dossier_id": dossier_id, "deleted": deleted}
 
 
-_NOT_FOUND_CODES = {"dossier_not_found", "set_not_found", "capture_not_found"}
+_NOT_FOUND_CODES = {"dossier_not_found", "set_not_found", "capture_not_found", "person_not_found"}
 
 
 def _status_for(code: str) -> int:
@@ -989,10 +1066,19 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, dossier_list_payload(limit))
             except Exception as exc:
                 self._json(500, {"error": "dossier_list_failed", "message_fa": f"خواندن فهرست پرونده‌ها انجام نشد ({type(exc).__name__})."})
+        elif path.startswith("/api/coach/") and not path.startswith("/api/coach/program"):
+            person_key = path[len("/api/coach/") :].strip("/")
+            try:
+                self._json(200, coach_profile_payload(person_key))
+            except ImageRejected as exc:
+                self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
+            except Exception as exc:
+                self._json(500, {"error": "coach_profile_failed", "message_fa": f"خواندن پروندهٔ مربی انجام نشد ({type(exc).__name__})."})
         elif path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program"):
             dossier_id = path[len("/api/dossier/") :].rstrip("/")[: -len("/program")].strip("/")
+            goal = _query_value(self.path, "goal")
             try:
-                self._json(200, dossier_program_for(dossier_id, save=False))
+                self._json(200, dossier_program_for(dossier_id, save=False, goal=goal))
             except ImageRejected as exc:
                 self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
             except Exception as exc:
@@ -1037,6 +1123,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/capture/remove",
             "/api/dossier",
             "/api/dossier/program",
+            "/api/coach/program",
         } and not templated:
             self._json(404, {"error": "not_found"})
             return
@@ -1078,9 +1165,19 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, dossier_build_payload(payload))
             elif path == "/api/dossier/program":
                 self._json(200, dossier_program_payload(payload))
+            elif path == "/api/coach/program":
+                self._json(200, dossier_program_payload(payload))
             elif path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program"):
                 dossier_id = path[len("/api/dossier/") :].rstrip("/")[: -len("/program")].strip("/")
-                self._json(200, dossier_program_for(dossier_id, payload=payload, save=True))
+                self._json(
+                    200,
+                    dossier_program_for(
+                        dossier_id,
+                        payload=payload,
+                        save=True,
+                        goal=(payload or {}).get("goal") or None,
+                    ),
+                )
             else:
                 self._json(200, analyze_payload(payload))
         except ImageRejected as exc:
@@ -1130,9 +1227,30 @@ _IMAGE_ERRORS_FA = {
 }
 
 
+_COACH_ERRORS_FA = {
+    "unknown_goal": "این هدف در نسخهٔ فعلی مسیر تخصصی ندارد؛ یکی از شش هدف فهرست را انتخاب کن.",
+    "missing_person": "شناسهٔ شخص برای خواندن پرونده لازم است.",
+    "person_not_found": "برای این شخص هنوز پروندهٔ مربی ثبت نشده است.",
+    "missing_dossier": "شناسهٔ پرونده لازم است.",
+    "dossier_not_found": "این پرونده پیدا نشد.",
+}
+
+
+def _query_value(url: str, key: str) -> Optional[str]:
+    """Read one query parameter without a framework."""
+    if "?" not in url:
+        return None
+    for part in url.split("?", 1)[1].split("&"):
+        if part.startswith(key + "="):
+            return unquote(part.split("=", 1)[1]) or None
+    return None
+
+
 def _image_error_fa(code: str) -> str:
     if code.startswith("unsupported_format:"):
         return "قالب تصویر پشتیبانی نمی‌شود؛ " + SUPPORTED_FORMATS_FA + " پذیرفته می‌شود."
+    if code in _COACH_ERRORS_FA:
+        return _COACH_ERRORS_FA[code]
     return _IMAGE_ERRORS_FA.get(code, "تصویر پذیرفته نشد.")
 
 
@@ -1273,6 +1391,7 @@ PAGE = r"""<!DOCTYPE html>
   .program-html table { width:100%; border-collapse:collapse; margin:10px 0; font-size:14px; }
   .program-html th, .program-html td { border:1px solid var(--line); padding:6px 8px; text-align:right; }
   .program-html h2, .program-html h3 { margin:14px 0 6px; }
+  pre.why { white-space:pre-wrap; font-family:inherit; font-size:13px; line-height:1.9; margin:8px 0; }
   .wizard > section + section { margin-top:14px; }
   .guides { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
   .guide { border:1px solid var(--line); border-radius:14px; padding:10px 14px; background:#0f1a2d; }
@@ -1446,6 +1565,8 @@ PAGE = r"""<!DOCTYPE html>
         <span class="hint" id="oneProgramStatus"></span>
       </div>
       <div class="hint" id="oneLoadedHint"></div>
+      <div class="row" id="oneGoalRow" hidden></div>
+      <div class="stack" id="oneExplanation"></div>
       <div class="stack" id="oneProgramBox"></div>
       <div class="row"><button id="oneRestart">شروع پروندهٔ تازه</button></div>
     </section>
@@ -2869,6 +2990,55 @@ function oneShowProgram(data, note) {
   $('oneDownloadMd').hidden = false;
   $('oneDownloadHtml').hidden = false;
   $('onePrint').hidden = data.status === 'withheld_for_safety';
+  oneRenderCoach(data.coach);
+}
+
+function oneRenderCoach(coach) {
+  if (!coach) {
+    $('oneGoalRow').hidden = true;
+    $('oneExplanation').innerHTML = '';
+    return;
+  }
+  const labels = coach.goal_labels_fa || {};
+  const goals = ['health', 'corrective', 'general_fitness', 'fat_loss', 'hypertrophy', 'strength'];
+  $('oneGoalRow').hidden = false;
+  $('oneGoalRow').innerHTML =
+    '<span class="hint">هدف همین شخص را عوض کن — پرونده، سابقه و ایمنی نمی‌عوض شود:</span>' +
+    goals.map((key) => {
+      const active = key === coach.goal;
+      return '<button data-goal="' + esc(key) + '"' + (active ? ' class="primary"' : '') + '>' +
+        esc(labels[key] || key) + '</button>';
+    }).join('');
+  $('oneGoalRow').querySelectorAll('[data-goal]').forEach((button) => {
+    button.addEventListener('click', () => oneSwitchGoal(button.dataset.goal));
+  });
+  const safety = coach.safety || {};
+  const check = coach.validation || {};
+  const continuity = coach.continuity || {};
+  const explanation = coach.explanation_markdown || '';
+  $('oneExplanation').innerHTML =
+    '<div class="hint">' + esc(coach.identity || '') + ' · مسیر: ' + esc(coach.strategy_label_fa || coach.strategy) +
+    ' · هویت پرونده: ' + esc((coach.profile_fingerprint || '').slice(0, 10)) + '</div>' +
+    (safety.veto ? '<div class="notice">' + esc(safety.label_fa || '') + '</div>' : '') +
+    '<details><summary>چرا این برنامه؟ (دلیل و شاهد)</summary><pre class="why">' + esc(explanation) + '</pre></details>' +
+    (check.warnings || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('') +
+    (continuity.warnings_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('');
+}
+
+async function oneSwitchGoal(goal) {
+  if (!ONE.dossier) return;
+  $('oneProgramStatus').textContent = 'در حال عوض کردن هدف…';
+  $('oneProgram').disabled = true;
+  try {
+    const data = await onePost(
+      '/api/dossier/' + encodeURIComponent(ONE.dossier.dossier_id) + '/program',
+      { goal: goal }
+    );
+    oneShowProgram(data, 'هدف عوض شد؛ پرونده و سابقهٔ همان شخص حفظ شد');
+  } catch (error) {
+    $('oneProgramStatus').textContent = error.message;
+  }
+  $('oneProgram').disabled = false;
 }
 
 async function oneBuildProgram() {
@@ -2902,6 +3072,8 @@ function oneReset() {
   $('oneResults').innerHTML = '';
   $('oneDossier').innerHTML = '';
   $('oneProgramBox').innerHTML = '';
+  if ($('oneExplanation')) $('oneExplanation').innerHTML = '';
+  if ($('oneGoalRow')) { $('oneGoalRow').hidden = true; $('oneGoalRow').innerHTML = ''; }
   $('oneMissing').textContent = '';
   $('oneBuildStatus').textContent = '';
   $('oneProgramStatus').textContent = '';

@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "7"
+SCHEMA_VERSION = "8"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -92,6 +92,8 @@ def _upgrade_to_v6(connection: sqlite3.Connection) -> None:
 
 
 V7_TABLES = ("people", "dossiers", "dossier_captures", "program_runs")
+V8_TABLES = ("coach_profiles", "coach_decisions")
+V8_PROGRAM_COLUMNS = ("goal", "strategy", "decision_id")
 
 
 def _upgrade_to_v7(connection: sqlite3.Connection) -> None:
@@ -109,6 +111,21 @@ def _upgrade_to_v7(connection: sqlite3.Connection) -> None:
         raise RuntimeError(f"schema v7 tables missing: {', '.join(missing)}")
 
 
+def _upgrade_to_v8(connection: sqlite3.Connection) -> None:
+    """Central-coaching tables, plus three optional columns on program_runs.
+
+    Additive only: an older database keeps every row, and a program written before
+    v8 simply has no goal/strategy/decision recorded.
+    """
+    missing = [name for name in V8_TABLES if not _columns(connection, name)]
+    if missing:
+        raise RuntimeError(f"schema v8 tables missing: {', '.join(missing)}")
+    existing = _columns(connection, "program_runs")
+    for column in V8_PROGRAM_COLUMNS:
+        if column not in existing:
+            connection.execute(f"ALTER TABLE program_runs ADD COLUMN {column} TEXT")
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -118,6 +135,7 @@ def migrate(connection: sqlite3.Connection) -> str:
     _upgrade_to_v5(connection)
     _upgrade_to_v6(connection)
     _upgrade_to_v7(connection)
+    _upgrade_to_v8(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

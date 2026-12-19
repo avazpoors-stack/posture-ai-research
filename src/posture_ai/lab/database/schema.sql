@@ -209,3 +209,36 @@ CREATE TABLE IF NOT EXISTS program_runs (
 CREATE INDEX IF NOT EXISTS idx_dossiers_person ON dossiers(person_key);
 CREATE INDEX IF NOT EXISTS idx_dossier_captures_hash ON dossier_captures(sha256);
 CREATE INDEX IF NOT EXISTS idx_program_runs_dossier ON program_runs(dossier_id);
+
+-- ---------------------------------------------------------------------------
+-- v8 (central coaching): one canonical profile per person and one decision row
+-- per delivered program. The profile keeps identity and goal history; the
+-- decision keeps the safety verdict, the validation report and the explanation
+-- exactly as they were shown to the person.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS coach_profiles (
+    person_key     TEXT PRIMARY KEY,
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL,
+    schema_version TEXT NOT NULL,
+    profile_json   TEXT NOT NULL,
+    fingerprint    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS coach_decisions (
+    decision_id         TEXT PRIMARY KEY,
+    person_key          TEXT NOT NULL,
+    dossier_id          TEXT,
+    program_id          TEXT NOT NULL,
+    goal                TEXT NOT NULL,
+    strategy            TEXT NOT NULL,
+    created_at          TEXT NOT NULL,
+    previous_program_id TEXT,
+    version             TEXT NOT NULL,
+    safety_json         TEXT NOT NULL,
+    validation_json     TEXT NOT NULL,
+    explanation_json    TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_coach_decisions_person ON coach_decisions(person_key);
+CREATE INDEX IF NOT EXISTS idx_coach_decisions_program ON coach_decisions(program_id);

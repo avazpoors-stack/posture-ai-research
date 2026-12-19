@@ -29,7 +29,6 @@ from posture_ai.lab.capture_set import CaptureLimitReached, CaptureSet, load_cap
 from posture_ai.lab.dossier import DossierError, dossier_from_capture_set  # noqa: E402
 from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine  # noqa: E402
 from posture_ai.lab.program import (  # noqa: E402
-    build_program_from_dossier,
     render_program_html_fa,
     render_program_markdown_fa,
 )
@@ -132,17 +131,30 @@ def main(argv: list[str] | None = None) -> int:
         print(f"dossier_error: {exc}", file=sys.stderr)
         return 4
 
-    program = build_program_from_dossier(dossier)
-    print(f"[dossier] id={dossier.dossier_id} sha256={dossier.content_sha256()[:16]}…")
-    print(f"[program] id={program.program_id} status={program.status.value} days={len(program.days)}")
+    # Every delivery goes through the one coaching authority: safety, strategy,
+    # validation, continuity and the explanation sheet, in that order.
+    from posture_ai.lab.coach import plan_program
 
+    repository = None
+    db_path = ""
     if args.save:
         from posture_ai.lab.database import LabRepository
 
         db_path = args.db or str(ROOT / "data" / "lab" / "posture_lab.sqlite")
-        with LabRepository(db_path) as repository:
-            repository.save_dossier(dossier)
-            repository.save_program(dossier.dossier_id, program, inputs_sha256=dossier.content_sha256())
+        repository = LabRepository(db_path)
+    try:
+        result = plan_program(dossier, repository=repository, persist=bool(repository))
+    finally:
+        if repository is not None:
+            repository.close()
+    program = result.program
+    print(f"[dossier] id={dossier.dossier_id} sha256={dossier.content_sha256()[:16]}…")
+    print(f"[coach] decision={result.decision_id} goal={result.goal} strategy={result.brief.strategy.goal}")
+    print(f"[program] id={program.program_id} status={program.status.value} days={len(program.days)}")
+    print(f"[validate] ok={result.validation.ok} warnings={len(result.validation.warnings)}")
+    if result.continuity.goal_changed:
+        print(f"[history] goal changed from {result.continuity.previous_goal} — profile kept")
+    if db_path:
         print(f"[saved] {db_path}")
 
     if args.out:
@@ -156,6 +168,10 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(program.as_dict(), ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
         )
         (out_dir / "program.md").write_text(markdown, encoding="utf-8")
+        (out_dir / "explanation.md").write_text(result.explanation.markdown_fa(), encoding="utf-8")
+        (out_dir / "coach.json").write_text(
+            json.dumps(result.as_dict(), ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        )
         (out_dir / "program.html").write_text(render_program_html_fa(program), encoding="utf-8")
         (out_dir / "analysis.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"

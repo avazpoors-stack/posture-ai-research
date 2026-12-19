@@ -62,6 +62,21 @@ python tools/run_pipeline.py ~/photos/*.jpg \
 نام نمایشی به‌صورت محلی می‌ماند، تصویر در دیتابیس نوشته نمی‌شود (فقط `sha256`)، و برنامه از
 همان پرونده ساخته می‌شود. شرح کامل: [`docs/DOSSIER_AND_PROGRAM_FA.md`](docs/DOSSIER_AND_PROGRAM_FA.md).
 
+برنامه را **هستهٔ تمرکز coaching** می‌سازد (`src/posture_ai/lab/coach/`): یک مربی با یک پرونده،
+یک قاعدهٔ ایمنی و شش مسیر تخصصی (`health`, `corrective`, `general_fitness`, `fat_loss`,
+`hypertrophy`, `strength`). می‌توانی هدف را عوض کنی و همان شخص بمانی:
+
+```bash
+# هدف همین شخص را از health به strength عوض کن؛ پرونده، سابقه و ایمنی دست‌نخورده می‌ماند
+curl -X POST http://127.0.0.1:8000/api/dossier/dos_xxx/program \
+     -H 'Content-Type: application/json' -d '{"goal": "strength"}'
+```
+
+هویت شخص (`person_key` + fingerprint)، سابقهٔ هدف‌ها و تصمیم هر تحویل در SQLite می‌مانند و هر برنامه
+با برگهٔ «چرا این برنامه؟» (شاهد، قواعد مشترک، گزینه‌های پنج هدف دیگر) تحویل می‌شود. قاعدهٔ ایمنی
+حق وتو دارد و هیچ هدف، استراتژی یا مدل زبانی نمی‌تواند آن را دور بزند. معماری:
+[`docs/COACHING_CORE_FA.md`](docs/COACHING_CORE_FA.md).
+
 ### ۳) تحلیل تک‌عکس از خط فرمان
 
 ```bash

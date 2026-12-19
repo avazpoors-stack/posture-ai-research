@@ -203,7 +203,12 @@ CREATE TABLE IF NOT EXISTS program_runs (
     inputs_sha256 TEXT NOT NULL,
     program_json  TEXT NOT NULL,
     narrative_json TEXT,
-    llm_model     TEXT
+    llm_model     TEXT,
+    goal          TEXT,
+    strategy      TEXT,
+    decision_id   TEXT,
+    cycle_id      TEXT,
+    week_index    INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE INDEX IF NOT EXISTS idx_dossiers_person ON dossiers(person_key);
@@ -224,6 +229,20 @@ CREATE TABLE IF NOT EXISTS coach_profiles (
     profile_json   TEXT NOT NULL,
     fingerprint    TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS session_feedback (
+    feedback_id TEXT PRIMARY KEY,
+    person_key  TEXT NOT NULL,
+    program_id  TEXT,
+    week_index  INTEGER NOT NULL DEFAULT 1,
+    occurred_at TEXT NOT NULL,
+    felt        TEXT NOT NULL,
+    note_fa     TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_person
+    ON session_feedback(person_key, created_at);
 
 CREATE TABLE IF NOT EXISTS coach_decisions (
     decision_id         TEXT PRIMARY KEY,

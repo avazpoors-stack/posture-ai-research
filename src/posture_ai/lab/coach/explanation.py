@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from posture_ai.lab.coach import identity
+from posture_ai.lab.coach.feedback import feedback_advice_fa
 from posture_ai.lab.program.policy import GOAL_LABEL_FA
 from posture_ai.lab.program.strategies import STRATEGY_ORDER, strategy_for
 
@@ -37,6 +38,8 @@ class Explanation:
     rules_fa: tuple[str, ...] = ()
     alternatives_fa: tuple[str, ...] = ()
     limits_fa: tuple[str, ...] = ()
+    cycle_fa: tuple[str, ...] = ()
+    feedback_fa: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -53,6 +56,8 @@ class Explanation:
             "rules_fa": list(self.rules_fa),
             "alternatives_fa": list(self.alternatives_fa),
             "limits_fa": list(self.limits_fa),
+            "cycle_fa": list(self.cycle_fa),
+            "feedback_fa": list(self.feedback_fa),
         }
 
     def attach_markdown(self, program_markdown: str) -> str:
@@ -100,6 +105,12 @@ class Explanation:
         if self.validation.get("warnings"):
             lines += ["", "## نکته‌های اعتبارسنجی"]
             lines += [f"- {item}" for item in self.validation["warnings"]]
+        if self.feedback_fa:
+            lines += ["", "## بازخورد جلسهٔ قبل"]
+            lines += [f"- {item}" for item in self.feedback_fa]
+        if self.cycle_fa:
+            lines += ["", "## چرخهٔ هفتگی"]
+            lines += [f"- {item}" for item in self.cycle_fa]
         if self.continuity.get("notes_fa"):
             lines += ["", "## ارتباط با برنامهٔ قبلی"]
             lines += [f"- {item}" for item in self.continuity["notes_fa"]]
@@ -138,6 +149,8 @@ def build_explanation(
     continuity,  # noqa: ANN001 - ContinuityReport
     program,  # noqa: ANN001 - Program
     extra_inputs_fa: Optional[tuple[str, ...]] = None,
+    cycle=None,  # noqa: ANN001 - Cycle | None
+    feedback=None,  # noqa: ANN001 - SessionFeedback | None
 ) -> Explanation:
     """Assemble the sheet from the artefacts of one plan."""
     rules = [
@@ -182,4 +195,6 @@ def build_explanation(
         rules_fa=tuple(rules),
         alternatives_fa=_alternatives(brief),
         limits_fa=tuple(limits),
+        cycle_fa=tuple(getattr(cycle, "notes_fa", ()) if cycle is not None else ()),
+        feedback_fa=feedback_advice_fa(feedback),
     )

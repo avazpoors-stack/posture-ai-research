@@ -42,18 +42,31 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--age-band", default="adult_18_39")
     parser.add_argument("--height-cm", type=float, default=None)
     parser.add_argument("--weight-kg", type=float, default=None)
+    # The vocabulary comes from the policy, never from a second hard-coded list:
+    # a goal that the form cannot offer must not be reachable from the CLI either.
+    from posture_ai.lab.program.contracts import Equipment, Goal
+
     parser.add_argument(
         "--goal",
         default="health",
-        choices=("health", "corrective", "strength", "endurance", "weight_loss", "mobility", "sport"),
+        choices=tuple(item.value for item in Goal),
     )
     parser.add_argument("--experience", default="beginner", choices=("beginner", "intermediate", "advanced"))
     parser.add_argument("--days", type=int, default=3, choices=(2, 3, 4, 5, 6))
     parser.add_argument("--minutes", type=int, default=45)
-    parser.add_argument("--equipment", default="bodyweight", choices=("bodyweight", "dumbbells", "bands", "full_gym"))
+    parser.add_argument(
+        "--equipment", default="bodyweight", choices=tuple(item.value for item in Equipment)
+    )
     parser.add_argument("--red-flag", action="append", default=[], help="reported red flag (repeatable)")
     parser.add_argument("--reported", action="append", default=[], help="reported lab finding (repeatable)")
     parser.add_argument("--out", default="", help="output directory (outside the repository)")
+    parser.add_argument(
+        "--weeks",
+        type=int,
+        default=4,
+        choices=(1, 2, 3, 4, 6, 8),
+        help="length of the cycle (the last week is always a deload)",
+    )
     parser.add_argument("--json", action="store_true", help="print the program JSON to stdout")
     parser.add_argument("--save", action="store_true", help="store the dossier and program in SQLite")
     parser.add_argument("--db", default="", help="SQLite path for --save (default: data/lab/posture_lab.sqlite)")
@@ -143,7 +156,12 @@ def main(argv: list[str] | None = None) -> int:
         db_path = args.db or str(ROOT / "data" / "lab" / "posture_lab.sqlite")
         repository = LabRepository(db_path)
     try:
-        result = plan_program(dossier, repository=repository, persist=bool(repository))
+        result = plan_program(
+            dossier,
+            weeks=args.weeks,
+            repository=repository,
+            persist=bool(repository),
+        )
     finally:
         if repository is not None:
             repository.close()
@@ -151,6 +169,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[dossier] id={dossier.dossier_id} sha256={dossier.content_sha256()[:16]}…")
     print(f"[coach] decision={result.decision_id} goal={result.goal} strategy={result.brief.strategy.goal}")
     print(f"[program] id={program.program_id} status={program.status.value} days={len(program.days)}")
+    if result.cycle is not None:
+        print(
+            f"[cycle] id={result.cycle.cycle_id} weeks={len(result.cycle.weeks)} "
+            f"sets={list(result.cycle.weekly_sets)} deload={result.cycle.deload.total_weekly_sets}"
+        )
     print(f"[validate] ok={result.validation.ok} warnings={len(result.validation.warnings)}")
     if result.continuity.goal_changed:
         print(f"[history] goal changed from {result.continuity.previous_goal} — profile kept")
@@ -178,6 +201,31 @@ def main(argv: list[str] | None = None) -> int:
         (out_dir / "analysis.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+        if result.cycle is not None:
+            # One document for the whole cycle: week 1 carries the sheet, every
+            # later week carries its own label and note.
+            parts = []
+            for week in result.cycle.weeks:
+                body = render_program_markdown_fa(week)
+                if week.week_index == 1:
+                    body = result.explanation.attach_markdown(body)
+                parts.append(body)
+            (out_dir / "cycle.md").write_text(
+                "\n\n---\n\n".join(parts), encoding="utf-8"
+            )
+            (out_dir / "cycle.json").write_text(
+                json.dumps(
+                    {
+                        "cycle": result.cycle.as_dict(),
+                        "notes_fa": list(result.cycle.notes_fa),
+                        "weeks": [week.as_dict() for week in result.cycle.weeks],
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                ),
+                encoding="utf-8",
+            )
         print(f"[out] {out_dir}")
 
     if args.json:

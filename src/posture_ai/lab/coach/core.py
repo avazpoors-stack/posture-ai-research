@@ -47,8 +47,11 @@ from posture_ai.lab.program.contracts import (
     Program,
     ProgramStatus,
 )
+from posture_ai.lab.coach.feedback import SessionFeedback, feedback_advice_fa, hold_ramp
+from posture_ai.lab.program.cycle import DEFAULT_WEEKS, Cycle, build_cycle
 from posture_ai.lab.program.generator import build_program
 from posture_ai.lab.program.policy import GOAL_LABEL_FA
+from posture_ai.lab.program.text import fa_digits
 from posture_ai.lab.program.safety import rpe_cap, screen
 from posture_ai.lab.program.strategies import GoalStrategy, StrategyInput, strategy_for
 
@@ -78,6 +81,8 @@ class CoachingResult:
     continuity: ContinuityReport
     decision_id: str
     stored: bool = False
+    cycle: Optional[Cycle] = None
+    feedback: Optional[SessionFeedback] = None
 
     @property
     def status(self) -> str:
@@ -114,6 +119,8 @@ class CoachingResult:
             "continuity": self.continuity.as_dict(),
             "explanation": self.explanation.as_dict(),
             "identity": identity.identity_payload(),
+            "cycle": self.cycle.as_dict() if self.cycle is not None else None,
+            "feedback": self.feedback.as_dict() if self.feedback is not None else None,
             "stored": self.stored,
         }
 
@@ -171,6 +178,20 @@ class CentralCoach:
             )
         return merged
 
+    def last_feedback(self) -> Optional[SessionFeedback]:
+        """The person's most recent report, or ``None`` when they never gave one.
+
+        Feedback is read from storage only; a caller cannot inject a "feeling" and
+        a stored report cannot change any cap — it can only hold the volume wave.
+        """
+        if self.repository is None:
+            return None
+        reader = getattr(self.repository, "latest_feedback", None)
+        if reader is None:
+            return None
+        row = reader(self.dossier.person.person_key)
+        return SessionFeedback.from_row(row) if row else None
+
     def history(self) -> TrainingHistory:
         if self.repository is None:
             return TrainingHistory()
@@ -178,7 +199,13 @@ class CentralCoach:
         return TrainingHistory.from_rows(rows)
 
     # -- the plan ---------------------------------------------------------
-    def plan(self, goal: Optional[Goal | str] = None, *, persist: bool = True) -> CoachingResult:
+    def plan(
+        self,
+        goal: Optional[Goal | str] = None,
+        *,
+        weeks: int = DEFAULT_WEEKS,
+        persist: bool = True,
+    ) -> CoachingResult:
         profile = self.profile()
         chosen_goal = str(getattr(goal, "value", goal) or self._requested_goal())
         strategy = strategy_for(chosen_goal)  # raises on an unknown goal, never guesses
@@ -192,6 +219,7 @@ class CentralCoach:
             cap = max(4, cap + self.dossier.rpe_cap_delta())
 
         history = self.history()
+        last_feedback = self.last_feedback()
         posture = self._posture()
         data = StrategyInput(
             goal=chosen_goal,
@@ -229,7 +257,23 @@ class CentralCoach:
         )
 
         # 3) the shared engine builds; the strategy only supplies its rules.
-        program = build_program(athlete, posture, self.dossier, strategy=strategy)
+        #    A cycle is N weeks of the same plan: same seed, same exercises, a
+        #    shared volume wave, and a deload that can only lower effort.
+        cycle = (
+            build_cycle(
+                athlete,
+                posture,
+                self.dossier,
+                weeks=weeks,
+                strategy=strategy,
+                hold=hold_ramp(last_feedback),
+            )
+            if weeks > 1
+            else None
+        )
+        program = cycle.base if cycle is not None else build_program(
+            athlete, posture, self.dossier, strategy=strategy
+        )
         if verdict.veto:
             # A veto is not advisory: if the engine ever produced days here, the
             # coach refuses to continue instead of delivering them.
@@ -239,10 +283,23 @@ class CentralCoach:
             if program.status is ProgramStatus.WITHHELD_FOR_SAFETY:
                 raise SafetyVeto("the engine withheld a program that safety allowed")
 
-        # 4) validation before delivery.
-        report = validate_program(program, brief)
-        if not report.ok:
-            raise ProgramValidationError(report.errors)
+        # 4) validation before delivery — every week of the cycle, not just the first.
+        week_reports = [validate_program(program, brief)]
+        if cycle is not None:
+            week_reports += [validate_program(week, brief) for week in cycle.weeks[1:]]
+        errors = tuple(error for item in week_reports for error in item.errors)
+        if errors:
+            raise ProgramValidationError(errors)
+        warnings = tuple(
+            f"هفتهٔ {fa_digits(str(index + 1))}: {warning}"
+            for index, item in enumerate(week_reports)
+            for warning in item.warnings
+        )
+        report = ValidationReport(
+            errors=(),
+            warnings=warnings,
+            checks=week_reports[0].checks,
+        )
 
         # 5) continuity with the previous program of this person. Determinism means a
         # re-delivery can reproduce the same program_id; that is reported as "your
@@ -274,6 +331,8 @@ class CentralCoach:
             validation=report,
             continuity=continuity,
             program=program,
+            cycle=cycle,
+            feedback=last_feedback,
         )
         decision_id = self._decision_id(program, chosen_goal)
 
@@ -284,14 +343,17 @@ class CentralCoach:
             # a program row points at it, so it must exist first.
             self.repository.save_dossier(self.dossier)
             self.repository.save_coach_profile(profile.as_dict())
-            self.repository.save_program(
-                self.dossier.dossier_id,
-                program,
-                inputs_sha256=self.dossier.content_sha256(),
-                goal=chosen_goal,
-                strategy=strategy.goal,
-                decision_id=decision_id,
-            )
+            for week_program in (cycle.weeks if cycle is not None else (program,)):
+                self.repository.save_program(
+                    self.dossier.dossier_id,
+                    week_program,
+                    inputs_sha256=self.dossier.content_sha256(),
+                    goal=chosen_goal,
+                    strategy=strategy.goal,
+                    decision_id=decision_id,
+                    cycle_id=cycle.cycle_id if cycle is not None else "",
+                    week_index=week_program.week_index,
+                )
             self.repository.save_coach_decision(
                 {
                     "decision_id": decision_id,
@@ -327,6 +389,8 @@ class CentralCoach:
             continuity=continuity,
             decision_id=decision_id,
             stored=stored,
+            cycle=cycle,
+            feedback=last_feedback,
         )
 
     def switch_goal(self, goal: Goal | str, *, persist: bool = True) -> CoachingResult:
@@ -393,9 +457,12 @@ def plan_program(
     dossier,  # noqa: ANN001
     *,
     goal: Optional[Goal | str] = None,
+    weeks: int = DEFAULT_WEEKS,
     repository: Any = None,
     persist: bool = True,
     now: Optional[str] = None,
 ) -> CoachingResult:
     """One call in, one delivered (or refused) program out."""
-    return CentralCoach(dossier, repository=repository, now=now).plan(goal, persist=persist)
+    return CentralCoach(dossier, repository=repository, now=now).plan(
+        goal, weeks=weeks, persist=persist
+    )

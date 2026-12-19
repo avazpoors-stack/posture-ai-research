@@ -245,7 +245,11 @@ def test_the_coach_exposes_no_override_switch():
     import inspect
 
     signature = inspect.signature(CentralCoach.plan)
-    assert set(signature.parameters) == {"self", "goal", "persist"}
+    assert set(signature.parameters) == {"self", "goal", "weeks", "persist"}
+    # A cycle length is a plan shape, not a safety switch: it is bounded and it
+    # cannot change the cap the validator enforces.
+    assert signature.parameters["weeks"].default >= 1
+    assert signature.parameters["weeks"].kind is inspect.Parameter.KEYWORD_ONLY
     assert all(
         "override" not in name.lower()
         and "force" not in name.lower()
@@ -795,3 +799,44 @@ def test_the_options_endpoint_is_served_over_http(server):
         "strength",
     ]
     assert payload["red_flags"] and payload["reported"]
+
+
+# ---------------------------------------------------------------------------
+# feedback: the person's report is an input, never a permission
+# ---------------------------------------------------------------------------
+def test_http_feedback_roundtrip_and_the_held_week(server):
+    import urllib.error
+
+    dossier_id = _saved_dossier(server, "p_http_feedback")
+    first = _post_json(server, f"/api/dossier/{dossier_id}/program", {"weeks": 1})
+    saved = _post_json(
+        server,
+        "/api/coach/p_http_feedback/feedback",
+        {
+            "felt": "hard",
+            "note_fa": "دو شب کم‌خوابی",
+            "program_id": first["program_id"],
+            "week_index": 1,
+        },
+    )
+    assert saved["saved"] is True
+    assert saved["feedback"]["felt"] == "hard"
+    assert any("سنگین" in line for line in saved["advice_fa"])
+
+    person = _get_json(server, "/api/coach/p_http_feedback")
+    assert person["latest_feedback"]["felt"] == "hard"
+    assert person["latest_feedback"]["note_fa"] == "دو شب کم‌خوابی"
+
+    second = _post_json(server, f"/api/dossier/{dossier_id}/program", {"weeks": 4})
+    sets = [week["total_weekly_sets"] for week in second["cycle"]["weeks"]]
+    assert sets[1] == sets[0], "a hard report holds the volume of the next week"
+    assert second["coach"]["explanation"]["feedback_fa"]
+
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        _post_json(server, "/api/coach/p_http_feedback/feedback", {"felt": "fantastic"})
+    assert excinfo.value.code == 400
+    assert "message_fa" in __import__("json").loads(excinfo.value.read().decode("utf-8"))
+
+    with pytest.raises(urllib.error.HTTPError) as missing:
+        _post_json(server, "/api/coach/p_nobody/feedback", {"felt": "easy"})
+    assert missing.value.code == 404

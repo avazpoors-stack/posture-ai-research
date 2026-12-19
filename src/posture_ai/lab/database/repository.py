@@ -643,6 +643,9 @@ class LabRepository:
             ).fetchone()[0]
             for dossier_id in dossiers:
                 connection.execute("DELETE FROM dossiers WHERE dossier_id = ?", (dossier_id,))
+            feedback = connection.execute(
+                "DELETE FROM session_feedback WHERE person_key = ?", (person_key,)
+            ).rowcount
             decisions = connection.execute(
                 "DELETE FROM coach_decisions WHERE person_key = ?", (person_key,)
             ).rowcount
@@ -666,6 +669,7 @@ class LabRepository:
                             "dossiers": len(dossiers),
                             "programs": int(programs or 0),
                             "decisions": max(0, decisions),
+                            "feedback": max(0, feedback),
                             "profiles": max(0, profiles),
                         },
                         ensure_ascii=False,
@@ -677,6 +681,7 @@ class LabRepository:
             "dossiers": len(dossiers),
             "programs": int(programs or 0),
             "decisions": max(0, decisions),
+            "feedback": max(0, feedback),
             "profiles": max(0, profiles),
             "people": max(0, people),
         }
@@ -697,19 +702,24 @@ class LabRepository:
         goal: str = "",
         strategy: str = "",
         decision_id: str = "",
+        cycle_id: str = "",
+        week_index: int = 1,
     ) -> str:
         """Store one program run; the same dossier always yields the same id."""
         payload = program.as_dict()
         with self.transaction() as connection:
             connection.execute(
                 "INSERT INTO program_runs(program_id, dossier_id, created_at, seed, status, inputs_sha256,"
-                " program_json, goal, strategy, decision_id) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                " program_json, goal, strategy, decision_id, cycle_id, week_index)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(program_id) DO UPDATE SET "
                 "status = excluded.status, program_json = excluded.program_json, "
                 "inputs_sha256 = excluded.inputs_sha256, "
                 "goal = COALESCE(NULLIF(excluded.goal, ''), program_runs.goal), "
                 "strategy = COALESCE(NULLIF(excluded.strategy, ''), program_runs.strategy), "
-                "decision_id = COALESCE(NULLIF(excluded.decision_id, ''), program_runs.decision_id)",
+                "decision_id = COALESCE(NULLIF(excluded.decision_id, ''), program_runs.decision_id), "
+                "cycle_id = COALESCE(NULLIF(excluded.cycle_id, ''), program_runs.cycle_id), "
+                "week_index = excluded.week_index",
                 (
                     program.program_id,
                     dossier_id,
@@ -721,6 +731,8 @@ class LabRepository:
                     goal or program.goal,
                     strategy,
                     decision_id,
+                    cycle_id,
+                    int(week_index),
                 ),
             )
         return program.program_id
@@ -778,6 +790,82 @@ class LabRepository:
             for row in rows
         ]
 
+    # ------------------------------------------------------------------
+    # session feedback: what the person says actually happened
+    # ------------------------------------------------------------------
+    def save_feedback(
+        self,
+        person_key: str,
+        felt: str,
+        *,
+        program_id: str = "",
+        week_index: int = 1,
+        note_fa: str = "",
+        occurred_at: Optional[str] = None,
+    ) -> dict:
+        """Store one report of how a session (or a week) actually went.
+
+        ``felt`` is one of four fixed words — the vocabulary is the schema, so a
+        free-text feeling can never become an input the engine misreads. The note
+        is the person's own sentence, kept as text and never parsed for numbers.
+        """
+        from posture_ai.lab.coach.feedback import FEELINGS, normalize_felt
+
+        person_key = str(person_key or "").strip()
+        if not person_key:
+            raise ValueError("person_key is required")
+        felt_value = normalize_felt(felt)
+        if felt_value not in FEELINGS:
+            raise ValueError("felt must be one of: " + ", ".join(FEELINGS))
+        note = str(note_fa or "").strip()
+        if len(note) > 500:
+            raise ValueError("note_fa is too long")
+        occurred = str(occurred_at or _now())
+        created = _now()
+        feedback_id = "fb_" + hashlib.sha256(
+            f"{person_key}|{program_id}|{week_index}|{occurred}|{felt_value}".encode("utf-8")
+        ).hexdigest()[:12]
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO session_feedback(feedback_id, person_key, program_id, week_index,"
+                " occurred_at, felt, note_fa, created_at) VALUES(?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(feedback_id) DO UPDATE SET note_fa = excluded.note_fa,"
+                " felt = excluded.felt",
+                (
+                    feedback_id,
+                    person_key,
+                    program_id or None,
+                    int(week_index or 1),
+                    occurred,
+                    felt_value,
+                    note,
+                    created,
+                ),
+            )
+        return {
+            "feedback_id": feedback_id,
+            "person_key": person_key,
+            "program_id": program_id or None,
+            "week_index": int(week_index or 1),
+            "occurred_at": occurred,
+            "felt": felt_value,
+            "note_fa": note,
+            "created_at": created,
+        }
+
+    def feedback_for_person(self, person_key: str, limit: int = 20) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT feedback_id, person_key, program_id, week_index, occurred_at, felt,"
+            " note_fa, created_at FROM session_feedback WHERE person_key = ?"
+            " ORDER BY occurred_at DESC, rowid DESC LIMIT ?",
+            (person_key, int(limit)),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def latest_feedback(self, person_key: str) -> Optional[dict]:
+        rows = self.feedback_for_person(person_key, limit=1)
+        return rows[0] if rows else None
+
     def save_coach_decision(self, payload: dict) -> str:
         """One row per delivery: the verdict, the validation and the explanation."""
         decision_id = str(payload.get("decision_id") or "").strip()
@@ -830,13 +918,22 @@ class LabRepository:
         ).fetchall()
         return [dict(row) for row in rows]
 
-    def programs_for_person(self, person_key: str, limit: int = 50) -> list[dict]:
-        """Delivered programs of one person, newest first, with their stored payload."""
+    def programs_for_person(
+        self, person_key: str, limit: int = 50, *, include_weeks: bool = False
+    ) -> list[dict]:
+        """Delivered programs of one person, newest first, with their stored payload.
+
+        By default one row per **delivery** (week 1 of each cycle): that is the unit
+        history and continuity speak about. ``include_weeks=True`` returns every
+        week of every cycle, for a calendar-style view.
+        """
+        weeks_filter = "" if include_weeks else " AND (p.week_index IS NULL OR p.week_index = 1)"
         rows = self.connection.execute(
             "SELECT p.program_id, p.dossier_id, p.created_at, p.status, p.goal, p.strategy,"
-            " p.decision_id, p.program_json FROM program_runs p"
+            " p.decision_id, p.program_json, p.cycle_id, p.week_index FROM program_runs p"
             " JOIN dossiers d ON d.dossier_id = p.dossier_id"
-            " WHERE d.person_key = ? ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?",
+            " WHERE d.person_key = ?" + weeks_filter +
+            " ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?",
             (person_key, int(limit)),
         ).fetchall()
         out = []
@@ -860,9 +957,18 @@ class LabRepository:
         return payload
 
     def list_programs(self, dossier_id: str) -> list[dict]:
+        """Deliveries of one dossier, newest first, with the length of their cycle.
+
+        A cycle is one delivery with several week rows; this listing speaks about
+        deliveries, so the later weeks of a cycle are counted, not listed.
+        """
         rows = self.connection.execute(
-            "SELECT program_id, created_at, status, seed FROM program_runs WHERE dossier_id = ?"
-            " ORDER BY created_at DESC",
+            "SELECT p.program_id, p.created_at, p.status, p.seed, p.cycle_id, p.week_index,"
+            " (SELECT COUNT(*) FROM program_runs w WHERE w.cycle_id = p.cycle_id"
+            "  AND p.cycle_id IS NOT NULL AND p.cycle_id <> '') AS cycle_weeks"
+            " FROM program_runs p WHERE p.dossier_id = ?"
+            "  AND (p.week_index IS NULL OR p.week_index = 1)"
+            " ORDER BY p.created_at DESC, p.rowid DESC",
             (dossier_id,),
         ).fetchall()
         return [dict(row) for row in rows]

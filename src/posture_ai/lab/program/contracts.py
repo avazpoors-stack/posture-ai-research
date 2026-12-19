@@ -427,6 +427,50 @@ class MuscleVolume:
 
 
 @dataclass(frozen=True)
+class WeekPlan:
+    """One week inside a cycle. A planner adds sets; it can never add intensity.
+
+    ``rpe_delta`` is capped at zero by the generator: a wave can make a week easier
+    (deload) but no week may climb over the safety ceiling. ``sets_delta`` is a
+    small, shared modifier applied to every exercise and then re-fitted to the
+    session clock, so the strategy logic stays untouched.
+    """
+
+    index: int
+    label_fa: str
+    sets_delta: int = 0
+    rpe_delta: int = 0
+    note_fa: str = ""
+    is_deload: bool = False
+    total_weeks: int = 1
+
+    def __post_init__(self) -> None:
+        if self.index < 1:
+            raise CoachInputError("week index starts at 1")
+        if self.total_weeks < self.index:
+            raise CoachInputError("total_weeks cannot be smaller than the week index")
+        if self.sets_delta < -2 or self.sets_delta > 2:
+            raise CoachInputError("sets_delta must stay within ±2")
+        if self.rpe_delta < -3 or self.rpe_delta > 0:
+            raise CoachInputError("rpe_delta may only lower effort")
+
+    @property
+    def is_base(self) -> bool:
+        return self.sets_delta == 0 and self.rpe_delta == 0
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "index": self.index,
+            "label_fa": self.label_fa,
+            "sets_delta": self.sets_delta,
+            "rpe_delta": self.rpe_delta,
+            "note_fa": self.note_fa,
+            "is_deload": self.is_deload,
+            "total_weeks": self.total_weeks,
+        }
+
+
+@dataclass(frozen=True)
 class Program:
     program_id: str
     version: str
@@ -456,6 +500,11 @@ class Program:
     notes_fa: tuple[str, ...] = ()
     notice_fa: str = ""
     seed: int = 0
+    #: Which week of which cycle this program is (1 and 1 for a single week).
+    week_index: int = 1
+    week_label_fa: str = ""
+    week_note_fa: str = ""
+    cycle_weeks: int = 1
 
     @property
     def status_label_fa(self) -> str:
@@ -485,6 +534,10 @@ class Program:
             "days_per_week": self.days_per_week,
             "session_minutes": self.session_minutes,
             "split_name_fa": self.split_name_fa,
+            "week_index": self.week_index,
+            "week_label_fa": self.week_label_fa,
+            "week_note_fa": self.week_note_fa,
+            "cycle_weeks": self.cycle_weeks,
             "days": [day.as_dict() for day in self.days],
             "weekly_volume": [item.as_dict() for item in self.weekly_volume],
             "total_weekly_sets": self.total_weekly_sets,

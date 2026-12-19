@@ -335,7 +335,7 @@ def test_database_stores_the_occlusion_record(tmp_path):
     try:
         run_id = repository.save_report(report)
         # v6 (fused storage) is additive: the occlusion record from v4 keeps working.
-        assert repository.schema_version() == SCHEMA_VERSION == "8"
+        assert repository.schema_version() == SCHEMA_VERSION == "10"
         row = repository.connection.execute(
             "SELECT occlusion_json FROM analysis_runs WHERE run_id = ?", (run_id,)
         ).fetchone()

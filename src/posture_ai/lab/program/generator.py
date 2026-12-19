@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Optional
 from posture_ai.lab.program.constants import PROGRAM_NOTICE_FA, PROGRAM_VERSION
 from posture_ai.lab.program.contracts import (
     AthleteProfile,
+    WeekPlan,
     Experience,
     MuscleVolume,
     PostureSnapshot,
@@ -57,6 +58,9 @@ from posture_ai.lab.program.posture import (
 )
 from posture_ai.lab.program.safety import rpe_cap, screen
 from posture_ai.lab.program.text import fa_digits
+
+#: One exercise never carries more than this many sets in this product.
+MAX_SETS_PER_EXERCISE = 6
 
 FOCUS_LABEL_FA = {
     "full_body": "تمام بدن",
@@ -182,6 +186,11 @@ class _Context:
     strategy: GoalStrategy = None  # type: ignore[assignment]
     #: The facts a strategy is allowed to reason about.
     data: StrategyInput = None  # type: ignore[assignment]
+    #: Which week of the cycle this program is (``None`` for a single week).
+    week: Optional[WeekPlan] = None
+    #: Exercises each day of the cycle's first week already trains. A later week
+    #: may drop one of them, never introduce a movement the base week lacks.
+    lock: Optional[dict[int, frozenset[str]]] = None
     corrective: tuple[CorrectiveItem, ...] = ()
     dossier: Optional[Dossier] = None
 
@@ -194,6 +203,8 @@ def _program_id(
     profile: AthleteProfile,
     posture: Optional[PostureSnapshot],
     dossier: Optional[Dossier] = None,
+    *,
+    week: Optional[WeekPlan] = None,
 ) -> str:
     payload = {
         "engine": PROGRAM_VERSION,
@@ -201,6 +212,8 @@ def _program_id(
         "posture": posture.as_dict() if posture is not None else None,
         # پرونده بخشی از هویت برنامه است: پروندهٔ متفاوت = برنامهٔ متفاوت.
         "dossier": dossier.as_dict() if dossier is not None else None,
+        # هفتهٔ ۱ همان برنامهٔ تک‌هفته‌ای است؛ فقط هفته‌های بعدی شناسهٔ تازه می‌گیرند.
+        "week": week.as_dict() if week is not None and week.index > 1 else None,
     }
     return "prog_" + hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()[:16]
 
@@ -302,7 +315,48 @@ def _prescribe(
         sets = max(2, sets - 1)
         rpe = min(rpe, ctx.cap)
         rest += CONSERVATIVE_REST_BONUS_SECONDS
+    if ctx.week is not None and ctx.week.rpe_delta:
+        # Effort can only come down (a deload); no week may lift it over the cap.
+        rpe = max(4, min(ctx.cap, rpe + ctx.week.rpe_delta))
     return sets, reps_fa, rpe, rest
+
+
+def _apply_week_volume(
+    exercises: list[ProgramExercise],
+    week: Optional[WeekPlan],
+    session_minutes: Optional[int] = None,
+) -> list[ProgramExercise]:
+    """The volume half of a week's wave, applied to one day.
+
+    A deload takes one set off **every** exercise (always fits the clock). A ramp
+    adds one set to the **primary** slot only, because the session budget is a hard
+    constraint: raising every exercise would push the day over its minutes and the
+    fitter would delete an accessory, making the week look *lighter* than week one.
+
+    A ramp that would not fit the budget is not applied at all. The alternative —
+    adding the set and letting the fitter delete a movement — would turn a harder
+    week into a shorter one, which is exactly the bug this function exists to avoid.
+    """
+    if week is None or not week.sets_delta or not exercises:
+        return exercises
+    if week.sets_delta < 0:
+        return [
+            replace(
+                item,
+                sets=max(1, min(MAX_SETS_PER_EXERCISE, item.sets + week.sets_delta)),
+            )
+            for item in exercises
+        ]
+    primary = next((item for item in exercises if item.muscle != "core"), exercises[0])
+    ramped = max(1, min(MAX_SETS_PER_EXERCISE, primary.sets + week.sets_delta))
+    if ramped == primary.sets:
+        return exercises
+    candidate = [
+        replace(item, sets=ramped) if item is primary else item for item in exercises
+    ]
+    if session_minutes is not None and estimate_session_minutes(candidate) > session_minutes:
+        return exercises
+    return candidate
 
 
 def estimate_session_minutes(exercises: list[ProgramExercise]) -> int:
@@ -384,6 +438,10 @@ def _build_days(
     )
     for day_idx, (day_name, focus) in enumerate(split):
         slots = list(FOCUS_SLOTS[focus])
+        # The deload selects with the *same* slots as the base week and drops
+        # one exercise afterwards. Shortening the slot list instead would change
+        # which exercise each later slot picks (the rotation depends on what has
+        # already been used), and a lighter week must not train other movements.
         count = min(base_count, len(slots))
         selected = slots[:count]
 
@@ -432,6 +490,17 @@ def _build_days(
                 )
             )
 
+        if ctx.lock is not None and day_idx in ctx.lock:
+            # A later week of the same cycle repeats the base week's movements.
+            # The rotation may have picked a sibling for the same slot, and a
+            # wave must not quietly become a different plan.
+            allowed = ctx.lock[day_idx]
+            exercises = [item for item in exercises if item.exercise_id in allowed]
+        exercises = _apply_week_volume(exercises, ctx.week, ctx.profile.session_minutes)
+        if ctx.week is not None and ctx.week.is_deload and len(exercises) >= 3:
+            # One movement fewer, and never the only one left on the day.
+            exercises = exercises[:-1]
+
         # کار اصلاحی: برای اهداف سلامت/اصلاحی، روزانه یک حرکت از نگاشت
         # ناهنجاری→حرکت (به‌ترتیب چرخشی) اضافه می‌شود؛ هرگز جای حرکات اصلی
         # را نمی‌گیرد و با سقف شدت همان برنامه محدود می‌ماند.
@@ -479,6 +548,8 @@ def build_program(
     dossier: Optional[Dossier] = None,
     *,
     strategy: Optional[GoalStrategy] = None,
+    week: Optional[WeekPlan] = None,
+    lock_days: Optional[dict[int, tuple[str, ...]]] = None,
 ) -> Program:
     """Build one program (or a safety-withheld outcome) from explicit inputs.
 
@@ -499,7 +570,9 @@ def build_program(
         else Emphasis()
     )
     seed = _seed(profile, posture)
-    program_id = _program_id(profile, posture, dossier)
+    # All weeks of one cycle keep the same seed: the exercises stay the same and the
+    # wave is visible in sets and effort, not hidden in a different selection.
+    program_id = _program_id(profile, posture, dossier, week=week)
 
     if not decision.allowed:
         withheld_signals = tuple(replace(signal, used_in_program=False) for signal in signals)
@@ -527,6 +600,10 @@ def build_program(
             notes_fa=("هیچ تمرینی برای این درخواست انتخاب نشد.",),
             notice_fa=PROGRAM_NOTICE_FA,
             seed=seed,
+            week_index=week.index if week is not None else 1,
+            week_label_fa=week.label_fa if week is not None else "",
+            week_note_fa=week.note_fa if week is not None else "",
+            cycle_weeks=week.total_weeks if week is not None else 1,
         )
 
     cap = rpe_cap(profile, decision)
@@ -573,6 +650,12 @@ def build_program(
         cap=cap,
         strategy=chosen,
         data=data,
+        week=week,
+        lock=(
+            {index: frozenset(ids) for index, ids in lock_days.items()}
+            if lock_days
+            else None
+        ),
         corrective=corrective_items,
         dossier=dossier,
     )
@@ -620,7 +703,11 @@ def build_program(
         dossier_referral_fa=dossier_referrals,
         talent_fa=dossier.talent_fa() if dossier is not None else (),
         limitations_fa=LIMITATIONS_FA,
-        notes_fa=_notes_fa(ctx),
+        notes_fa=_notes_fa(ctx) + ((week.note_fa,) if week is not None and week.note_fa else ()),
         notice_fa=PROGRAM_NOTICE_FA,
         seed=seed,
+        week_index=week.index if week is not None else 1,
+        week_label_fa=week.label_fa if week is not None else "",
+        week_note_fa=week.note_fa if week is not None else "",
+        cycle_weeks=week.total_weeks if week is not None else 1,
     )

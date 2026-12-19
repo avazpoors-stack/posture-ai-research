@@ -881,7 +881,56 @@ def _coach_response(result) -> dict:  # noqa: ANN001 - CoachingResult
         "explanation_markdown": result.explanation.markdown_fa(),
         "identity": result.explanation.identity_fa,
         "goal_labels_fa": dict(GOAL_LABEL_FA),
+        "cycle": result.cycle.as_dict() if getattr(result, "cycle", None) is not None else None,
     }
+
+
+def _cycle_response(result) -> dict:  # noqa: ANN001 - CoachingResult
+    """Every week as its own document, plus the cycle's own summary."""
+    from posture_ai.lab.program import render_program_html_fa, render_program_markdown_fa
+
+    cycle = getattr(result, "cycle", None)
+    if cycle is None:
+        return {
+            "cycle_id": "",
+            "weeks": [
+                {
+                    "index": 1,
+                    "label_fa": "هفتهٔ ۱",
+                    "program_id": result.program.program_id,
+                    "status": result.program.status.value,
+                    "total_weekly_sets": result.program.total_weekly_sets,
+                    "is_deload": False,
+                    "note_fa": "",
+                    "markdown": "",
+                    "html": "",
+                }
+            ],
+            "notes_fa": [],
+        }
+    deload_indexes = {plan.index for plan in cycle.plans if plan.is_deload}
+    weeks = []
+    for week in cycle.weeks:
+        markdown = render_program_markdown_fa(week)
+        html_body = render_program_html_fa(week)
+        if week is result.program:
+            # The first week is the delivered plan: its document carries the sheet.
+            markdown = result.explanation.attach_markdown(markdown)
+            html_body = result.explanation.attach_html(html_body)
+        weeks.append(
+            {
+                "index": week.week_index,
+                "label_fa": week.week_label_fa,
+                "program_id": week.program_id,
+                "status": week.status.value,
+                "total_weekly_sets": week.total_weekly_sets,
+                "is_deload": week.week_index in deload_indexes,
+                "note_fa": week.week_note_fa,
+                "markdown": markdown,
+                "html": html_body,
+            }
+        )
+    return {"cycle_id": cycle.cycle_id, "weeks": weeks, "notes_fa": list(cycle.notes_fa)}
 
 
 def dossier_program_payload(payload: dict) -> dict:
@@ -893,6 +942,7 @@ def dossier_program_payload(payload: dict) -> dict:
         payload=payload,
         save=True,
         goal=payload.get("goal") or None,
+        weeks=_weeks_param(payload.get("weeks")),
     )
 
 
@@ -902,6 +952,7 @@ def dossier_program_for(
     payload: Optional[dict] = None,
     save: bool = True,
     goal: Optional[str] = None,
+    weeks: Optional[int] = None,
 ) -> dict:
     """The program of one dossier, by id — built by the central coach.
 
@@ -921,20 +972,28 @@ def dossier_program_for(
         if dossier is None:
             raise ImageRejected("dossier_not_found")
         try:
-            result = plan_program(dossier, goal=goal, repository=repository, persist=save)
+            result = plan_program(
+                dossier,
+                goal=goal,
+                repository=repository,
+                persist=save,
+                **({"weeks": weeks} if weeks else {}),
+            )
         except UnknownGoalError as exc:
             raise ImageRejected("unknown_goal") from exc
         stored = any(
             row["program_id"] == result.program.program_id
             for row in repository.list_programs(dossier_id)
         )
-    return _program_response(
+    payload = _program_response(
         dossier_id,
         result.program,
         stored=stored,
         coach=_coach_response(result),
         explanation=result.explanation,
     )
+    payload["cycle"] = _cycle_response(result)
+    return payload
 
 
 def person_delete_payload(person_key: str, *, payload: Optional[dict] = None) -> dict:
@@ -949,6 +1008,42 @@ def person_delete_payload(person_key: str, *, payload: Optional[dict] = None) ->
     return {"deleted": True, **result}
 
 
+def coach_feedback_save(person_key: str, payload: dict) -> dict:
+    """Record how a session went. Four words, one optional sentence, no numbers."""
+    from posture_ai.lab.coach.feedback import FEELINGS, feedback_advice_fa, normalize_felt
+    from posture_ai.lab.coach.feedback import SessionFeedback
+
+    person_key = str(person_key or "").strip()
+    if not person_key:
+        raise ImageRejected("missing_person")
+    body = payload or {}
+    felt = normalize_felt(body.get("felt"))
+    if felt not in FEELINGS:
+        raise ImageRejected("invalid_feedback")
+    try:
+        week_index = int(body.get("week_index") or 1)
+    except (TypeError, ValueError):
+        raise ImageRejected("invalid_feedback") from None
+    with _repository(body) as repository:
+        if repository.get_coach_profile(person_key) is None:
+            raise ImageRejected("person_not_found")
+        row = repository.save_feedback(
+            person_key,
+            felt,
+            program_id=str(body.get("program_id") or ""),
+            week_index=max(1, min(8, week_index)),
+            note_fa=str(body.get("note_fa") or ""),
+            occurred_at=(str(body.get("occurred_at")) if body.get("occurred_at") else None),
+        )
+        latest = repository.latest_feedback(person_key)
+    record = SessionFeedback.from_row(row)
+    return {
+        "saved": True,
+        "feedback": record.as_dict(),
+        "advice_fa": list(feedback_advice_fa(SessionFeedback.from_row(latest)) if latest else ()),
+    }
+
+
 def coach_profile_payload(person_key: str, *, payload: Optional[dict] = None) -> dict:
     """One person's canonical profile, goal history and recent decisions."""
     person_key = str(person_key or "").strip()
@@ -960,10 +1055,13 @@ def coach_profile_payload(person_key: str, *, payload: Optional[dict] = None) ->
             raise ImageRejected("person_not_found")
         decisions = repository.decisions_for_person(person_key, limit=10)
         programs = repository.programs_for_person(person_key, limit=10)
+        feedback = repository.feedback_for_person(person_key, limit=10)
     return {
         "person_key": person_key,
         "profile": profile,
         "decisions": decisions,
+        "feedback": feedback,
+        "latest_feedback": feedback[0] if feedback else None,
         "programs": [
             {
                 "program_id": row.get("program_id"),
@@ -1107,8 +1205,9 @@ class LabRequestHandler(BaseHTTPRequestHandler):
         elif path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program"):
             dossier_id = path[len("/api/dossier/") :].rstrip("/")[: -len("/program")].strip("/")
             goal = _query_value(self.path, "goal")
+            weeks = _weeks_param(_query_value(self.path, "weeks"))
             try:
-                self._json(200, dossier_program_for(dossier_id, save=False, goal=goal))
+                self._json(200, dossier_program_for(dossier_id, save=False, goal=goal, weeks=weeks))
             except ImageRejected as exc:
                 self._json(_status_for(str(exc)), {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
             except Exception as exc:
@@ -1138,7 +1237,11 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
-        templated = path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program")
+        templated = (
+            path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program")
+        ) or (
+            path.startswith("/api/coach/") and path.rstrip("/").endswith("/feedback")
+        )
         if path not in {
             "/api/analyze",
             "/api/artifacts",
@@ -1197,6 +1300,20 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, dossier_program_payload(payload))
             elif path == "/api/coach/program":
                 self._json(200, dossier_program_payload(payload))
+            elif path.startswith("/api/coach/") and path.rstrip("/").endswith("/feedback"):
+                person_key = path[len("/api/coach/") :].rstrip("/")[: -len("/feedback")].strip("/")
+                try:
+                    self._json(200, coach_feedback_save(person_key, payload or {}))
+                except (ImageRejected, ValueError) as exc:
+                    code = str(exc.args[0]) if exc.args else "invalid_feedback"
+                    self._json(
+                        _status_for(code),
+                        {
+                            "error": code,
+                            "message_fa": _COACH_ERRORS_FA.get(code)
+                            or _image_error_fa(code),
+                        },
+                    )
             elif path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program"):
                 dossier_id = path[len("/api/dossier/") :].rstrip("/")[: -len("/program")].strip("/")
                 self._json(
@@ -1206,6 +1323,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                         payload=payload,
                         save=True,
                         goal=(payload or {}).get("goal") or None,
+                        weeks=_weeks_param((payload or {}).get("weeks")),
                     ),
                 )
             else:
@@ -1267,12 +1385,27 @@ _IMAGE_ERRORS_FA = {
 
 
 _COACH_ERRORS_FA = {
+    "invalid_weeks": "طول چرخه باید بین ۱ و ۸ هفته باشد.",
+    "invalid_feedback": "بازخورد باید یکی از چهار حالت «سبک، درست، سنگین، درد» باشد.",
     "unknown_goal": "این هدف در نسخهٔ فعلی مسیر تخصصی ندارد؛ یکی از شش هدف فهرست را انتخاب کن.",
     "missing_person": "شناسهٔ شخص برای خواندن پرونده لازم است.",
     "person_not_found": "برای این شخص هنوز پروندهٔ مربی ثبت نشده است.",
     "missing_dossier": "شناسهٔ پرونده لازم است.",
     "dossier_not_found": "این پرونده پیدا نشد.",
 }
+
+
+def _weeks_param(value) -> Optional[int]:  # noqa: ANN001
+    """A cycle length, or ``None`` to let the coach use its default."""
+    if value in (None, "", 0):
+        return None
+    try:
+        weeks = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise ImageRejected("invalid_weeks") from None
+    if not 1 <= weeks <= 8:
+        raise ImageRejected("invalid_weeks")
+    return weeks
 
 
 def _query_value(url: str, key: str) -> Optional[str]:
@@ -1487,6 +1620,16 @@ PAGE = r"""<!DOCTYPE html>
         <span class="hint">JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF — هر عکس تا ۳۲ مگابایت</span>
         <input type="file" id="oneFile" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.gif" multiple>
       </div>
+      <details class="stack" id="onePersonBox">
+        <summary>پروندهٔ من — همان شخص، همهٔ هدف‌ها و سابقهٔ برنامه‌ها</summary>
+        <div class="row">
+          <label>کد شخص <input id="oneLookupKey" placeholder="p_01" autocomplete="off"></label>
+          <button id="onePersonLoad">نمایش پرونده</button>
+          <button id="onePersonForget">حذف کامل این شخص</button>
+          <span class="hint" id="onePersonStatus"></span>
+        </div>
+        <div class="stack" id="onePerson"></div>
+      </details>
       <details class="stack" id="oneSavedBox">
         <summary>پرونده‌های ذخیره‌شده در حافظه (SQLite) — ادامه دادن کار قبلی</summary>
         <div class="row">
@@ -1563,6 +1706,16 @@ PAGE = r"""<!DOCTYPE html>
       <h2>۴. برنامهٔ تمرینی</h2>
       <p class="hint">برنامه از همین پرونده ساخته می‌شود، با قاعده و بدون مدل زبانی؛ همان پرونده همیشه همان برنامه را می‌دهد.</p>
       <div class="row">
+        <label class="hint">طول چرخه
+          <select id="oneWeeks">
+            <option value="1">یک هفته</option>
+            <option value="2">۲ هفته</option>
+            <option value="3">۳ هفته</option>
+            <option value="4" selected>۴ هفته</option>
+            <option value="6">۶ هفته</option>
+            <option value="8">۸ هفته</option>
+          </select>
+        </label>
         <button class="primary" id="oneProgram">ساخت برنامه از پرونده</button>
         <button id="oneDownloadMd" hidden>دانلود Markdown</button>
         <button id="oneDownloadHtml" hidden>دانلود HTML</button>
@@ -1570,6 +1723,7 @@ PAGE = r"""<!DOCTYPE html>
         <span class="hint" id="oneProgramStatus"></span>
       </div>
       <div class="hint" id="oneLoadedHint"></div>
+      <div class="row" id="oneCycleRow" hidden></div>
       <div class="row" id="oneGoalRow" hidden></div>
       <div class="stack" id="oneExplanation"></div>
       <div class="stack" id="oneProgramBox"></div>
@@ -2625,7 +2779,7 @@ function mvReset() {
 // ---------------------------------------------------------------------------
 // مسیر واحد: عکس‌ها ← پرونده ← برنامه
 // ---------------------------------------------------------------------------
-const ONE = { setId: null, caps: { total: 12, per: 4 }, photos: [], summary: null, dossier: null, program: null };
+const ONE = { setId: null, caps: { total: 12, per: 4 }, photos: [], summary: null, dossier: null, program: null, week: 1, person: null };
 
 const ONE_VIEW_FA = { front: 'روبه‌رو', side: 'جانبی', back: 'پشت', unknown: 'نامشخص' };
 const ONE_STATE_FA = {
@@ -2929,6 +3083,111 @@ function oneRenderSaved(data) {
   });
 }
 
+function onePersonGoals(person) {
+  const goals = (person.profile && person.profile.goals) || [];
+  return goals.map((row) => row.goal);
+}
+
+function oneRenderPerson(person) {
+  const profile = person.profile || {};
+  const goals = profile.goals || [];
+  const programs = person.programs || [];
+  const decisions = person.decisions || [];
+  const labels = LAB_OPTIONS.goals.reduce((acc, item) => {
+    acc[item.value] = item.label_fa; return acc;
+  }, {});
+  $('onePerson').innerHTML =
+    '<div class="hint">هویت: ' + esc((profile.fingerprint || '').slice(0, 12)) +
+    ' · قد/وزن: ' + esc([profile.height_cm, profile.weight_kg].filter(Boolean).join(' / ') || '—') +
+    ' · تجهیزات: ' + esc(profile.equipment || '—') +
+    ' · سطح: ' + esc(profile.experience || '—') + '</div>' +
+    (goals.length
+      ? '<div class="hint">تاریخ هدف‌ها: ' + goals.map((row) =>
+          esc(labels[row.goal] || row.goal) + ' (' + esc(oneWhen(row.delivered_at)) + ')').join(' ← ') + '</div>'
+      : '<div class="hint">هنوز هدفی برای این شخص ثبت نشده است.</div>') +
+    (programs.length
+      ? '<table class="program-html"><thead><tr><th>برنامه</th><th>هدف</th><th>وضعیت</th><th>ست هفتگی</th><th>زمان</th></tr></thead><tbody>' +
+        programs.map((row) =>
+          '<tr><td>' + esc(row.program_id) + '</td><td>' + esc(labels[row.goal] || row.goal) +
+          '</td><td>' + esc(row.status) + '</td><td>' + esc(oneFarsi(row.weekly_sets)) +
+          '</td><td>' + esc(oneWhen(row.created_at)) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<div class="hint">برنامه‌ای ذخیره نشده است.</div>') +
+    (person.latest_feedback
+      ? '<div class="hint">آخرین بازخورد: ' + esc(person.latest_feedback.label_fa || person.latest_feedback.felt) +
+        (person.latest_feedback.note_fa ? ' — «' + esc(person.latest_feedback.note_fa) + '»' : '') +
+        ' (' + esc(oneWhen(person.latest_feedback.occurred_at)) + ')</div>'
+      : '') +
+    (decisions.length
+      ? '<div class="hint">آخرین تصمیم: ' + esc(oneWhen(decisions[0].created_at)) + ' — هدف ' +
+        esc(labels[decisions[0].goal] || decisions[0].goal) + '، مسیر ' + esc(decisions[0].strategy) + '</div>'
+      : '');
+}
+
+async function oneSendFeedback(felt) {
+  if (!ONE.program) return;
+  const key = (ONE.program.coach && ONE.program.coach.person_key) ||
+    ($('onePersonKey').value || '').trim();
+  if (!key) { $('oneFeedbackStatus').textContent = 'کد شخص لازم است.'; return; }
+  const note = ($('oneFeedbackNote') && $('oneFeedbackNote').value) || '';
+  $('oneFeedbackStatus').textContent = 'در حال ثبت…';
+  try {
+    const response = await fetch('/api/coach/' + encodeURIComponent(key) + '/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        felt: felt,
+        note_fa: note,
+        program_id: ONE.program.program_id,
+        week_index: ONE.week || 1
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'ثبت نشد.');
+    $('oneFeedbackNote').value = '';
+    $('oneFeedbackStatus').textContent = 'ثبت شد — برنامهٔ بعد از همین بازخورد ساخته می‌شود.';
+    if ($('onePersonBox').open) oneLoadPerson();
+  } catch (error) {
+    $('oneFeedbackStatus').textContent = error.message;
+  }
+}
+
+async function oneLoadPerson() {
+  const key = ($('oneLookupKey').value || '').trim() || ($('onePersonKey').value || '').trim();
+  if (!key) { $('onePersonStatus').textContent = 'کد شخص لازم است.'; return; }
+  $('onePersonStatus').textContent = 'در حال خواندن پروندهٔ شخص…';
+  try {
+    const response = await fetch('/api/coach/' + encodeURIComponent(key));
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'پرونده خوانده نشد.');
+    ONE.person = data;
+    oneRenderPerson(data);
+    $('onePersonStatus').textContent = (data.programs || []).length + ' برنامه و ' +
+      (data.decisions || []).length + ' تصمیم در حافظه است.';
+  } catch (error) {
+    $('onePerson').innerHTML = '';
+    $('onePersonStatus').textContent = error.message;
+  }
+}
+
+async function oneForgetPerson() {
+  const key = ($('oneLookupKey').value || '').trim() || ($('onePersonKey').value || '').trim();
+  if (!key) { $('onePersonStatus').textContent = 'کد شخص لازم است.'; return; }
+  $('onePersonStatus').textContent = 'در حال حذف کامل پروندهٔ شخص…';
+  try {
+    const response = await fetch('/api/coach/' + encodeURIComponent(key), { method: 'DELETE' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message_fa || 'حذف انجام نشد.');
+    $('onePerson').innerHTML = '';
+    $('onePersonStatus').textContent = 'حذف شد: ' + (data.dossiers || 0) + ' پرونده، ' +
+      (data.programs || 0) + ' برنامه و ' + (data.decisions || 0) + ' تصمیم.';
+    if (ONE.dossier && ONE.dossier.dossier_id) { ONE.dossier = null; ONE.program = null; }
+    $('oneSaved').dataset.loaded = '';
+  } catch (error) {
+    $('onePersonStatus').textContent = error.message;
+  }
+}
+
 async function oneOpenSaved(dossierId, showProgram) {
   if (!dossierId) return;
   $('oneSavedStatus').textContent = 'در حال باز کردن پرونده…';
@@ -2992,8 +3251,65 @@ async function oneDeleteSaved(dossierId) {
   }
 }
 
-function oneShowProgram(data, note) {
+function oneWeeksValue() {
+  const select = $('oneWeeks');
+  return select ? Number(select.value) || 1 : 1;
+}
+
+function oneRenderCycle(cycle) {
+  const row = $('oneCycleRow');
+  if (!row) return;
+  const weeks = (cycle && cycle.weeks) || [];
+  if (weeks.length < 2) {
+    row.hidden = true;
+    row.innerHTML = '';
+    return;
+  }
+  row.hidden = false;
+  const active = (ONE.week || weeks[0].index);
+  row.innerHTML =
+    '<span class="hint">چرخهٔ ' + esc(oneFarsi(weeks.length)) + ' هفته‌ای — ' + esc(cycle.cycle_id) + ':</span>' +
+    weeks.map((week) =>
+      '<button data-week="' + esc(String(week.index)) + '"' + (week.index === active ? ' class="primary"' : '') +
+      ' title="' + esc(week.note_fa || '') + '">' + esc(week.label_fa) +
+      ' · ' + esc(oneFarsi(week.total_weekly_sets)) + ' ست</button>'
+    ).join('');
+  row.querySelectorAll('[data-week]').forEach((button) => {
+    button.addEventListener('click', () => {
+      ONE.week = Number(button.dataset.week);
+      oneRenderCycle(cycle);
+      oneShowProgram(ONE.program, '', ONE.week);
+    });
+  });
+}
+
+function oneCurrentWeek() {
+  const cycle = ONE.program && ONE.program.cycle;
+  if (!cycle || !cycle.weeks || cycle.weeks.length < 2) return null;
+  const index = ONE.week || cycle.weeks[0].index;
+  return cycle.weeks.find((week) => week.index === index) || cycle.weeks[0];
+}
+
+function oneShowProgram(data, note, weekIndex) {
   ONE.program = data;
+  if (weekIndex) ONE.week = weekIndex;
+  else if (!ONE.week) ONE.week = 1;
+  const cycleWeek = oneCurrentWeek();
+  if (cycleWeek) {
+    const body = cycleWeek.status === 'withheld_for_safety'
+      ? '<div class="notice">' + esc(data.status_label_fa) + '</div>'
+      : '<div class="hint">' + esc(cycleWeek.label_fa) + (cycleWeek.is_deload ? ' — هفتهٔ سبک' : '') + '</div>' +
+        '<div class="program-html">' + cycleWeek.html + '</div>';
+    $('oneProgramBox').innerHTML = body;
+    $('oneProgramStatus').textContent = (note ? note + ' · ' : '') + esc('شناسهٔ برنامه: ' + cycleWeek.program_id);
+    $('oneDownloadMd').hidden = false;
+    $('oneDownloadHtml').hidden = false;
+    $('onePrint').hidden = false;
+    $('oneFeedbackRow').hidden = data.status === 'withheld_for_safety';
+    oneRenderCycle(data.cycle);
+    oneRenderCoach(data.coach);
+    return;
+  }
   const body = data.status === 'withheld_for_safety'
     ? '<div class="notice">' + esc(data.status_label_fa) + '</div>' +
       (data.withheld_reason_fa || []).map((line) => '<div class="hint">' + esc(line) + '</div>').join('') +
@@ -3004,6 +3320,8 @@ function oneShowProgram(data, note) {
   $('oneDownloadMd').hidden = false;
   $('oneDownloadHtml').hidden = false;
   $('onePrint').hidden = data.status === 'withheld_for_safety';
+  $('oneFeedbackRow').hidden = data.status === 'withheld_for_safety';
+  oneRenderCycle(data.cycle);
   oneRenderCoach(data.coach);
 }
 
@@ -3046,7 +3364,9 @@ async function oneSwitchGoal(goal) {
   try {
     const data = await onePost(
       '/api/dossier/' + encodeURIComponent(ONE.dossier.dossier_id) + '/program',
-      { goal: goal }
+      { goal: goal, weeks: ONE.program && ONE.program.cycle && ONE.program.cycle.weeks.length > 1
+        ? ONE.program.cycle.weeks.length
+        : oneWeeksValue() }
     );
     oneShowProgram(data, 'هدف عوض شد؛ پرونده و سابقهٔ همان شخص حفظ شد');
   } catch (error) {
@@ -3062,9 +3382,10 @@ async function oneBuildProgram() {
   try {
     const data = await onePost(
       '/api/dossier/' + encodeURIComponent(ONE.dossier.dossier_id) + '/program',
-      {}
+      { weeks: oneWeeksValue() }
     );
     oneShowProgram(data, 'برنامهٔ تازه ساخته و ذخیره شد');
+    if ($('onePersonBox').open) oneLoadPerson();
   } catch (error) {
     $('oneProgramStatus').textContent = error.message;
   }
@@ -3081,7 +3402,7 @@ function oneDownload(name, text, type) {
 }
 
 function oneReset() {
-  ONE.setId = null; ONE.photos = []; ONE.summary = null; ONE.dossier = null; ONE.program = null;
+  ONE.setId = null; ONE.photos = []; ONE.summary = null; ONE.dossier = null; ONE.program = null; ONE.week = 1;
   $('oneList').innerHTML = '';
   $('oneResults').innerHTML = '';
   $('oneDossier').innerHTML = '';
@@ -3139,12 +3460,29 @@ $('oneBackTo1').addEventListener('click', () => oneShow(1));
 $('oneToDossier').addEventListener('click', () => oneShow(3));
 $('oneBuild').addEventListener('click', oneBuildDossier);
 $('oneProgram').addEventListener('click', oneBuildProgram);
+$('onePersonLoad').addEventListener('click', oneLoadPerson);
+document.querySelectorAll('#oneFeedbackRow [data-felt]').forEach((button) => {
+  button.addEventListener('click', () => oneSendFeedback(button.dataset.felt));
+});
+$('onePersonForget').addEventListener('click', oneForgetPerson);
 $('oneRestart').addEventListener('click', oneReset);
 $('oneDownloadMd').addEventListener('click', () => {
-  if (ONE.program) oneDownload('program-' + ONE.program.program_id + '.md', ONE.program.markdown, 'text/markdown;charset=utf-8');
+  if (ONE.program) {
+    const cycle = ONE.program.cycle;
+    const markdown = cycle && cycle.weeks.length > 1
+      ? cycle.weeks.map((week) => week.markdown).join('\n\n---\n\n')
+      : ONE.program.markdown;
+    oneDownload('program-' + (cycle ? cycle.cycle_id : ONE.program.program_id) + '.md', markdown, 'text/markdown;charset=utf-8');
+  }
 });
 $('oneDownloadHtml').addEventListener('click', () => {
-  if (ONE.program) oneDownload('program-' + ONE.program.program_id + '.html', ONE.program.html, 'text/html;charset=utf-8');
+  if (ONE.program) {
+    const cycle = ONE.program.cycle;
+    const htmlBody = cycle && cycle.weeks.length > 1
+      ? cycle.weeks.map((week) => '<section class="week">' + week.html + '</section>').join('')
+      : ONE.program.html;
+    oneDownload('program-' + (cycle ? cycle.cycle_id : ONE.program.program_id) + '.html', htmlBody, 'text/html;charset=utf-8');
+  }
 });
 $('onePrint').addEventListener('click', () => {
   if (!ONE.program) return;

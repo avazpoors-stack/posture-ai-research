@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "8"
+SCHEMA_VERSION = "10"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -94,6 +94,8 @@ def _upgrade_to_v6(connection: sqlite3.Connection) -> None:
 V7_TABLES = ("people", "dossiers", "dossier_captures", "program_runs")
 V8_TABLES = ("coach_profiles", "coach_decisions")
 V8_PROGRAM_COLUMNS = ("goal", "strategy", "decision_id")
+#: name → SQL type. ``week_index`` is an integer so ordering and grouping are cheap.
+V9_PROGRAM_COLUMNS = {"cycle_id": "TEXT", "week_index": "INTEGER NOT NULL DEFAULT 1"}
 
 
 def _upgrade_to_v7(connection: sqlite3.Connection) -> None:
@@ -126,6 +128,42 @@ def _upgrade_to_v8(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE program_runs ADD COLUMN {column} TEXT")
 
 
+def _upgrade_to_v9(connection: sqlite3.Connection) -> None:
+    """Cycle columns: which cycle a program belongs to and which week it is.
+
+    Additive: a program written before v9 is simply a one-week cycle.
+    """
+    existing = _columns(connection, "program_runs")
+    for column, sql_type in V9_PROGRAM_COLUMNS.items():
+        if column not in existing:
+            connection.execute(f"ALTER TABLE program_runs ADD COLUMN {column} {sql_type}")
+
+
+V10_FEEDBACK_SQL = """
+CREATE TABLE IF NOT EXISTS session_feedback (
+    feedback_id TEXT PRIMARY KEY,
+    person_key  TEXT NOT NULL,
+    program_id  TEXT,
+    week_index  INTEGER NOT NULL DEFAULT 1,
+    occurred_at TEXT NOT NULL,
+    felt        TEXT NOT NULL,
+    note_fa     TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_person
+    ON session_feedback(person_key, created_at);
+"""
+
+
+def _upgrade_to_v10(connection: sqlite3.Connection) -> None:
+    """Session feedback: what the person says actually happened.
+
+    Additive and idempotent. Feedback belongs to a person, not to a dossier: it
+    must outlive a deleted photo set and disappear with the person.
+    """
+    connection.executescript(V10_FEEDBACK_SQL)
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -136,6 +174,8 @@ def migrate(connection: sqlite3.Connection) -> str:
     _upgrade_to_v6(connection)
     _upgrade_to_v7(connection)
     _upgrade_to_v8(connection)
+    _upgrade_to_v9(connection)
+    _upgrade_to_v10(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

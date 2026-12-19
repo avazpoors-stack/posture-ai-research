@@ -25,7 +25,17 @@ def render_program_markdown_fa(program: Program) -> str:
     lines.append(f"- تقسیم‌بندی: {program.split_name_fa}")
     lines.append(f"- شناسهٔ برنامه: `{program.program_id}`")
     lines.append(f"- وضعیت: {program.status_label_fa}")
+    if program.week_label_fa:
+        lines.append(f"- هفتهٔ برنامه: {program.week_label_fa}")
+    if program.cycle_weeks > 1:
+        lines.append(
+            f"- چرخه: {fa_digits(program.cycle_weeks)} هفته — این برگه هفتهٔ "
+            f"{fa_digits(program.week_index)} از {fa_digits(program.cycle_weeks)} است."
+        )
     lines.append("")
+    if program.week_note_fa:
+        lines.append(f"> {program.week_note_fa}")
+        lines.append("")
 
     lines.append("## ۲. وضعیت ایمنی")
     lines.append("")
@@ -151,6 +161,10 @@ def render_program_html_fa(program: Program, *, person_label_fa: str = "") -> st
         f'<p class="muted">{escape(program.notice_fa)}</p>',
         f'<p><b>وضعیت:</b> {escape(program.status_label_fa)}</p>',
     ]
+    if program.week_label_fa:
+        parts.append(f'<p><b>هفته:</b> {escape(program.week_label_fa)}</p>')
+    if program.week_note_fa:
+        parts.append(f'<p class="muted">{escape(program.week_note_fa)}</p>')
     if program.is_withheld:
         parts.append("<h3>برنامه صادر نشد</h3>")
         parts.append(

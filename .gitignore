@@ -51,3 +51,5 @@ android/app/src/main/assets/models/*.litertlm
 android/.idea/
 *.apk
 *.aab
+# بستهٔ خروجی اپ — داخل گیت نگه داشته نمی‌شود
+/deliverables/

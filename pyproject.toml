@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["PyYAML>=6.0", "Pillow>=10.0"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "fastapi>=0.115", "httpx>=0.27"]
 desktop = ["PyInstaller>=6.0"]
 # Single-image lab MVP. 0.10.x bundles the pose models, so it works offline.
 # Pinned exactly: later 0.10.x releases drop the bundled legacy solutions API that

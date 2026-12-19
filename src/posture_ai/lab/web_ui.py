@@ -39,6 +39,30 @@ from posture_ai.lab.multiview import (
     ViewName,
 )
 from posture_ai.lab.contracts import OBSERVED_VISIBILITY_MIN
+from posture_ai.coach import COACH_NOTICE_FA, COACH_VERSION
+from posture_ai.coach.contracts import (
+    AgeBand,
+    AthleteProfile,
+    CoachInputError,
+    Equipment,
+    Experience,
+    Goal,
+    PostureSnapshot,
+)
+from posture_ai.coach.generator import build_program
+from posture_ai.coach.lab_bridge import snapshot_from_lab_report
+from posture_ai.coach.policy import (
+    AGE_LABEL_FA,
+    EQUIPMENT_LABEL_FA,
+    EXPERIENCE_LABEL_FA,
+    GOAL_LABEL_FA,
+    RED_FLAGS,
+)
+from posture_ai.coach.llm import build_narrative, template_narrative
+from posture_ai.coach.llm.client import create_client
+from posture_ai.coach.llm.config import LLMConfig
+from posture_ai.coach.report import render_program_markdown_fa
+from posture_ai.lab.coach_page import COACH_PAGE
 from posture_ai.lab.geometry_engine import FRONT_VIEW_LANDMARKS
 from posture_ai.lab.multiview.messages import (
     landmark_label_fa,
@@ -676,6 +700,12 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             self._json(200, history(limit))
         elif path == "/api/notice":
             self._json(200, {"notice_fa": LAB_NOTICE_FA, "version": LAB_VERSION})
+        elif path == "/coach":
+            self._send(200, COACH_PAGE.encode("utf-8"), "text/html; charset=utf-8")
+        elif path == "/api/coach/options":
+            self._json(200, coach_options_payload())
+        elif path == "/api/coach/llm":
+            self._json(200, coach_llm_status_payload())
         else:
             self._json(404, {"error": "not_found"})
 
@@ -688,6 +718,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/multiview/view",
             "/api/multiview/report",
             "/api/multiview/save",
+            "/api/coach/program",
+            "/api/coach/narrative",
         }:
             self._json(404, {"error": "not_found"})
             return
@@ -715,8 +747,14 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, multiview_report_payload(payload))
             elif path == "/api/multiview/save":
                 self._json(200, multiview_save_payload(payload))
+            elif path == "/api/coach/program":
+                self._json(200, coach_program_payload(payload))
+            elif path == "/api/coach/narrative":
+                self._json(200, coach_narrative_payload(payload))
             else:
                 self._json(200, analyze_payload(payload))
+        except CoachInputError as exc:
+            self._json(400, {"error": "coach_input_invalid", "message_fa": str(exc)})
         except ImageRejected as exc:
             self._json(400, {"error": str(exc), "message_fa": _image_error_fa(str(exc))})
         except Exception as exc:  # keep the UI alive; never echo image data
@@ -788,6 +826,83 @@ def main() -> int:
     except KeyboardInterrupt:
         print("stopped")
     return 0
+
+
+def coach_options_payload() -> dict:
+    """Enumerations and labels for the coach form (no personal data involved)."""
+    return {
+        "version": COACH_VERSION,
+        "notice_fa": COACH_NOTICE_FA,
+        "goals": [{"id": item.value, "label_fa": GOAL_LABEL_FA[item.value]} for item in Goal],
+        "experience": [
+            {"id": item.value, "label_fa": EXPERIENCE_LABEL_FA[item.value]} for item in Experience
+        ],
+        "equipment": [
+            {"id": item.value, "label_fa": EQUIPMENT_LABEL_FA[item.value]} for item in Equipment
+        ],
+        "age_bands": [{"id": item.value, "label_fa": AGE_LABEL_FA[item.value]} for item in AgeBand],
+        "session_minutes": [30, 45, 60, 75, 90],
+        "days_per_week": [2, 3, 4, 5, 6],
+        "red_flags": [
+            {
+                "id": code,
+                "label_fa": info["label_fa"],
+                "severity": info["severity"],
+                "guidance_fa": info["guidance_fa"],
+            }
+            for code, info in RED_FLAGS.items()
+        ],
+    }
+
+
+def _coach_program(payload: dict):
+    profile = AthleteProfile.from_dict(payload.get("profile") or {})
+    posture = None
+    if payload.get("posture_report"):
+        posture = snapshot_from_lab_report(payload["posture_report"])
+    elif payload.get("posture"):
+        posture = PostureSnapshot.from_dict(payload["posture"])
+    return build_program(profile, posture)
+
+
+def coach_program_payload(payload: dict) -> dict:
+    """Build one program from a JSON request; posture input is optional."""
+    program = _coach_program(payload)
+    return {
+        "version": COACH_VERSION,
+        "notice_fa": COACH_NOTICE_FA,
+        "program": program.as_dict(),
+        "markdown": render_program_markdown_fa(program),
+    }
+
+
+def coach_narrative_payload(payload: dict) -> dict:
+    """Rewrite the program's summary with the optional local model."""
+    program = _coach_program(payload)
+    if payload.get("use_model") is False:
+        narrative = template_narrative(program, reason_fa="متن قالبی به‌درخواست کاربر.")
+    else:
+        narrative = build_narrative(program)
+    return {
+        "version": COACH_VERSION,
+        "program_id": program.program_id,
+        "narrative": narrative.as_dict(),
+    }
+
+
+def coach_llm_status_payload() -> dict:
+    """Report whether a local model is configured and reachable."""
+    try:
+        config = LLMConfig.from_env()
+    except ValueError as exc:
+        return {"available": False, "reason_fa": str(exc), "config": None}
+    client = create_client(config)
+    available, reason = client.available()
+    return {
+        "available": available,
+        "reason_fa": reason or "",
+        "config": config.as_dict(),
+    }
 
 
 PAGE = r"""<!DOCTYPE html>
@@ -901,6 +1016,7 @@ PAGE = r"""<!DOCTYPE html>
   <div class="modes">
     <button class="mode active" data-mode="multi">ارزیابی سه‌نمایی</button>
     <button class="mode" data-mode="single">تحلیل تک‌عکس</button>
+    <a class="mode" href="/coach" style="text-decoration:none">برنامهٔ تمرینی (Coach)</a>
   </div>
 
   <section class="wizard" id="multiPane">

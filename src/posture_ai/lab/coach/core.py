@@ -49,6 +49,7 @@ from posture_ai.lab.program.contracts import (
 )
 from posture_ai.lab.coach.feedback import SessionFeedback, hold_ramp
 from posture_ai.lab.program.cycle import DEFAULT_WEEKS, Cycle, build_cycle
+from posture_ai.lab.program.readiness import AdjustmentError, validate_adjustment
 from posture_ai.lab.program.generator import build_program
 from posture_ai.lab.program.policy import GOAL_LABEL_FA
 from posture_ai.lab.program.text import fa_digits
@@ -259,6 +260,14 @@ class CentralCoach:
         # 3) the shared engine builds; the strategy only supplies its rules.
         #    A cycle is N weeks of the same plan: same seed, same exercises, a
         #    shared volume wave, and a deload that can only lower effort.
+        # The end-of-cycle answers outrank the ramp: "hold" and "light week" both stop
+        # the progress weeks from adding a set, and the program says why.
+        try:
+            verdict_holds = validate_adjustment(
+                (getattr(self.dossier, "context", None) or {}).get("cycle_adjustment")
+            ) in {"hold", "light_week"}
+        except AdjustmentError:
+            verdict_holds = False
         cycle = (
             build_cycle(
                 athlete,
@@ -266,7 +275,7 @@ class CentralCoach:
                 self.dossier,
                 weeks=weeks,
                 strategy=strategy,
-                hold=hold_ramp(last_feedback),
+                hold=hold_ramp(last_feedback) or verdict_holds,
             )
             if weeks > 1
             else None

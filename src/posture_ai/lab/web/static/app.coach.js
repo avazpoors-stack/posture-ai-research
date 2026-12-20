@@ -299,6 +299,11 @@ function oneDossierContext() {
   if ($('oneStress').value) {
     context.readiness = { ...(context.readiness || {}), stress: $('oneStress').value };
   }
+  if (ONE_PENDING_ADJUSTMENT) {
+    // Only the verdict travels: the three answers that produced it stay in the
+    // previous cycle's record, not in this dossier.
+    context.cycle_adjustment = { verdict: ONE_PENDING_ADJUSTMENT };
+  }
   return context;
 }
 

@@ -106,7 +106,7 @@ global.$ = (id) => element(id);
 global.esc = (value) => String(value);
 global.oneFarsi = (value) => String(value);
 
-const source = fs.readFileSync('src/posture_ai/lab/web/static/app.program.js', 'utf8');
+const source = fs.readFileSync('src/posture_ai/lab/web/static/app.planner.js', 'utf8');
 const start = source.indexOf('const ONE_LOADS = [];');
 const end = source.indexOf('function oneChosenDays()');
 assert(start > 0 && end > start, 'the load helpers must stay in one contiguous block');
@@ -160,3 +160,33 @@ def test_the_load_helper_accepts_only_sane_numbers(tmp_path: Path):
     )
     assert completed.returncode == 0, completed.stderr
     assert "ok" in completed.stdout
+
+
+def test_the_end_of_cycle_card_asks_the_three_questions():
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    for element_id in (
+        "oneCycleDone",
+        "oneCyclePlanned",
+        "oneCycleRpe",
+        "oneCyclePain",
+        "oneCycleDecide",
+        "oneCycleResult",
+    ):
+        assert f'id="{element_id}"' in page, element_id
+    assert "پایان چرخه" in page
+    assert page.count("<script") == 1
+
+
+def test_the_verdict_is_offered_and_only_then_carried_into_the_next_dossier():
+    program_js = (STATIC / "app.planner.js").read_text(encoding="utf-8")
+    assert "/next-cycle" in program_js
+    assert "ONE_PENDING_ADJUSTMENT" in program_js
+    assert "استفاده در پروندهٔ بعدی" in program_js
+    # The verdict is only set when the person presses the button, never automatically.
+    apply_block = program_js.split("oneCycleApply').addEventListener", 1)[1].split("});", 1)[0]
+    assert "ONE_PENDING_ADJUSTMENT = decision.verdict" in apply_block
+
+    coach_js = (STATIC / "app.coach.js").read_text(encoding="utf-8")
+    assert "cycle_adjustment" in coach_js
+    block = coach_js.split("function oneDossierContext()", 1)[1].split("async function oneBuildDossier", 1)[0]
+    assert "if (ONE_PENDING_ADJUSTMENT)" in block

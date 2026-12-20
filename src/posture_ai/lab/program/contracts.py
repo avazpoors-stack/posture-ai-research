@@ -508,6 +508,8 @@ class Program:
     schedule_fa: tuple[str, ...] = ()
     #: Today's readiness answer and the volume factor it produced (empty when unsent).
     readiness_fa: tuple[str, ...] = ()
+    #: Why this cycle starts where it does, when the last cycle ended with a verdict.
+    adjustment_fa: tuple[str, ...] = ()
     notes_fa: tuple[str, ...] = ()
     notice_fa: str = ""
     seed: int = 0
@@ -573,6 +575,7 @@ class Program:
             "loads_fa": list(self.loads_fa),
             "schedule_fa": list(self.schedule_fa),
             "readiness_fa": list(self.readiness_fa),
+            "adjustment_fa": list(self.adjustment_fa),
             "notes_fa": list(self.notes_fa),
             "notice_fa": self.notice_fa,
             "seed": self.seed,

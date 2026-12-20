@@ -130,6 +130,57 @@ def scale_sets(sets: int, factor: float) -> int:
     return max(1, min(sets, scaled))
 
 
+#: The whole cycle's volume multiplier for a verdict. ``hold`` keeps the wave as it
+#: is (the cycle builder already stops the ramp); only ``light_week`` scales down.
+VERDICT_FACTOR = {VERDICT_INCREASE: 1.0, VERDICT_HOLD: 1.0, VERDICT_LIGHT: 0.80}
+
+
+class AdjustmentError(ValueError):
+    """A verdict outside the three-word vocabulary; the message is safe to show."""
+
+
+def validate_adjustment(raw: Any) -> str:
+    """Read the verdict the person is carrying into the next cycle."""
+    if raw in (None, "", {}):
+        return ""
+    if isinstance(raw, Mapping):
+        raw = raw.get("verdict")
+    verdict = str(raw or "").strip()
+    if not verdict:
+        return ""
+    if verdict not in VERDICT_FACTOR:
+        raise AdjustmentError(
+            "نتیجهٔ چرخه باید یکی از افزایش، تثبیت یا هفتهٔ سبک باشد."
+        )
+    return verdict
+
+
+def adjustment_lines_fa(verdict: str, *, factor: float) -> tuple[str, ...]:
+    """What the sheet says about a cycle that starts from a verdict."""
+    if not verdict:
+        return ()
+    label = VERDICT_LABEL_FA[verdict]
+    if verdict == VERDICT_LIGHT:
+        percent = fa_digits(f"{factor * 100:.0f}")
+        return (
+            f"این چرخه از پاسخ پایان چرخهٔ قبل ساخته شد: {label}. حجم هر هفته به {percent} "
+            "درصد برنامهٔ پایه کم شد و حجم در هفته‌های پیشرفت بالا نمی‌رود.",
+            "هفتهٔ سبک یعنی بدن هنوز پاسخ نداده؛ بعد از تمام شدن این چرخه، همان سه سؤال را "
+            "دوباره جواب بده تا تصمیم بعدی از دادهٔ خودت بیاید.",
+        )
+    if verdict == VERDICT_HOLD:
+        return (
+            f"این چرخه از پاسخ پایان چرخهٔ قبل ساخته شد: {label}. حجم پایه همان می‌ماند و "
+            "هفته‌های پیشرفت ست اضافه نمی‌کنند.",
+            "تثبیت یعنی اجرای تمیزتر با همان حجم، نه حجم بیشتر.",
+        )
+    return (
+        f"این چرخه از پاسخ پایان چرخهٔ قبل ساخته شد: {label}. چرخهٔ قبل کامل و راحت‌تر از "
+        "انتظار انجام شده بود، پس موج حجم می‌تواند بالا برود.",
+        "سقف شدت و سقف ست هر حرکت همان است که بود؛ افزایش از آن‌ها عبور نمی‌کند.",
+    )
+
+
 @dataclass(frozen=True)
 class CycleDecision:
     """What the next cycle should do, and why it differs from this one."""
@@ -246,6 +297,10 @@ __all__ = [
     "VERDICT_INCREASE",
     "VERDICT_LABEL_FA",
     "VERDICT_LIGHT",
+    "AdjustmentError",
+    "VERDICT_FACTOR",
+    "adjustment_lines_fa",
+    "validate_adjustment",
     "CycleDecision",
     "decide_next_cycle",
     "scale_sets",

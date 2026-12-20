@@ -16,12 +16,15 @@ from pathlib import Path
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-#: The script is shipped as four readable files and concatenated in this order.
+#: The script is shipped as readable files and concatenated in this order.
 #: Order is the contract: the files are plain top-level statements, not modules.
+#: ``app.planner.js`` precedes ``app.program.js`` because the program file's
+#: start-up code calls the planner's helpers and reads its ``let`` state.
 JS_PARTS: tuple[str, ...] = (
     "app.js",
     "app.multiview.js",
     "app.coach.js",
+    "app.planner.js",
     "app.program.js",
 )
 

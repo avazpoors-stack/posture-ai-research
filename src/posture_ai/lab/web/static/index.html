@@ -224,6 +224,20 @@
       <div class="row" id="oneCycleRow" hidden></div>
       <div class="row" id="oneGoalRow" hidden></div>
       <div class="stack" id="oneExplanation"></div>
+      <details class="stack" id="oneCycleEndBox">
+        <summary>پایان چرخه — سه پاسخ، و تصمیم چرخهٔ بعد</summary>
+        <p class="hint">این سه عدد را خودت وارد می‌کنی. تصمیم از آن‌ها ساخته می‌شود و روی برگه
+          برنامهٔ بعد با دلیلش می‌نشیند؛ اگر خالی بماند، هیچ تصمیمی ساخته نمی‌شود.</p>
+        <div class="row">
+          <label>ست انجام‌شده <input id="oneCycleDone" type="number" min="0" max="400" step="1" placeholder="۲۸"></label>
+          <label>ست برنامه <input id="oneCyclePlanned" type="number" min="1" max="400" step="1" placeholder="۳۰"></label>
+          <label>RPE واقعی <input id="oneCycleRpe" type="number" min="1" max="10" step="1" placeholder="۸"></label>
+          <label class="switch"><input type="checkbox" id="oneCyclePain"> درد تازه شروع شد</label>
+          <button id="oneCycleDecide">تصمیم چرخهٔ بعد</button>
+          <span class="hint" id="oneCycleStatus"></span>
+        </div>
+        <div class="stack" id="oneCycleResult"></div>
+      </details>
       <div class="stack" id="oneProgramBox"></div>
       <div class="row"><button id="oneRestart">شروع پروندهٔ تازه</button></div>
     </section>

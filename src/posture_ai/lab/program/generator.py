@@ -62,6 +62,7 @@ from posture_ai.lab.program.posture import (
     posture_notes_fa,
     signals_from_snapshot,
 )
+from posture_ai.lab.program.readiness import adjustment_lines_fa
 from posture_ai.lab.program.safety import rpe_cap, screen
 from posture_ai.lab.program.text import fa_digits
 
@@ -299,6 +300,18 @@ def _apply_volume_factor(days: Sequence[Any], factor: float) -> tuple[Any, ...]:
             )
         )
     return tuple(scaled_days)
+
+
+def _adjustment_from_context(dossier: Any) -> str:
+    """The verdict carried in from the last cycle, or an empty string."""
+    from posture_ai.lab.program.readiness import AdjustmentError, validate_adjustment
+
+    if dossier is None:
+        return ""
+    try:
+        return validate_adjustment((getattr(dossier, "context", None) or {}).get("cycle_adjustment"))
+    except AdjustmentError:
+        return ""
 
 
 def _loads_from_context(dossier: Any) -> tuple[Any, ...]:
@@ -839,9 +852,18 @@ def build_program(
     days = _build_days(profile, split, ctx)
 
     readiness = _readiness_from_context(dossier)
+    from posture_ai.lab.program.readiness import VERDICT_FACTOR
+
+    adjustment = _adjustment_from_context(dossier)
+    # Two answers may lower volume today: how the person slept, and what the last
+    # cycle's verdict said. They do not compound — the stricter one applies.
+    factor = min(
+        readiness.factor if readiness is not None else 1.0,
+        VERDICT_FACTOR.get(adjustment, 1.0),
+    )
     sets_before = sum(item.sets for day in days for item in day.exercises)
-    if readiness is not None and readiness.factor < 1.0 and any(d.exercises for d in days):
-        days = _apply_volume_factor(days, readiness.factor)
+    if factor < 1.0 and any(d.exercises for d in days):
+        days = _apply_volume_factor(days, factor)
     sets_after = sum(item.sets for day in days for item in day.exercises)
     posture_used = emphasis.active and any(signal.used_in_program for signal in signals)
 
@@ -929,6 +951,7 @@ def build_program(
             if readiness is not None
             else ()
         ),
+        adjustment_fa=adjustment_lines_fa(adjustment, factor=factor) if adjustment else (),
         notes_fa=_notes_fa(ctx) + ((week.note_fa,) if week is not None and week.note_fa else ()),
         notice_fa=PROGRAM_NOTICE_FA,
         seed=seed,

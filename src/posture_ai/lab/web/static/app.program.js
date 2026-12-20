@@ -167,59 +167,6 @@ function oneWeeksValue() {
 }
 
 
-// ---------------------------------------------------------------------------
-// Loads, weekdays and readiness: three optional answers, all empty by default.
-// Nothing here decides anything — the engine does, and an empty list means the
-// program is exactly what it was before these fields existed.
-// ---------------------------------------------------------------------------
-const ONE_LOADS = [];
-const ONE_LOAD_LIMITS = LAB_OPTIONS.load_limits || { max_weight_kg: 500, max_reps: 30 };
-
-function oneRenderLoads() {
-  $('oneLoadsList').innerHTML = ONE_LOADS.length
-    ? ONE_LOADS.map((item, index) =>
-        '<div class="row"><span>' + esc(item.label_fa) + ' — ' + oneFarsi(item.weight_kg) + ' کیلوگرم × ' +
-        oneFarsi(item.reps) + ' تکرار</span><button id="oneLoadDel' + index + '">حذف</button></div>'
-      ).join('')
-    : '<div class="hint">هنوز باری گزارش نشده است.</div>';
-  // Listeners are attached per row id, not by querying the container: the same code
-  // runs in a browser and under the test harness, which has no partial selectors.
-  ONE_LOADS.forEach((_item, index) => {
-    const button = $('oneLoadDel' + index);
-    if (button) {
-      button.addEventListener('click', () => {
-        ONE_LOADS.splice(index, 1);
-        oneRenderLoads();
-      });
-    }
-  });
-}
-
-function oneAddLoad() {
-  const pattern = $('oneLoadPattern').value;
-  const weight = Number($('oneLoadWeight').value);
-  const reps = Number($('oneLoadReps').value);
-  if (!pattern) return;
-  if (!weight || weight <= 0 || weight > ONE_LOAD_LIMITS.max_weight_kg) {
-    $('oneLoadsStatus').textContent = 'وزن باید بین ۰.۵ و ' + oneFarsi(ONE_LOAD_LIMITS.max_weight_kg) + ' کیلوگرم باشد.';
-    return;
-  }
-  if (!Number.isInteger(reps) || reps < 1 || reps > ONE_LOAD_LIMITS.max_reps) {
-    $('oneLoadsStatus').textContent = 'تکرار باید عددی بین ۱ و ' + oneFarsi(ONE_LOAD_LIMITS.max_reps) + ' باشد.';
-    return;
-  }
-  const option = Array.from($('oneLoadPattern').options).find((item) => item.value === pattern);
-  ONE_LOADS.push({ pattern: pattern, weight_kg: weight, reps: reps, label_fa: option ? option.textContent : pattern });
-  $('oneLoadWeight').value = '';
-  $('oneLoadReps').value = '';
-  $('oneLoadsStatus').textContent = 'بار ثبت شد؛ در برنامه به شروع محتاطانه و سقف پیشرفت تبدیل می‌شود.';
-  oneRenderLoads();
-}
-
-function oneChosenDays() {
-  return Array.from(document.querySelectorAll('input[name="oneDayPick"]:checked')).map((input) => Number(input.value));
-}
-
 function oneRenderCycle(cycle) {
   const row = $('oneCycleRow');
   if (!row) return;
@@ -377,6 +324,8 @@ function oneDownload(name, text, type) {
 
 function oneReset() {
   ONE.setId = null; ONE.photos = []; ONE.summary = null; ONE.dossier = null; ONE.program = null; ONE.week = 1;
+  if (typeof ONE_PENDING_ADJUSTMENT === 'string') ONE_PENDING_ADJUSTMENT = '';
+  if ($('oneCycleResult')) $('oneCycleResult').innerHTML = '';
   $('oneList').innerHTML = '';
   $('oneResults').innerHTML = '';
   $('oneDossier').innerHTML = '';
@@ -436,6 +385,7 @@ const ONE_READINESS = LAB_OPTIONS.readiness || {};
   });
 });
 $('oneLoadAdd').addEventListener('click', oneAddLoad);
+if ($('oneCycleDecide')) $('oneCycleDecide').addEventListener('click', oneDecideNextCycle);
 oneRenderLoads();
 // The form enforces its own limit before the server has to: two muscles.
 document.querySelectorAll('input[name="onePriorityPick"]').forEach((input) => {

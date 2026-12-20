@@ -207,3 +207,97 @@ def test_the_scaled_day_still_fits_the_clock_the_validator_measures():
     for day in program.days:
         assert day.estimated_minutes == estimate_session_minutes(list(day.exercises))
         assert day.estimated_minutes <= 45
+
+
+# --------------------------------------------------------------------------- #
+# The closed loop reaches the next cycle
+# --------------------------------------------------------------------------- #
+def _dossier_with(verdict: str | None, *, days: int = 3) -> Dossier:
+    context = {"cycle_adjustment": {"verdict": verdict}} if verdict else {}
+    payload = {
+        "schema_version": "1",
+        "person": {"person_key": "p_loop", "age_band": "adult_18_39"},
+        "goals": {
+            "goal": "hypertrophy",
+            "experience": "beginner",
+            "equipment": "dumbbells",
+            "days_per_week": days,
+            "session_minutes": 45,
+        },
+        "safety": {"red_flags": []},
+        "context": context,
+    }
+    return Dossier.from_dict(payload).with_id("dos_loop")
+
+
+def test_the_verdict_vocabulary_is_three_words_and_nothing_else():
+    from posture_ai.lab.program.readiness import AdjustmentError, validate_adjustment
+
+    assert validate_adjustment(None) == ""
+    assert validate_adjustment({"verdict": "hold"}) == "hold"
+    assert validate_adjustment("light_week") == "light_week"
+    with pytest.raises(AdjustmentError):
+        validate_adjustment({"verdict": "push hard"})
+
+
+def test_a_bad_verdict_is_refused_at_the_dossier_boundary():
+    from posture_ai.lab.program.readiness import AdjustmentError, validate_adjustment
+
+    with pytest.raises(AdjustmentError):
+        validate_adjustment({"verdict": "more"})
+
+
+def test_a_light_week_is_eighty_percent_and_says_why():
+    base = build_program(_profile(), dossier=_dossier({}))
+    light = build_program(_profile(), dossier=_dossier_with("light_week"))
+    assert _total_sets(light) < _total_sets(base)
+    text = " ".join(light.adjustment_fa)
+    assert "هفتهٔ سبک" in text
+    assert "۸۰" in text
+    assert "چرخهٔ قبل" in text
+
+
+def test_hold_keeps_the_volume_but_still_explains_itself():
+    base = build_program(_profile(), dossier=_dossier({}))
+    hold = build_program(_profile(), dossier=_dossier_with("hold"))
+    assert _total_sets(hold) == _total_sets(base)
+    assert "تثبیت" in " ".join(hold.adjustment_fa)
+    assert hold.adjustment_fa != ()
+
+
+def test_increase_changes_nothing_by_itself_and_says_what_it_allows():
+    base = build_program(_profile(), dossier=_dossier({}))
+    increase = build_program(_profile(), dossier=_dossier_with("increase"))
+    assert _total_sets(increase) == _total_sets(base)
+    assert "بالا می‌رود" in " ".join(increase.adjustment_fa) or "موج" in " ".join(increase.adjustment_fa)
+
+
+def test_no_verdict_means_no_new_block_at_all():
+    program = build_program(_profile(), dossier=_dossier({}))
+    assert program.adjustment_fa == ()
+    assert "تنظیم چرخهٔ بعد" not in __import__(
+        "posture_ai.lab.program.report", fromlist=["render_program_markdown_fa"]
+    ).render_program_markdown_fa(program)
+
+
+def test_the_verdict_stops_the_progress_weeks_but_not_the_deload():
+    from posture_ai.lab.coach.core import CentralCoach
+
+    base = CentralCoach(_dossier_with(None)).plan("hypertrophy", weeks=4)
+    held = CentralCoach(_dossier_with("hold")).plan("hypertrophy", weeks=4)
+    light = CentralCoach(_dossier_with("light_week")).plan("hypertrophy", weeks=4)
+
+    assert base.cycle.weekly_sets[1] > base.cycle.weekly_sets[0]  # the ramp exists
+    assert held.cycle.weekly_sets[1] == held.cycle.weekly_sets[0]  # and it is stopped
+    assert max(light.cycle.weekly_sets) < max(base.cycle.weekly_sets)
+    # Every cycle still ends with a deload week.
+    assert held.cycle.plans[-1].is_deload and light.cycle.plans[-1].is_deload
+
+
+def test_readiness_and_the_verdict_do_not_compound():
+    both = build_program(
+        _profile(),
+        dossier=_dossier({"readiness": {"sleep": "good", "stress": "low"}}),
+    )
+    light = build_program(_profile(), dossier=_dossier_with("light_week"))
+    assert _total_sets(light) < _total_sets(both)

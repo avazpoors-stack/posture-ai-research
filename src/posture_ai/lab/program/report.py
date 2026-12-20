@@ -69,6 +69,13 @@ def render_program_markdown_fa(program: Program) -> str:
             lines.append(f"- {item}")
         lines.append("")
 
+    if program.adjustment_fa:
+        lines.append("## ۲.۹. تنظیم چرخهٔ بعد")
+        lines.append("")
+        for item in program.adjustment_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
     if program.readiness_fa:
         lines.append("## ۲.۸. آمادگی امروز")
         lines.append("")
@@ -215,6 +222,13 @@ def render_program_html_fa(program: Program, *, person_label_fa: str = "") -> st
         parts.append(
             '<ul class="muted">'
             + "".join(f"<li>{escape(line)}</li>" for line in program.schedule_fa)
+            + "</ul>"
+        )
+    if program.adjustment_fa:
+        parts.append("<h3>تنظیم چرخهٔ بعد</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.adjustment_fa)
             + "</ul>"
         )
     if program.readiness_fa:

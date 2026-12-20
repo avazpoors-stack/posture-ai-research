@@ -156,6 +156,25 @@ Guardrails:
 
 Documentation: `docs/LAB_MVP_FA.md`.
 
+## Engineering quality pass (A–G)
+
+A seven-phase engineering pass on the lab, recorded here because it changes how the
+lab is built and operated — **not** because it moves any scientific gate.
+
+| Phase | What it delivered | Tests after | Gate effect |
+|---|---|---|---|
+| A | ruff/mypy extended, CI with ruff + mypy + `pytest --cov` (90% floor), numpy 1/2 × Python 3.10–3.12 matrix, Dockerfile, Makefile | 891 | none |
+| B | `web_ui.py` split into `web/server.py`, `web/*_routes.py`, `web/static/*`; Origin and body-size guards; no `web` file over 600 lines | 891 (behaviour unchanged) | none |
+| C | repeatability (ICC/SEM) and agreement (Bland–Altman) tools; `docs/EVALUATION.md` with n and CIs; verdict `insufficient_n` below 30 pairs | 912 | none — no accuracy claim |
+| D | multi-photo median of landmarks with dispersion, camera-tilt warning before any number, explicitly labelled 2D side proxy | 934 | registry rows stay `enabled: false` |
+| E | reported loads with 1RM estimate and conservative start, weekday schedule with the 48-hour rule, posture confidence, readiness and end-of-cycle loop, exercise bank 116 → 124 | 1002 | none |
+| F | persistent rate limit (schema v11), bearer token on a network bind (fail closed), full person erasure, `tools/lab_admin.py`, structured logs without personal data | 1032 | none |
+| G | illustrated photo guide, two-session comparison with measurement noise, inline trend chart; server-side Persian PDF deliberately not built (see `PRINTING_FA.md`) | 1044 | none |
+
+P1 remains in progress and P2–P6 remain blocked: none of the work above is exit
+evidence for a scientific phase, and no gate is announced as passed.
+Full report: [`UPGRADE_REPORT_FA.md`](UPGRADE_REPORT_FA.md).
+
 ## Change Log
 - **2026-12-01:** Phase 4 of the multi-view upgrade: the six-page flow lives in the existing single-file lab UI (guide → front → side → back → quality review → results) and talks to `POST /api/multiview/session|view|report|save`. A session keeps each view's result in memory and never the image; re-uploading one view leaves the other two untouched, and a rejected capture only blocks its own metrics. The printable report starts with a summary card, lists the three captures with Persian quality states, evaluated and not-evaluated metrics with reasons, cross-view conflicts, retake suggestions, limitations and a Jalali timestamp; printing injects the three images and observed points, and skips the skeleton for a capture that needs a retake. Documents added: image-quality guide, scientific-integrity contract and an upgrade changelog. 18 tests; no clinical validation, no video, no training, no exercise prescription.
 - **2026-12-01:** Phase 3 of the multi-view upgrade: the aggregator (`multiview/aggregator.py`) combines the three view reports under the mission's six rules — each metric stays attached to its view, a missing view is `UNSUPPORTED_VIEW` instead of being borrowed, a broken view blocks only its own metrics, `F01↔B01` and `F02↔B02` disagreements above 5° are recorded as conflicts with **no averaging**, and K01–K06 stay `NOT_EVALUABLE` no matter how many photos exist. `MultiViewReport.as_dict()` plus a Persian summary built from real states, SQLite storage through `save_multiview_report()` with an audit event, and a CLI (`tools/run_multiview.py`) that refuses to write reports inside the repository. 25 tests; the six-step UI and the PDF summary card are still absent.

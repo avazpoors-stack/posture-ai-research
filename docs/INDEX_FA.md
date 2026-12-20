@@ -15,6 +15,8 @@
 | [`participant_clothing_and_privacy.md`](participant_clothing_and_privacy.md) | پوشش آزمودنی، مشارکت برابر و حریم خصوصی |
 | [`github_actions_setup.md`](github_actions_setup.md) | CI، امنیت و تنظیمات GitHub |
 | [`ROADMAP.md`](ROADMAP.md) · [`ROADMAP_FA.md`](ROADMAP_FA.md) | نقشهٔ راه و وضعیت Gateهای علمی |
+| [`UPGRADE_REPORT_FA.md`](UPGRADE_REPORT_FA.md) | هفت فاز A–G: چه ساخته شد، چه نشد و چرا، با اعداد تست |
+| [`PRINTING_FA.md`](PRINTING_FA.md) | چاپ و PDF: چرا PDF سمت سرور ساخته نشد و مسیر درست چیست |
 
 ## ۲. آزمایشگاه پاسچر (مسیر اصلی)
 

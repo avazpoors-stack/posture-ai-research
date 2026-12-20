@@ -11,7 +11,7 @@ import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -698,6 +698,105 @@ class LabRepository:
             "profiles": max(0, profiles),
             "people": max(0, people),
         }
+
+
+    # -- operations: rate limits, retention, backup -------------------------
+    def rate_limit_hit(self, bucket: str, *, window_start: int, limit: int) -> tuple[bool, int]:
+        """Count one hit in a fixed window; return ``(allowed, hits)``.
+
+        The counter lives in the database on purpose: an in-memory dict refills on
+        every restart, and a restart is exactly what a scripted abuser does. The
+        bucket is a hash supplied by the caller — this table never holds an identity.
+        """
+        bucket = str(bucket or "").strip()
+        if not bucket:
+            raise ValueError("bucket is required")
+        limit = int(limit)
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO rate_limit_events(bucket, window_start, hits) VALUES(?,?,1)"
+                " ON CONFLICT(bucket, window_start) DO UPDATE SET hits = hits + 1",
+                (bucket, int(window_start)),
+            )
+            row = connection.execute(
+                "SELECT hits FROM rate_limit_events WHERE bucket = ? AND window_start = ?",
+                (bucket, int(window_start)),
+            ).fetchone()
+        hits = int(row[0]) if row else 1
+        return hits <= limit, hits
+
+    def rate_limit_count(self, bucket: str, *, window_start: int) -> int:
+        row = self.connection.execute(
+            "SELECT hits FROM rate_limit_events WHERE bucket = ? AND window_start = ?",
+            (str(bucket), int(window_start)),
+        ).fetchone()
+        return int(row[0]) if row else 0
+
+    def purge_rate_limits(self, *, older_than: int) -> int:
+        """Drop windows that started before ``older_than`` (a unix timestamp)."""
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                "DELETE FROM rate_limit_events WHERE window_start < ?", (int(older_than),)
+            )
+        return max(0, cursor.rowcount)
+
+    def purge_older_than(self, days: int) -> dict:
+        """Forget finished sessions older than ``days``; never touch a person row.
+
+        What is removed: analysis runs (their landmarks, measurements, observations
+        and images' metadata cascade with them), multi-view sessions and their views
+        and metrics, dataset samples and test results. What is kept: people,
+        dossiers, programs and feedback — those are the person's own record and are
+        removed by ``delete_person`` when they ask, not by a clock.
+        """
+        days = max(1, int(days))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        counts: dict[str, int] = {}
+        with self.transaction() as connection:
+            counts["analysis_runs"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM analysis_runs WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            counts["multiview_sessions"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM multiview_sessions WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            counts["dataset_samples"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM dataset_samples WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            counts["test_results"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM test_results WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (_now(), "purge", "database", "", json.dumps(counts, ensure_ascii=False)),
+            )
+        return counts
+
+    def backup_to(self, target: str | Path) -> Path:
+        """Write a consistent copy with SQLite's own backup API.
+
+        Copying the file with ``cp`` can catch a half-written WAL; this cannot.
+        """
+        target_path = Path(target)
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        destination = sqlite3.connect(str(target_path))
+        try:
+            with destination:
+                self.connection.backup(destination)
+        finally:
+            destination.close()
+        return target_path
 
     def link_session_to_dossier(self, session_id: str, dossier_id: str) -> bool:
         with self.transaction() as connection:

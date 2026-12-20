@@ -116,7 +116,7 @@ def test_the_segmentation_fallback_survives_a_broken_policy(monkeypatch):
     assert web_ui._policy_backend() == "mediapipe_selfie_segmentation"
 
 
-def test_main_binds_loopback_by_default_and_warns_otherwise(monkeypatch, capsys):
+def test_main_binds_loopback_by_default_and_announces_server_mode(monkeypatch, capsys):
     class FakeServer:
         server_address = ("127.0.0.1", 9999)
 
@@ -125,14 +125,21 @@ def test_main_binds_loopback_by_default_and_warns_otherwise(monkeypatch, capsys)
 
     monkeypatch.setenv("POSTURE_AI_LAB_HOST", "127.0.0.1")
     # main() lives in the server module and binds the name it can see there.
-    monkeypatch.setattr(web_ui.server, "make_server", lambda host=None, port=None: FakeServer())
+    monkeypatch.setattr(
+        web_ui.server,
+        "make_server",
+        lambda host=None, port=None, rate_limiter=None: FakeServer(),
+    )
     assert web_ui.main() == 0
     out = capsys.readouterr().out
     assert "http://127.0.0.1:9999" in out
     assert "stopped" in out
     assert "warning" not in out
+    assert "server mode" not in out
 
+    # Server mode says what it is: every API call needs the token (see web/auth.py).
     monkeypatch.setenv("POSTURE_AI_LAB_HOST", "0.0.0.0")
     assert web_ui.main() == 0
     out = capsys.readouterr().out
-    assert "warning: bound to a non-loopback address" in out
+    assert "server mode" in out
+    assert "bearer token" in out

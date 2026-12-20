@@ -58,6 +58,16 @@ from .dossier_routes import (
     dossier_program_payload,
     person_delete_payload,
 )
+from .auth import (
+    AUTH_REQUIRED_FA,
+    RATE_LIMIT_FA,
+    PersistentRateLimiter,
+    bearer_from_header,
+    check_startup,
+    configured_token,
+    require_auth,
+    token_matches,
+)
 from .coach_routes import coach_feedback_save, coach_next_cycle, coach_profile_payload
 from . import deps
 
@@ -67,21 +77,33 @@ def default_host() -> str:
     return os.environ.get("POSTURE_AI_LAB_HOST", "127.0.0.1")
 
 
-def make_server(host: Optional[str] = None, port: Optional[int] = None) -> ThreadingHTTPServer:
+def make_server(
+    host: Optional[str] = None,
+    port: Optional[int] = None,
+    *,
+    rate_limiter=None,  # noqa: ANN001 - PersistentRateLimiter | None
+) -> ThreadingHTTPServer:
     host = host or default_host()
+    # Fail closed: a network interface needs a token (see ``web/auth.py``). Loopback
+    # is untouched, which is what every test and every local session uses.
+    check_startup(host)
     resolved_port = port if port is not None else int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer((host, resolved_port), LabRequestHandler)
     server.daemon_threads = True
+    server.require_token = require_auth(host)  # type: ignore[attr-defined]
+    server.auth_token = configured_token() if require_auth(host) else ""  # type: ignore[attr-defined]
+    server.rate_limiter = rate_limiter  # type: ignore[attr-defined]
     return server
 
 
 def main() -> int:
     host = default_host()
-    server = make_server(host)
+    limiter = PersistentRateLimiter() if os.environ.get("POSTURE_AI_LAB_RATE_LIMITING") not in (None, "", "0") else None
+    server = make_server(host, rate_limiter=limiter)
     actual_port = server.server_address[1]
     print(f"Posture AI lab listening on http://{host}:{actual_port}")
-    if host not in {"127.0.0.1", "localhost", "::1"}:
-        print("warning: bound to a non-loopback address; the analysis endpoint is reachable from the network.")
+    if require_auth(host):
+        print("server mode: every API call needs the bearer token; health stays open.")
     print(LAB_NOTICE_FA)
     try:
         server.serve_forever()
@@ -130,7 +152,59 @@ def _content_type_refused(content_type: str | None) -> bool:
 class LabRequestHandler(BaseHTTPRequestHandler):
     server_version = "PostureAILab/0.1"
 
+    def _guard(self, path: str) -> bool:
+        """Token then rate limit. Returns False when the request was already answered.
+
+        ``/api/health`` stays open so a monitor (or a browser tab) can tell a live
+        server from a refusing one without holding the token.
+        """
+        if not path.startswith("/api/") or path == "/api/health":
+            return True
+        if getattr(self.server, "require_token", False):
+            supplied = bearer_from_header(self.headers.get("Authorization", ""))
+            if not token_matches(supplied, getattr(self.server, "auth_token", "")):
+                self._json(401, {"error": "auth_required", "message_fa": AUTH_REQUIRED_FA})
+                return False
+        limiter = getattr(self.server, "rate_limiter", None)
+        if limiter is not None:
+            decision = limiter.check(f"{self.client_address[0]}:{self.headers.get('Authorization', '')}")
+            if not decision.allowed:
+                self._json(
+                    429,
+                    {
+                        "error": "rate_limited",
+                        "message_fa": RATE_LIMIT_FA,
+                        "limit": decision.limit,
+                    },
+                )
+                return False
+        return True
+
+    def _log_request(self, status: int) -> None:
+        """One structured line per response: route, method, status — never a key.
+
+        The person segment of a path is replaced by a hashed reference, so the log
+        can correlate two requests without holding an identifier.
+        """
+        from posture_ai.lab.structured_log import event as log_event
+
+        raw = self.path.split("?", 1)[0]
+        parts = raw.split("/")
+        person_ref = ""
+        if raw.startswith(("/api/coach/", "/api/dossier/")) and len(parts) > 3 and parts[3]:
+            person_ref = parts[3]
+            parts[3] = "<key>"
+            raw = "/".join(parts)
+        log_event(
+            "request",
+            route=raw,
+            method=self.command,
+            status=int(status),
+            person_ref=person_ref,
+        )
+
     def _send(self, status: int, body: bytes, content_type: str) -> None:
+        self._log_request(status)
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -144,6 +218,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
+        if not self._guard(path):
+            return
         if path in {"/", "/index.html"}:
             self._send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
         elif path == "/api/health":
@@ -231,6 +307,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
+        if not self._guard(path):
+            return
         templated = (
             path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program")
         ) or (

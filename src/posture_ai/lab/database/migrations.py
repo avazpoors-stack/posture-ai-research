@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "10"
+SCHEMA_VERSION = "11"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 
@@ -164,6 +164,29 @@ def _upgrade_to_v10(connection: sqlite3.Connection) -> None:
     connection.executescript(V10_FEEDBACK_SQL)
 
 
+V11_RATE_LIMIT_SQL = """
+CREATE TABLE IF NOT EXISTS rate_limit_events (
+    bucket       TEXT NOT NULL,
+    window_start INTEGER NOT NULL,
+    hits         INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (bucket, window_start)
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_window
+    ON rate_limit_events(window_start);
+"""
+
+
+def _upgrade_to_v11(connection: sqlite3.Connection) -> None:
+    """Persistent rate limiting, so a restart cannot refill a spent budget.
+
+    Additive and idempotent, exactly like v10: an old database gains one empty table
+    and keeps every row it had. There is no personal data in it — the bucket is a
+    salted hash of the caller's identity, never the identity itself — and rows are
+    meant to be purged by ``lab_admin purge``.
+    """
+    connection.executescript(V11_RATE_LIMIT_SQL)
+
+
 def migrate(connection: sqlite3.Connection) -> str:
     """Apply the schema if needed; safe to call on every connection."""
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -176,6 +199,7 @@ def migrate(connection: sqlite3.Connection) -> str:
     _upgrade_to_v8(connection)
     _upgrade_to_v9(connection)
     _upgrade_to_v10(connection)
+    _upgrade_to_v11(connection)
     current = _current_version(connection)
     if current == SCHEMA_VERSION:
         return current

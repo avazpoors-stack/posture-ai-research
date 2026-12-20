@@ -28,6 +28,7 @@ from posture_ai.lab.web.auth import (
     bearer_from_header,
     caller_bucket,
     check_startup,
+    enforce_token,
     rate_limit_config,
     require_auth,
     token_matches,
@@ -54,6 +55,35 @@ def test_the_escape_hatch_is_explicit_and_loopback_never_needs_it():
     check_startup("0.0.0.0", {"POSTURE_AI_LAB_ALLOW_NO_AUTH": "1"})
     check_startup("0.0.0.0", {"POSTURE_AI_LAB_TOKEN": "s3cret"})
     check_startup("127.0.0.1", {})
+
+
+def test_the_opt_out_opens_the_api_but_a_token_still_enforces_it():
+    assert enforce_token("127.0.0.1", {"POSTURE_AI_LAB_TOKEN": "s3cret"}) is False
+    assert enforce_token("0.0.0.0", {}) is False  # check_startup refuses this case
+    assert enforce_token("0.0.0.0", {"POSTURE_AI_LAB_TOKEN": "s3cret"}) is True
+    assert enforce_token(
+        "0.0.0.0", {"POSTURE_AI_LAB_ALLOW_NO_AUTH": "1"}
+    ) is False
+
+
+def test_an_open_network_server_answers_without_a_token(monkeypatch):
+    """The opt-in must actually work, not only silence the startup refusal."""
+    monkeypatch.delenv("POSTURE_AI_LAB_TOKEN", raising=False)
+    monkeypatch.setenv("POSTURE_AI_LAB_ALLOW_NO_AUTH", "1")
+    server = web_server.make_server("0.0.0.0", 0)
+    import threading
+
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        status, payload = _get(f"{base}/api/options")
+        assert status == 200
+        assert "goals" in payload
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
 
 
 def test_make_server_refuses_a_network_bind_without_a_token(monkeypatch):

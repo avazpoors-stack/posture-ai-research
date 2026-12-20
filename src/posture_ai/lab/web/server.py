@@ -66,6 +66,7 @@ from .auth import (
     bearer_from_header,
     check_startup,
     configured_token,
+    enforce_token,
     require_auth,
     token_matches,
 )
@@ -91,8 +92,8 @@ def make_server(
     resolved_port = port if port is not None else int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer((host, resolved_port), LabRequestHandler)
     server.daemon_threads = True
-    server.require_token = require_auth(host)  # type: ignore[attr-defined]
-    server.auth_token = configured_token() if require_auth(host) else ""  # type: ignore[attr-defined]
+    server.require_token = enforce_token(host)  # type: ignore[attr-defined]
+    server.auth_token = configured_token() if server.require_token else ""  # type: ignore[attr-defined]
     server.rate_limiter = rate_limiter  # type: ignore[attr-defined]
     return server
 
@@ -103,8 +104,13 @@ def main() -> int:
     server = make_server(host, rate_limiter=limiter)
     actual_port = server.server_address[1]
     print(f"Posture AI lab listening on http://{host}:{actual_port}")
-    if require_auth(host):
+    if enforce_token(host):
         print("server mode: every API call needs the bearer token; health stays open.")
+    elif require_auth(host):
+        print(
+            "warning: bound to a non-loopback address without a token "
+            "(POSTURE_AI_LAB_ALLOW_NO_AUTH); the API is reachable from the network."
+        )
     print(LAB_NOTICE_FA)
     try:
         server.serve_forever()

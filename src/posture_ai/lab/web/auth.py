@@ -71,6 +71,19 @@ def check_startup(host: str, environ: Optional[dict] = None) -> None:
     raise AuthConfigError(TOKEN_MISSING_FA)
 
 
+def enforce_token(host: str, environ: Optional[Mapping[str, str]] = None) -> bool:
+    """Whether a caller must present the token.
+
+    A network bind with a configured token enforces it. A network bind the operator
+    explicitly opened (``ALLOW_NO_AUTH``) does not — otherwise that opt-in only
+    silenced the startup refusal and left a server nobody could use. Loopback never
+    enforces, which is what the tests and a local session rely on.
+    """
+    if not require_auth(host):
+        return False
+    return bool(configured_token(environ))
+
+
 def token_matches(supplied: str, expected: str) -> bool:
     if not expected:
         return False
@@ -169,6 +182,7 @@ __all__ = [
     "caller_bucket",
     "check_startup",
     "configured_token",
+    "enforce_token",
     "current_window",
     "hit_limit",
     "is_loopback",

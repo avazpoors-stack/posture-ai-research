@@ -210,3 +210,13 @@ def test_the_print_rules_exist_and_hide_the_controls():
     assert "@page" in css
     assert re.search(r"button[^{]*\{[^}]*display:\s*none", css)
     assert "break-inside: avoid" in css
+
+
+def test_a_stored_metric_without_a_label_still_gets_its_persian_name():
+    """The database stores an id; the sheet must not print «F01» to a person."""
+    first = {"metrics": [{"metric_id": "F01", "value": 3.1, "unit": "degrees"}]}
+    second = {"metrics": [{"metric_id": "F01", "value": 3.2, "unit": "degrees"}]}
+    row = compare_sessions(first, second).rows[0]
+    assert row.name_fa != "F01"
+    assert "شانه" in row.name_fa
+    assert row.unit_label_fa == "درجه"

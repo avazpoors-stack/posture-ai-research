@@ -116,6 +116,20 @@ def _spread_from_candidates(candidates: Iterable[Any], unit: str) -> float:
     return max(0.0, (max(values) - min(values)) / 2.0)
 
 
+#: How each supported metric prints when the stored row carries no label. The
+#: catalogue is the single source; this module only reads it.
+_UNIT_LABEL_FA = {"degrees": "درجه", "ratio": "نسبت", "": ""}
+
+
+def _label_for(metric_id: str) -> tuple[str, str]:
+    """A Persian name and unit label for a metric id, or the id itself."""
+    from posture_ai.lab.program.policy import POSTURE_METRIC_NAME_FA, POSTURE_METRIC_UNIT
+
+    name = POSTURE_METRIC_NAME_FA.get(metric_id) or metric_id
+    unit = POSTURE_METRIC_UNIT.get(metric_id) or ""
+    return name, _UNIT_LABEL_FA.get(unit, unit)
+
+
 def _read_metrics(report: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     rows: dict[str, dict[str, Any]] = {}
     for metric in report.get("metrics") or ():
@@ -136,8 +150,11 @@ def compare_sessions(first: Mapping[str, Any], second: Mapping[str, Any]) -> Ses
         mine = first_metrics[metric_id]
         theirs = second_metrics[metric_id]
         unit = str(mine.get("unit") or theirs.get("unit") or "")
-        name_fa = str(mine.get("name_fa") or theirs.get("name_fa") or metric_id)
-        unit_label_fa = str(mine.get("unit_label_fa") or "")
+        fallback_name, fallback_unit = _label_for(metric_id)
+        name_fa = str(mine.get("name_fa") or theirs.get("name_fa") or fallback_name)
+        unit_label_fa = str(
+            mine.get("unit_label_fa") or theirs.get("unit_label_fa") or fallback_unit
+        )
         value_first = mine.get("value")
         value_second = theirs.get("value")
         if value_first is None or value_second is None:

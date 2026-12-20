@@ -137,8 +137,15 @@ def test_main_binds_loopback_by_default_and_announces_server_mode(monkeypatch, c
     assert "warning" not in out
     assert "server mode" not in out
 
-    # Server mode says what it is: every API call needs the token (see web/auth.py).
+    # A network bind with a token says so; without one it says the API is open.
     monkeypatch.setenv("POSTURE_AI_LAB_HOST", "0.0.0.0")
+    monkeypatch.delenv("POSTURE_AI_LAB_TOKEN", raising=False)
+    monkeypatch.setenv("POSTURE_AI_LAB_ALLOW_NO_AUTH", "1")
+    assert web_ui.main() == 0
+    out = capsys.readouterr().out
+    assert "without a token" in out
+
+    monkeypatch.setenv("POSTURE_AI_LAB_TOKEN", "s3cret")
     assert web_ui.main() == 0
     out = capsys.readouterr().out
     assert "server mode" in out

@@ -35,6 +35,53 @@
       <p class="hint">هر تعداد عکس که داری اضافه کن؛ هر عکس جدا تحلیل می‌شود و همه در یک پروندهٔ یک نفر جمع می‌شوند.
         سقف نرم: <b id="oneCapTotal">۱۲</b> عکس در کل و <b id="oneCapView">۴</b> عکس برای هر نما
         (از <code>configs/lab_capture_policy.json</code>). عکس تکراری خودکار کنار گذاشته می‌شود.</p>
+      <details class="stack guide" id="oneGuide">
+        <summary>راهنمای عکس گرفتن — فاصله، نور، پوشش (با تصویر)</summary>
+        <div class="guide-grid">
+          <figure class="guide-figure">
+            <svg viewBox="0 0 160 110" role="img" aria-label="نمای فاصلهٔ درست تا دوربین">
+              <rect x="0" y="0" width="160" height="110" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+              <circle cx="22" cy="18" r="6" fill="#475569"/>
+              <rect x="14" y="26" width="16" height="34" rx="6" fill="#475569"/>
+              <path d="M22 60 L14 92 M22 60 L30 92" stroke="#475569" stroke-width="4"/>
+              <path d="M40 78 L118 78 M118 70 L118 86" stroke="#0e7490" stroke-width="2"/>
+              <text x="62" y="72" font-size="11" fill="#0e7490">۲ تا ۳ متر</text>
+              <rect x="126" y="30" width="20" height="34" rx="4" fill="#155e75"/>
+              <circle cx="136" cy="47" r="4" fill="#e0f2fe"/>
+            </svg>
+            <figcaption>کل بدن در کادر باشد؛ گوشی روی سه‌پایه یا سطح ثابت، دوربین هم‌ارتفاع سینه.</figcaption>
+          </figure>
+          <figure class="guide-figure">
+            <svg viewBox="0 0 160 110" role="img" aria-label="نمای نور یکنواخت">
+              <rect x="0" y="0" width="160" height="110" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+              <circle cx="36" cy="26" r="12" fill="#fde68a"/>
+              <path d="M52 30 L120 62 M52 40 L120 72" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3"/>
+              <path d="M18 46 L18 24 M6 34 L30 34" stroke="#f59e0b" stroke-width="2"/>
+              <text x="60" y="94" font-size="11" fill="#92400e">نور از روبه‌رو، نه از پشت</text>
+            </svg>
+            <figcaption>نور یکنواخت از روبه‌رو؛ پنجرهٔ پشت سر، سایه و سیلوئت می‌سازد و باعث رد شدن عکس می‌شود.</figcaption>
+          </figure>
+          <figure class="guide-figure">
+            <svg viewBox="0 0 160 110" role="img" aria-label="نمای پوشش مناسب">
+              <rect x="0" y="0" width="160" height="110" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+              <circle cx="80" cy="26" r="12" fill="#475569"/>
+              <path d="M80 40 L80 74" stroke="#475569" stroke-width="8"/>
+              <path d="M80 48 L58 62 M80 48 L102 62" stroke="#475569" stroke-width="5"/>
+              <path d="M80 74 L66 100 M80 74 L94 100" stroke="#475569" stroke-width="6"/>
+              <rect x="60" y="40" width="40" height="20" rx="4" fill="#155e75" opacity="0.85"/>
+              <text x="34" y="104" font-size="11" fill="#0f172a">لباس چسبان، شانه‌ها و لگن پیدا</text>
+            </svg>
+            <figcaption>لباس روشن و چسبان؛ شانه، لگن و زانو دیده شوند. لباس گشاد باعث می‌شود عدد خوانده نشود.</figcaption>
+          </figure>
+        </div>
+        <ul class="guide-list">
+          <li>همان جا و همان فاصله برای هر دو عکس؛ اگر جای عکس عوض شود، تفاوت دو جلسه معنای مقایسه‌ای ندارد.</li>
+          <li>پاها به اندازهٔ عرض شانه، وزن روی هر دو پا، دست‌ها آزاد در کنار بدن.</li>
+          <li>چهار عکس بهتر از یکی است: میانهٔ چند عکس به‌جای میانگین عددها گزارش می‌شود.</li>
+          <li>اگر عکس تار یا پشت‌نور بود، همان‌جا عکس تازه بگیر؛ سیستم عکس بد را رد می‌کند و عدد حدس نمی‌زند.</li>
+        </ul>
+      </details>
+
       <div class="drop" id="oneDrop">
         <strong>عکس‌ها را اینجا رها کن یا کلیک کن (چند عکس با هم)</strong>
         <span class="hint">JPG، PNG، WEBP، HEIC/HEIF گوشی (سامسونگ و آیفون)، AVIF، TIFF، BMP، GIF — هر عکس تا ۳۲ مگابایت</span>

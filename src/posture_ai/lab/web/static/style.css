@@ -106,3 +106,28 @@
   .fig-slot .skel { position:absolute; inset:0; pointer-events:none; }
   .fig-slot .skel svg { width:100%; height:100%; border-radius:10px; }
   @keyframes sp { to { transform:rotate(360deg); } }
+
+/* Photo-taking guide: three inline drawings, readable at phone width. */
+.guide-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.guide-figure { margin: 0; text-align: center; }
+.guide-figure svg { width: 100%; height: auto; border-radius: 8px; }
+.guide-figure figcaption { font-size: 12px; color: #475569; line-height: 1.6; }
+.guide-list { margin: 8px 0 0; padding-inline-start: 18px; font-size: 13px; color: #334155; }
+.trend { width: 100%; max-width: 420px; height: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+
+/* Printing: the server makes no PDF (no RTL-safe Persian font is bundled and a
+   broken glyph is worse than no file), so the page becomes the document instead.
+   These rules are what docs/PRINTING_FA.md tells the user to rely on. */
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .notice, .stepper, .drop, .guide-grid, button, input, details:not([open]) { display: none !important; }
+  .card { border: 0; box-shadow: none; padding: 0; margin: 0 0 10mm; }
+  .card[hidden] { display: none !important; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #94a3b8; padding: 4px 6px; }
+  a[href]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #475569; }
+  .hint, .muted { color: #334155; }
+  h1, h2, h3 { break-after: avoid; }
+  section, table, figure { break-inside: avoid; }
+}

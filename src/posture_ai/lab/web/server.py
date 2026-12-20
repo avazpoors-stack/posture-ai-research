@@ -36,6 +36,7 @@ from .media_routes import (
     vision_backends_payload,
 )
 from .multiview_routes import (
+    multiview_compare_payload,
     multiview_report_payload,
     multiview_save_payload,
     multiview_start_payload,
@@ -321,6 +322,7 @@ class LabRequestHandler(BaseHTTPRequestHandler):
             "/api/multiview/session",
             "/api/multiview/view",
             "/api/multiview/report",
+            "/api/multiview/compare",
             "/api/multiview/save",
             "/api/capture/set",
             "/api/capture/add",
@@ -372,6 +374,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, multiview_start_payload())
             elif path == "/api/multiview/view":
                 self._json(200, multiview_view_payload(payload))
+            elif path == "/api/multiview/compare":
+                self._json(200, multiview_compare_payload(payload))
             elif path == "/api/multiview/report":
                 self._json(200, multiview_report_payload(payload))
             elif path == "/api/multiview/save":

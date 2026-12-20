@@ -394,3 +394,51 @@ def multiview_save_payload(payload: dict) -> dict:
             fusion, document, views, session_id=session_id, lab_version=LAB_VERSION
         )
     return {"session_id": session_id, "stored_session_id": stored}
+
+
+def multiview_compare_payload(payload: dict) -> dict:
+    """Two stored sessions, compared with their own spreads left visible.
+
+    Both sessions must already be saved; the comparison is computed from what is in
+    the database, never from a number the browser sends.
+    """
+    from posture_ai.lab.comparison import TrendPoint, compare_sessions, trend_note_fa, trend_svg
+
+    if not isinstance(payload, dict):
+        raise ImageRejected("invalid_body")
+    first_id = payload.get("first_session_id")
+    second_id = payload.get("second_session_id")
+    if not isinstance(first_id, str) or not first_id:
+        raise ImageRejected("missing_session")
+    if not isinstance(second_id, str) or not second_id:
+        raise ImageRejected("missing_session")
+    db_path = payload.get("db_path") or os.environ.get("POSTURE_AI_LAB_DB")
+    if not isinstance(db_path, str) or not db_path:
+        raise ImageRejected("save_unavailable")
+
+    from posture_ai.lab.database import LabRepository
+
+    with LabRepository(db_path) as repository:
+        first = repository.load_multiview_report(first_id)
+        second = repository.load_multiview_report(second_id)
+    if first is None or second is None:
+        raise ImageRejected("session_not_found")
+
+    comparison = compare_sessions(first, second)
+    # The trend uses the first shared metric that has two numbers; the spread of the
+    # two sessions is the uncertainty, so the sentence cannot overclaim.
+    shared = [row for row in comparison.rows if row.first is not None and row.second is not None]
+    trend = ""
+    note = "برای نمودار روند، دست‌کم یک شاخص مشترک با دو عدد لازم است."
+    if shared:
+        row = shared[0]
+        points = [
+            TrendPoint(label_fa=str(first.get("created_at") or "جلسهٔ اول"), value=row.first),
+            TrendPoint(label_fa=str(second.get("created_at") or "جلسهٔ دوم"), value=row.second),
+        ]
+        trend = trend_svg(points)
+        note = trend_note_fa(points, uncertainty=row.uncertainty)
+    return {
+        "comparison": comparison.as_dict(),
+        "trend": {"svg": trend, "note_fa": note},
+    }

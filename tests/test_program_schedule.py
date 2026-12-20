@@ -155,6 +155,14 @@ def test_a_five_day_packed_week_gets_a_rotation_and_says_so():
     program = build_program(profile, dossier=_dossier({"training_days": [0, 1, 2, 3, 4]}, days=5))
     # Five packed days cannot be full-body: the five-day split is already a rotation,
     # and the schedule block records the packing instead of hiding it.
-    assert "پوش" in program.split_name_fa
+    assert "چرخشی" in program.split_name_fa
     assert len(program.days) == 5
     assert any("پشت‌سرهم" in line for line in program.schedule_fa)
+
+
+def test_a_forced_rotation_says_so_in_its_own_name():
+    packed = build_program(_profile(), dossier=_dossier({"training_days": [0, 1, 2]}))
+    spaced = build_program(_profile(), dossier=_dossier({"training_days": [0, 2, 4]}))
+    assert "چرخشی" in packed.split_name_fa
+    assert "پشت‌سرهم" in packed.split_name_fa
+    assert packed.split_name_fa != spaced.split_name_fa

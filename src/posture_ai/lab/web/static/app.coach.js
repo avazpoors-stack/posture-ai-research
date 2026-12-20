@@ -80,7 +80,7 @@ const ONE_STATE_FA = {
   failed: 'تحلیل نشد', duplicate: 'تکراری', unassigned: 'نما انتخاب نشده'
 };
 // فرم فقط همان چیزی را نشان می‌دهد که سیاست موتور می‌پذیرد؛ فهرست دستی ندارد.
-const LAB_OPTIONS = {"goals": [{"value": "health", "label_fa": "سلامت عمومی و پیشگیری از آسیب"}, {"value": "corrective", "label_fa": "اصلاح ناهنجاری وضعیتی (حرکات اصلاحی)"}, {"value": "general_fitness", "label_fa": "تناسب اندام عمومی"}, {"value": "fat_loss", "label_fa": "کاهش چربی همراه با حفظ عضله"}, {"value": "hypertrophy", "label_fa": "افزایش حجم عضلانی"}, {"value": "strength", "label_fa": "افزایش قدرت"}], "experience": [{"value": "beginner", "label_fa": "مبتدی (کمتر از شش ماه تمرین منظم)"}, {"value": "intermediate", "label_fa": "متوسط (شش ماه تا دو سال)"}, {"value": "advanced", "label_fa": "پیشرفته (بیش از دو سال)"}], "equipment": [{"value": "bodyweight", "label_fa": "وزن بدن و کش"}, {"value": "dumbbells", "label_fa": "دمبل (و وزن بدن)"}, {"value": "barbell", "label_fa": "هالتر (و وزن بدن)"}, {"value": "machines", "label_fa": "دستگاه و کابل"}, {"value": "full_gym", "label_fa": "باشگاه کامل"}], "age_bands": [{"value": "under_18", "label_fa": "کمتر از ۱۸ سال — برنامه صادر نمی‌شود"}, {"value": "adult_18_39", "label_fa": "۱۸ تا ۳۹ سال"}, {"value": "adult_40_59", "label_fa": "۴۰ تا ۵۹ سال"}, {"value": "adult_60_plus", "label_fa": "۶۰ سال و بیشتر"}], "days_per_week": [2, 3, 4, 5, 6], "session_minutes": [30, 45, 60, 75, 90], "red_flags": [{"value": "chest_pain", "label_fa": "درد یا فشار قفسهٔ سینه در فعالیت", "severity": "absolute", "hint_fa": "با این مورد برنامه صادر نمی‌شود و ارجاع پزشکی داده می‌شود."}, {"value": "fainting_or_dizziness", "label_fa": "سرگیجه، سیاهی رفتن چشم یا غش در فعالیت", "severity": "absolute", "hint_fa": "با این مورد برنامه صادر نمی‌شود و ارجاع پزشکی داده می‌شود."}, {"value": "acute_injury_or_sharp_pain", "label_fa": "آسیب حاد یا درد تیز و ناگهانی", "severity": "absolute", "hint_fa": "با این مورد برنامه صادر نمی‌شود و ارجاع پزشکی داده می‌شود."}, {"value": "eating_disorder_history", "label_fa": "سابقهٔ اختلال خوردن یا رابطهٔ ناسالم با وزن و بدن", "severity": "absolute", "hint_fa": "با این مورد برنامه صادر نمی‌شود و ارجاع پزشکی داده می‌شود."}, {"value": "known_cardio_metabolic_disease", "label_fa": "بیماری قلبی‌عروقی، فشار خون کنترل‌نشده یا دیابت با عوارض", "severity": "conditional", "hint_fa": "بدون تأییدیهٔ پزشک برنامه صادر نمی‌شود."}, {"value": "recent_surgery_or_fracture", "label_fa": "جراحی یا شکستگی در ۶ ماه گذشته", "severity": "conditional", "hint_fa": "بدون تأییدیهٔ پزشک برنامه صادر نمی‌شود."}, {"value": "pregnancy_or_postpartum", "label_fa": "بارداری یا دورهٔ پس از زایمان", "severity": "conditional", "hint_fa": "بدون تأییدیهٔ پزشک برنامه صادر نمی‌شود."}, {"value": "active_infection_or_fever", "label_fa": "تب یا عفونت فعال", "severity": "conditional", "hint_fa": "بدون تأییدیهٔ پزشک برنامه صادر نمی‌شود."}, {"value": "unexplained_neurological_or_systemic_signs", "label_fa": "درد شبانهٔ مداوم، بی‌حسی یا ضعف پیش‌رونده، یا کاهش وزن بی‌دلیل", "severity": "absolute", "hint_fa": "با این مورد برنامه صادر نمی‌شود و ارجاع پزشکی داده می‌شود."}], "reported": [{"value": "anemia", "label_fa": "کم‌خونی گزارش‌شده"}, {"value": "vitamin_d_low", "label_fa": "ویتامین D پایین گزارش‌شده"}, {"value": "iron_low", "label_fa": "فریتین/آهن پایین گزارش‌شده"}, {"value": "thyroid", "label_fa": "اختلال تیروئید گزارش‌شده"}, {"value": "diabetes", "label_fa": "قند خون بالا/دیابت گزارش‌شده"}, {"value": "kidney", "label_fa": "مشکل کلیوی گزارش‌شده"}, {"value": "hypertension", "label_fa": "فشار خون بالای تحت کنترل گزارش‌شده"}, {"value": "osteoporosis", "label_fa": "پوکی استخوان گزارش‌شده"}], "priority_muscles": [{"value": "chest", "label_fa": "سینه"}, {"value": "back", "label_fa": "پشت"}, {"value": "shoulders", "label_fa": "سرشانه"}, {"value": "biceps", "label_fa": "جلو بازو"}, {"value": "triceps", "label_fa": "پشت بازو"}, {"value": "quads", "label_fa": "چهارسر ران (جلو پا)"}, {"value": "hamstrings", "label_fa": "همسترینگ (پشت پا)"}, {"value": "glutes", "label_fa": "سرینی"}, {"value": "calves", "label_fa": "ساق"}, {"value": "core", "label_fa": "مرکز بدن"}], "max_priority_muscles": 2, "pain_areas": [{"value": "knee", "label_fa": "زانو"}, {"value": "low_back", "label_fa": "کمر"}, {"value": "shoulder", "label_fa": "شانه"}, {"value": "elbow", "label_fa": "آرنج"}, {"value": "wrist", "label_fa": "مچ دست"}, {"value": "hip", "label_fa": "لگن"}, {"value": "ankle", "label_fa": "مچ پا"}, {"value": "neck", "label_fa": "گردن"}], "defaults": {"goal": "health", "experience": "beginner", "equipment": "dumbbells", "age_band": "adult_18_39", "days_per_week": 3, "session_minutes": 45}};
+const LAB_OPTIONS = __LAB_OPTIONS__;
 const ONE_RED_FLAGS = LAB_OPTIONS.red_flags.map((item) => [
   item.value, item.label_fa + (item.hint_fa ? ' — ' + item.hint_fa : '')
 ]);
@@ -277,7 +277,37 @@ function oneChecked(name) {
   return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked')).map((input) => input.value);
 }
 
+
+function oneDossierContext() {
+  // Every field here is optional: an empty answer is an absent key, so the engine
+  // behaves exactly as it did before these questions existed.
+  const context = {
+    lab_reported: oneChecked('oneReported'),
+    priority_muscles: oneChecked('onePriorityPick'),
+    pain_areas: oneChecked('onePainPick')
+  };
+  if (ONE_LOADS.length) {
+    context.loads = ONE_LOADS.map((item) => ({
+      pattern: item.pattern,
+      weight_kg: item.weight_kg,
+      reps: item.reps
+    }));
+  }
+  const days = oneChosenDays();
+  if (days.length) context.training_days = days;
+  if ($('oneSleep').value) context.readiness = { sleep: $('oneSleep').value };
+  if ($('oneStress').value) {
+    context.readiness = { ...(context.readiness || {}), stress: $('oneStress').value };
+  }
+  return context;
+}
+
 async function oneBuildDossier() {
+  const mismatch = oneDaysMismatch();
+  if (mismatch) {
+    $('oneBuildStatus').textContent = mismatch;
+    return;
+  }
   $('oneBuildStatus').textContent = 'در حال ساخت پرونده…';
   $('oneBuild').disabled = true;
   const height = $('oneHeight').value ? Number($('oneHeight').value) : null;
@@ -301,11 +331,7 @@ async function oneBuildDossier() {
         include_posture_emphasis: true
       },
       safety: { red_flags: oneChecked('oneRedFlag') },
-      context: {
-        lab_reported: oneChecked('oneReported'),
-        priority_muscles: oneChecked('onePriorityPick'),
-        pain_areas: oneChecked('onePainPick')
-      }
+      context: oneDossierContext()
     });
     ONE.dossier = data;
     oneRenderDossier();

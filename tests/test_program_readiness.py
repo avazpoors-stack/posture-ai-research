@@ -195,3 +195,15 @@ def test_every_verdict_has_a_label():
     for verdict in (VERDICT_INCREASE, VERDICT_HOLD, VERDICT_LIGHT):
         assert VERDICT_LABEL_FA[verdict]
         assert isinstance(decide_next_cycle(sets_done=1, sets_planned=1), CycleDecision)
+
+
+def test_the_scaled_day_still_fits_the_clock_the_validator_measures():
+    """A scaled plan must not claim one number of minutes and hold another."""
+    from posture_ai.lab.coach.core import CentralCoach
+    from posture_ai.lab.program.generator import estimate_session_minutes
+
+    dossier = _dossier({"readiness": {"sleep": "poor", "stress": "high"}}).with_id("dos_clock")
+    program = CentralCoach(dossier).plan("hypertrophy").program
+    for day in program.days:
+        assert day.estimated_minutes == estimate_session_minutes(list(day.exercises))
+        assert day.estimated_minutes <= 45

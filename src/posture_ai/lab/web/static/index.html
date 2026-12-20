@@ -170,6 +170,29 @@
         <legend class="hint">درد گزارش‌شده (اختیاری — فقط حرکت‌های همان مفصل کنار می‌رود، نه کل تمرین)</legend>
         <div class="checks" id="onePain"></div>
       </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">بار آخرین جلسه (اختیاری — اگر خالی بماند، هیچ کیلوگرمی در برنامه نمی‌آید)</legend>
+        <div class="row">
+          <select id="oneLoadPattern" aria-label="الگوی حرکتی"></select>
+          <input id="oneLoadWeight" type="number" min="0.5" max="500" step="2.5" placeholder="کیلوگرم" aria-label="وزن">
+          <input id="oneLoadReps" type="number" min="1" max="30" step="1" placeholder="تکرار" aria-label="تکرار">
+          <button id="oneLoadAdd">افزودن</button>
+        </div>
+        <div class="stack" id="oneLoadsList"></div>
+        <div class="hint" id="oneLoadsStatus">عدد فقط از گزارش خودت می‌آید؛ برنامه با آن یک شروع محتاطانه و یک سقف پیشرفت می‌سازد.</div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">روزهای تمرین (اختیاری — فاصلهٔ دست‌کم ۴۸ ساعت بررسی می‌شود)</legend>
+        <div class="checks" id="oneDayPick"></div>
+        <div class="hint" id="oneDaysStatus">تعداد روزها باید با «روز در هفته» بالا یکی باشد؛ سه روز پشت‌سرهم برنامه را به چرخشی می‌برد.</div>
+      </fieldset>
+      <fieldset class="stack">
+        <legend class="hint">آمادگی امروز (اختیاری — فقط حجم را کم می‌کند، هرگز اضافه نمی‌کند)</legend>
+        <div class="row">
+          <label>خواب <select id="oneSleep"><option value="">—</option></select></label>
+          <label>استرس <select id="oneStress"><option value="">—</option></select></label>
+        </div>
+      </fieldset>
       <div class="row">
         <button class="primary" id="oneBuild">ساخت و ذخیرهٔ پرونده</button>
         <span class="hint" id="oneBuildStatus"></span>

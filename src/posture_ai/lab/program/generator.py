@@ -154,6 +154,14 @@ SPLIT_NAMES_FA = {
     6: "پوش/کشش/پا، شش روز در هفته",
 }
 
+#: What the sheet calls the split when the *week* forced it, not the day count.
+FORCED_SPLIT_NAMES_FA = {
+    3: "چرخشی فشاری/کششی/پا، سه روز پشت‌سرهم",
+    4: "بالاتنه/پایین‌تنه به‌صورت چرخشی، چهار روز",
+    5: "چرخشی فشاری/کششی/پا با بالاتنه/پایین‌تنه، پنج روز پشت‌سرهم",
+    6: "چرخشی فشاری/کششی/پا، شش روز پشت‌سرهم",  # noqa: E501 - the 5 above is the packed case
+}
+
 SAFETY_LINES_FA = (
     "اگر درد قفسهٔ سینه، تنگی نفس غیرعادی، سرگیجه، غش یا درد تیز دیدی، تمرین را متوقف کن و کمک پزشکی بگیر.",
     "با درد مفصلی یا کمری ادامه نده؛ بار را کم کن یا حرکت را عوض کن و با متخصص مشورت کن.",
@@ -280,10 +288,16 @@ def _apply_volume_factor(days: Sequence[Any], factor: float) -> tuple[Any, ...]:
         exercises = tuple(
             replace(item, sets=scale_sets(item.sets, factor)) for item in day.exercises
         )
-        total = sum(item.sets for item in exercises) or 1
-        before = sum(item.sets for item in day.exercises) or 1
-        minutes = max(10, round(day.estimated_minutes * total / before))
-        scaled_days.append(replace(day, exercises=exercises, estimated_minutes=minutes))
+        # The clock is recomputed with the same function the validator uses, never
+        # scaled by hand: a day that claims one number and holds another is exactly
+        # the kind of dishonesty this project refuses.
+        scaled_days.append(
+            replace(
+                day,
+                exercises=exercises,
+                estimated_minutes=estimate_session_minutes(list(exercises)),
+            )
+        )
     return tuple(scaled_days)
 
 
@@ -888,7 +902,12 @@ def build_program(
         age_band=profile.age_band.value,
         days_per_week=profile.days_per_week,
         session_minutes=profile.session_minutes,
-        split_name_fa=SPLIT_NAMES_FA[profile.days_per_week],
+        split_name_fa=(
+            FORCED_SPLIT_NAMES_FA.get(profile.days_per_week)
+            or SPLIT_NAMES_FA[profile.days_per_week]
+            if schedule is not None and getattr(schedule, "consecutive", False)
+            else SPLIT_NAMES_FA[profile.days_per_week]
+        ),
         days=days,
         weekly_volume=_weekly_volume(days),
         progression_fa=_progression_fa(ctx),

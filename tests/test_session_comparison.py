@@ -220,3 +220,52 @@ def test_a_stored_metric_without_a_label_still_gets_its_persian_name():
     assert row.name_fa != "F01"
     assert "شانه" in row.name_fa
     assert row.unit_label_fa == "درجه"
+
+
+def test_the_compare_route_returns_a_rendered_block_for_the_page(tmp_path):
+    """The browser must not re-implement the table: it asks and shows."""
+    from posture_ai.lab.web.multiview_routes import multiview_compare_payload
+
+    db = tmp_path / "lab.sqlite"
+    repository = LabRepository(db)
+    for session_id, created_at, value in (
+        ("mv_a", "2026-01-01T10:00:00+00:00", 3.0),
+        ("mv_b", "2026-03-01T10:00:00+00:00", 6.0),
+    ):
+        repository.connection.execute(
+            "INSERT INTO multiview_sessions(session_id, created_at, lab_version, summary_json, coverage_json)"
+            " VALUES(?,?,?,?,?)",
+            (session_id, created_at, "test", '"خلاصه"', "{}"),
+        )
+        repository.connection.execute(
+            "INSERT INTO multiview_metrics("
+            "session_id, metric_id, status, value, unit, source_views_json, reason, candidates_json"
+            ") VALUES(?,?,?,?,?,?,?,?)",
+            (session_id, "F01", "valid", value, "degrees", "[]", None, json.dumps([value, value])),
+        )
+    repository.connection.commit()
+    repository.close()
+
+    payload = multiview_compare_payload(
+        {"db_path": str(db), "first_session_id": "mv_a", "second_session_id": "mv_b"}
+    )
+    html = payload["html"]
+    assert "<table" in html
+    assert "شیب خط شانه" in html  # catalogue name, not the raw id
+    assert NO_DIRECTION_NOTICE_FA in html
+    assert "<svg" in html  # the trend rides along in the same block
+    assert payload["comparison"]["rows"][0]["verdict"] in (VERDICT_MORE, VERDICT_LESS)
+
+
+def test_the_page_carries_the_compare_card_and_its_wiring():
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    for element_id in ("mvCompareFirst", "mvCompareSecond", "mvCompare", "mvCompareResult"):
+        assert f'id="{element_id}"' in page, element_id
+    assert "مقایسهٔ دو جلسه" in page
+
+    js = (STATIC / "app.multiview.js").read_text(encoding="utf-8")
+    assert "/api/multiview/compare" in js
+    assert "first_session_id" in js and "second_session_id" in js
+    assert "یک جلسه با خودش مقایسه نمی‌شود" in js
+    # The page invariant from phase B still holds after adding the card.
+    assert page.count("<script") == 1

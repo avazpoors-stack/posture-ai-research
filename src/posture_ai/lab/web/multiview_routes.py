@@ -402,7 +402,13 @@ def multiview_compare_payload(payload: dict) -> dict:
     Both sessions must already be saved; the comparison is computed from what is in
     the database, never from a number the browser sends.
     """
-    from posture_ai.lab.comparison import TrendPoint, compare_sessions, trend_note_fa, trend_svg
+    from posture_ai.lab.comparison import (
+        TrendPoint,
+        compare_sessions,
+        render_comparison_html_fa,
+        trend_note_fa,
+        trend_svg,
+    )
 
     if not isinstance(payload, dict):
         raise ImageRejected("invalid_body")
@@ -441,4 +447,9 @@ def multiview_compare_payload(payload: dict) -> dict:
     return {
         "comparison": comparison.as_dict(),
         "trend": {"svg": trend, "note_fa": note},
+        # Rendered on the server so the browser has no table logic of its own: the
+        # same bytes the report would print are the bytes shown on screen.
+        "html": render_comparison_html_fa(
+            comparison, trend=(trend + f'<p class="muted">{note}</p>') if trend else f'<p class="muted">{note}</p>'
+        ),
     }

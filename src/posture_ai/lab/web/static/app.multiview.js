@@ -196,6 +196,38 @@ function mvReadFile(file) {
   reader.readAsDataURL(file);
 }
 
+// ---------------------------------------------------------------------------
+// Two saved sessions, side by side. The server renders the table; the browser
+// only asks and shows, so the printed report and the screen cannot disagree.
+// ---------------------------------------------------------------------------
+async function mvCompareSessions() {
+  const first = $('mvCompareFirst').value.trim();
+  const second = $('mvCompareSecond').value.trim();
+  if (!first || !second) {
+    $('mvCompareStatus').textContent = 'شناسهٔ هر دو جلسه لازم است.';
+    return;
+  }
+  if (first === second) {
+    $('mvCompareStatus').textContent = 'یک جلسه با خودش مقایسه نمی‌شود؛ دو جلسهٔ متفاوت لازم است.';
+    return;
+  }
+  $('mvCompareStatus').textContent = 'در حال مقایسه…';
+  $('mvCompare').disabled = true;
+  try {
+    const data = await mvPost('/api/multiview/compare', {
+      first_session_id: first,
+      second_session_id: second
+    });
+    $('mvCompareResult').innerHTML = data.html ||
+      '<div class="empty">نتیجه‌ای برنگشت.</div>';
+    $('mvCompareStatus').textContent = (data.comparison && data.comparison.summary_fa) || 'مقایسه انجام شد.';
+  } catch (error) {
+    $('mvCompareResult').innerHTML = '';
+    $('mvCompareStatus').textContent = error.message;
+  }
+  $('mvCompare').disabled = false;
+}
+
 async function mvPost(url, body) {
   const response = await fetch(url, {
     method: 'POST',
@@ -400,3 +432,5 @@ function mvPrintableHtml() {
   });
   return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
 }
+
+if ($('mvCompare')) $('mvCompare').addEventListener('click', mvCompareSessions);

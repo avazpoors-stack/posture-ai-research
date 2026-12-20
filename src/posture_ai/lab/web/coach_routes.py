@@ -81,3 +81,42 @@ def coach_profile_payload(person_key: str, *, payload: Optional[dict] = None) ->
             for row in programs
         ],
     }
+
+
+def coach_next_cycle(person_key: str, payload: dict) -> dict:
+    """Three end-of-cycle answers in, one verdict out — with the reason.
+
+    Nothing is stored here and nothing is guessed: the decision is computed from the
+    three numbers the person typed, and the sentence explains the difference from the
+    cycle they just finished.
+    """
+    from posture_ai.lab.program.readiness import decide_next_cycle
+
+    person_key = str(person_key or "").strip()
+    if not person_key:
+        raise ImageRejected("missing_person")
+    body = payload or {}
+    try:
+        sets_done = int(body.get("sets_done") or 0)
+        sets_planned = int(body.get("sets_planned") or 0)
+    except (TypeError, ValueError):
+        raise ImageRejected("invalid_cycle") from None
+    if sets_planned <= 0 or sets_done < 0:
+        raise ImageRejected("invalid_cycle")
+    raw_rpe = body.get("actual_rpe")
+    actual_rpe = None
+    if raw_rpe not in (None, ""):
+        try:
+            actual_rpe = float(raw_rpe)
+        except (TypeError, ValueError):
+            raise ImageRejected("invalid_cycle") from None
+        if not 1 <= actual_rpe <= 10:
+            raise ImageRejected("invalid_cycle")
+    new_pain = bool(body.get("new_pain"))
+    decision = decide_next_cycle(
+        sets_done=sets_done,
+        sets_planned=sets_planned,
+        actual_rpe=actual_rpe,
+        new_pain=new_pain,
+    )
+    return {"person_key": person_key, "decision": decision.as_dict()}

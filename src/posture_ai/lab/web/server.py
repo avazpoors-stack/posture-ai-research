@@ -58,7 +58,7 @@ from .dossier_routes import (
     dossier_program_payload,
     person_delete_payload,
 )
-from .coach_routes import coach_feedback_save, coach_profile_payload
+from .coach_routes import coach_feedback_save, coach_next_cycle, coach_profile_payload
 from . import deps
 
 
@@ -234,7 +234,8 @@ class LabRequestHandler(BaseHTTPRequestHandler):
         templated = (
             path.startswith("/api/dossier/") and path.rstrip("/").endswith("/program")
         ) or (
-            path.startswith("/api/coach/") and path.rstrip("/").endswith("/feedback")
+            path.startswith("/api/coach/")
+            and path.rstrip("/").endswith(("/feedback", "/next-cycle"))
         )
         if path not in {
             "/api/analyze",
@@ -315,6 +316,16 @@ class LabRequestHandler(BaseHTTPRequestHandler):
                 self._json(200, dossier_program_payload(payload))
             elif path == "/api/coach/program":
                 self._json(200, dossier_program_payload(payload))
+            elif path.startswith("/api/coach/") and path.rstrip("/").endswith("/next-cycle"):
+                person_key = path[len("/api/coach/") :].rstrip("/")[: -len("/next-cycle")].strip("/")
+                try:
+                    self._json(200, coach_next_cycle(person_key, payload or {}))
+                except (ImageRejected, ValueError) as exc:
+                    code = str(exc.args[0]) if exc.args else "invalid_cycle"
+                    self._json(
+                        _status_for(code),
+                        {"error": code, "message_fa": _COACH_ERRORS_FA.get(code) or "پاسخ‌های چرخه کامل نیست."},
+                    )
             elif path.startswith("/api/coach/") and path.rstrip("/").endswith("/feedback"):
                 person_key = path[len("/api/coach/") :].rstrip("/")[: -len("/feedback")].strip("/")
                 try:

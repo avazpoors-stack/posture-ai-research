@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 from posture_ai.lab.program.constants import PROGRAM_NOTICE_FA, PROGRAM_VERSION
 from posture_ai.lab.program.contracts import (
@@ -56,7 +56,9 @@ from posture_ai.lab.program.policy import (
 )
 from posture_ai.lab.program.posture import (
     Emphasis,
+    emphasise_only_gently,
     emphasis_from_signals,
+    signal_confidence,
     posture_notes_fa,
     signals_from_snapshot,
 )
@@ -238,8 +240,104 @@ def _seed(profile: AthleteProfile, posture: Optional[PostureSnapshot]) -> int:
     return int(digest[:8], 16) % 1_000_003
 
 
-def choose_split(profile: AthleteProfile) -> tuple[tuple[str, str], ...]:
+
+def _schedule_from_context(dossier: Any, profile: AthleteProfile) -> Any:
+    """Read the chosen days tolerantly: a stored week that no longer validates is dropped."""
+    from posture_ai.lab.program.schedule import ScheduleError, analyse_week
+
+    if dossier is None:
+        return None
+    raw = (getattr(dossier, "context", None) or {}).get("training_days")
+    if not raw:
+        return None
+    try:
+        return analyse_week(raw, days_per_week=profile.days_per_week)
+    except ScheduleError:
+        return None
+
+
+def _readiness_from_context(dossier: Any) -> Any:
+    """Read the two readiness answers tolerantly; the dossier already validated them."""
+    from posture_ai.lab.program.readiness import ReadinessError, validate_readiness
+
+    if dossier is None:
+        return None
+    try:
+        readiness = validate_readiness((getattr(dossier, "context", None) or {}).get("readiness"))
+    except ReadinessError:
+        return None
+    return readiness if readiness.active else None
+
+
+def _apply_volume_factor(days: Sequence[Any], factor: float) -> tuple[Any, ...]:
+    """Scale every exercise's sets down by ``factor`` and keep the day shape."""
+    from dataclasses import replace
+
+    from posture_ai.lab.program.readiness import scale_sets
+
+    scaled_days = []
+    for day in days:
+        exercises = tuple(
+            replace(item, sets=scale_sets(item.sets, factor)) for item in day.exercises
+        )
+        total = sum(item.sets for item in exercises) or 1
+        before = sum(item.sets for item in day.exercises) or 1
+        minutes = max(10, round(day.estimated_minutes * total / before))
+        scaled_days.append(replace(day, exercises=exercises, estimated_minutes=minutes))
+    return tuple(scaled_days)
+
+
+def _loads_from_context(dossier: Any) -> tuple[Any, ...]:
+    """Read reported loads tolerantly; the dossier validated them on the way in."""
+    from posture_ai.lab.program.load import LoadError, validate_loads
+    from posture_ai.lab.program.library import PATTERNS
+
+    if dossier is None:
+        return ()
+    try:
+        return validate_loads((getattr(dossier, "context", None) or {}).get("loads"), PATTERNS)
+    except LoadError:
+        return ()
+
+
+def _target_reps_by_pattern(days: Sequence[Any]) -> dict[str, int]:
+    """The first prescribed rep count for each pattern, read from the built days."""
+    import re
+
+    from posture_ai.lab.program.load import MAX_REPS
+
+    targets: dict[str, int] = {}
+    for day in days:
+        for item in day.exercises:
+            if item.pattern in targets:
+                continue
+            # A prescription reads like «۸ تا ۱۲»; the *first* number is the floor of
+            # the range, and that is the count a starting load must leave reserve at.
+            numbers = re.findall(r"\d+", item.reps_fa.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")))
+            value = int(numbers[0]) if numbers else 8
+            targets[item.pattern] = min(max(1, value), MAX_REPS)
+    return targets
+
+
+def choose_split(
+    profile: AthleteProfile, *, schedule: Any = None  # WeekSchedule | None
+) -> tuple[tuple[str, str], ...]:
+    """The split, narrowed by the chosen weekdays when the person sent them.
+
+    Three sessions Monday–Wednesday–Friday and three sessions Monday–Tuesday–Wednesday
+    are different programs: the second cannot train the whole body each time without
+    loading the same muscle on consecutive days, so it becomes a rotation. A week with
+    no chosen days keeps the old behaviour exactly.
+    """
     days = profile.days_per_week
+    if schedule is not None and getattr(schedule, "days", None):
+        if schedule.consecutive:
+            if days in (3, 6):
+                return _SPLIT_3_PPL if days == 3 else _SPLIT_6
+            if days == 4:
+                return _SPLIT_4
+        elif days == 3 and profile.experience is Experience.BEGINNER:
+            return _SPLIT_3_FULL
     if days == 2:
         return _SPLIT_2
     if days == 3:
@@ -617,7 +715,9 @@ def build_program(
     if not profile.include_posture_emphasis:
         signals = tuple(replace(signal, used_in_program=False) for signal in signals)
     emphasis = (
-        emphasis_from_signals(signals)
+        emphasise_only_gently(
+            emphasis_from_signals(signals), signal_confidence(posture, signals)
+        )
         if profile.include_posture_emphasis
         else Emphasis()
     )
@@ -685,13 +785,16 @@ def build_program(
         ),
     )
     active_metrics = {signal.measurement_id for signal in signals if signal.used_in_program}
+    # A corrective block is a program change, so it obeys the same confidence gate as
+    # the emphasis: low confidence keeps the suggestion line and adds no exercise.
+    posture_confidence = signal_confidence(posture, signals)
     corrective_items = (
         prescribe_corrective(
             active_metrics,
             equipment=profile.equipment.value,
             experience=profile.experience.value,
         )
-        if chosen.wants_corrective(data)
+        if chosen.wants_corrective(data) and posture_confidence != "low"
         else ()
     )
     if not chosen.wants_posture(data):
@@ -717,8 +820,15 @@ def build_program(
         dossier=dossier,
         preferences=preferences,
     )
-    split = choose_split(profile)
+    schedule = _schedule_from_context(dossier, profile)
+    split = choose_split(profile, schedule=schedule)
     days = _build_days(profile, split, ctx)
+
+    readiness = _readiness_from_context(dossier)
+    sets_before = sum(item.sets for day in days for item in day.exercises)
+    if readiness is not None and readiness.factor < 1.0 and any(d.exercises for d in days):
+        days = _apply_volume_factor(days, readiness.factor)
+    sets_after = sum(item.sets for day in days for item in day.exercises)
     posture_used = emphasis.active and any(signal.used_in_program for signal in signals)
 
     # What the person's two answers actually did to this plan — computed from the
@@ -732,6 +842,24 @@ def build_program(
         preferences,
         applied=applied,
         days_trimmed=ctx.stats.get("trimmed_days", 0),
+    )
+
+    # Loads: only from the person's own report, and never at all while a joint hurts.
+    from posture_ai.lab.program.load import build_load_lines
+    from posture_ai.lab.program.preferences import PATTERN_LABEL_FA
+
+    reported_loads = _loads_from_context(dossier)
+    blocked_reason = (
+        "چون درد مفصلی گزارش شده، عدد بار حذف" if preferences.pain_areas else None
+    )
+    loads_lines = build_load_lines(
+        reported_loads,
+        target_reps_by_pattern=_target_reps_by_pattern(days),
+        label_by_pattern=PATTERN_LABEL_FA,
+        blocked_reason=blocked_reason,
+    ) if (reported_loads or blocked_reason) else ()
+    schedule_lines = (
+        tuple(schedule.lines_fa) + tuple(schedule.conflicts_fa) if schedule is not None else ()
     )
 
     safety_lines = list(SAFETY_LINES_FA)
@@ -775,6 +903,13 @@ def build_program(
         talent_fa=dossier.talent_fa() if dossier is not None else (),
         limitations_fa=LIMITATIONS_FA,
         preferences_fa=preferences_lines,
+        loads_fa=loads_lines,
+        schedule_fa=schedule_lines,
+        readiness_fa=(
+            tuple(readiness.lines_fa(sets_before=sets_before, sets_after=sets_after))
+            if readiness is not None
+            else ()
+        ),
         notes_fa=_notes_fa(ctx) + ((week.note_fa,) if week is not None and week.note_fa else ()),
         notice_fa=PROGRAM_NOTICE_FA,
         seed=seed,

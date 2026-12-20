@@ -62,6 +62,27 @@ def render_program_markdown_fa(program: Program) -> str:
             lines.append(f"- {item}")
         lines.append("")
 
+    if program.schedule_fa:
+        lines.append("## ۲.۶. چیدمان هفته")
+        lines.append("")
+        for item in program.schedule_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    if program.readiness_fa:
+        lines.append("## ۲.۸. آمادگی امروز")
+        lines.append("")
+        for item in program.readiness_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    if program.loads_fa:
+        lines.append("## ۲.۷. بار و پیشرفت")
+        lines.append("")
+        for item in program.loads_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
     if program.days:
         lines.append("## ۳. برنامهٔ هفتگی")
         lines.append("")
@@ -187,6 +208,27 @@ def render_program_html_fa(program: Program, *, person_label_fa: str = "") -> st
         parts.append(
             '<ul class="muted">'
             + "".join(f"<li>{escape(line)}</li>" for line in program.preferences_fa)
+            + "</ul>"
+        )
+    if program.schedule_fa:
+        parts.append("<h3>چیدمان هفته</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.schedule_fa)
+            + "</ul>"
+        )
+    if program.readiness_fa:
+        parts.append("<h3>آمادگی امروز</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.readiness_fa)
+            + "</ul>"
+        )
+    if program.loads_fa:
+        parts.append("<h3>بار و پیشرفت</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.loads_fa)
             + "</ul>"
         )
     for day in program.days:

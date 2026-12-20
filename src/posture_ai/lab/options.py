@@ -23,8 +23,17 @@ from posture_ai.lab.program.policy import (
     RED_FLAGS,
     RED_FLAG_SEVERITY_FA,
 )
+from posture_ai.lab.program.library import PATTERNS
+from posture_ai.lab.program.readiness import (
+    SLEEP_CHOICES,
+    SLEEP_LABEL_FA,
+    STRESS_CHOICES,
+    STRESS_LABEL_FA,
+)
+from posture_ai.lab.program.schedule import DAY_NAMES_FA
 from posture_ai.lab.program.preferences import (
     MAX_PRIORITY_MUSCLES,
+    PATTERN_LABEL_FA,
     PAIN_AREAS,
     PAIN_AREAS_LABEL_FA,
     PRIORITY_MUSCLES,
@@ -88,6 +97,22 @@ def lab_form_options() -> dict[str, Any]:
         "priority_muscles": _labeled(PRIORITY_MUSCLES, PRIORITY_MUSCLE_LABEL_FA),
         "max_priority_muscles": MAX_PRIORITY_MUSCLES,
         "pain_areas": _labeled(PAIN_AREAS, PAIN_AREAS_LABEL_FA),
+        # Phase E: the two numbers/shapes the person may send. Both optional, and the
+        # engine prints no kilogram that did not come from `loads`.
+        "load_patterns": _labeled(PATTERNS, PATTERN_LABEL_FA),
+        "load_limits": {"min_weight_kg": 0.0, "max_weight_kg": 500.0, "min_reps": 1, "max_reps": 30},
+        "readiness": {
+            "sleep": _labeled(SLEEP_CHOICES, SLEEP_LABEL_FA),
+            "stress": _labeled(STRESS_CHOICES, STRESS_LABEL_FA),
+        },
+        "cycle_questions": [
+            {"value": "sets_done", "label_fa": "چند ست از برنامه انجام شد؟"},
+            {"value": "actual_rpe", "label_fa": "آخرین ست چقدر سخت بود؟ (RPE)"},
+            {"value": "new_pain", "label_fa": "درد تازه‌ای شروع شد؟"},
+        ],
+        "training_days": [
+            {"value": index, "label_fa": name} for index, name in enumerate(DAY_NAMES_FA)
+        ],
         "defaults": {
             "goal": "health",
             "experience": "beginner",

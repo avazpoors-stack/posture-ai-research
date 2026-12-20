@@ -327,7 +327,31 @@ EXERCISES: tuple[Exercise, ...] = (
        (), cues=("زانو جلو و بدن در یک خط؛ با تکیه‌گاه شروع کن.",)),
     _e("machine_leg_extension", "جلو پا دستگاه", "leg_extension", "quads", "machines", 1, "isolation",
        (), supported=True, cues=("لگن ثابت و باز کردن کنترل‌شده.",)),
+    # ------------------------------------------- added in the precision pass
+    # Every pattern already had a bodyweight option; these thicken the thinnest
+    # ones so a person with no equipment and a sore joint still has a second and a
+    # third choice instead of one. Names and cues are written here, not copied.
+    _e("bw_scap_pull", "کشش کتف از حالت آویزان", "vertical_pull", "back", "bodyweight", 2, "compound",
+       ("biceps",), cues=("شانه‌ها را از گوش دور کن و بدن را بدون تاب دادن بالا بکش.",)),
+    _e("bw_prone_ytw", "حرکت Y-T-W دمر", "rear_delt", "shoulders", "bodyweight", 1, "isolation",
+       ("back",), supported=True, cues=("دست‌ها کشیده و دامنهٔ کوچک؛ کیفیت مهم‌تر از ارتفاع است.",)),
+    _e("bw_side_lying_raise", "بلند کردن دست از پهلو خوابیده", "lateral_raise", "shoulders", "bodyweight", 1, "isolation",
+       (), supported=True, cues=("تنه ثابت، آرنج کمی خم و دامنهٔ بدون درد.",)),
+    _e("bw_wall_pushdown", "پشت بازو با دیوار", "triceps", "triceps", "bodyweight", 1, "isolation",
+       (), cues=("کف دست روی دیوار و آرنج فقط در یک صفحه خم و راست شود.",)),
+    _e("bw_incline_curl", "جلو بازو با کشش بدن به عقب", "biceps", "biceps", "bodyweight", 2, "isolation",
+       (), cues=("بدن کمی عقب، آرنج ثابت و کنترل در برگشت.",)),
+    _e("bw_single_leg_calf", "ساق تک‌پا روی پله", "calf", "calves", "bodyweight", 1, "isolation",
+       (), cues=("پنجه روی لبه، پایین آمدن آهسته و تعادل با یک دست روی دیوار.",)),
+    _e("bw_sliding_leg_curl", "جمع کردن پا با حوله", "leg_curl", "hamstrings", "bodyweight", 2, "isolation",
+       ("glutes",), supported=True, cues=("لگن بالا بماند و پاشنه روی زمین بلغزد.",)),
+    _e("bw_sit_to_stand", "بلند شدن از صندلی", "squat", "quads", "bodyweight", 1, "compound",
+       ("glutes", "core"), cues=("زانو روی پنجه نرود و بلند شدن آهسته باشد.",)),
+
 )
+
+#: Fast lookup used by the generator.
+EXERCISE_BY_ID = {item.id: item for item in EXERCISES}
 
 #: Fast lookup used by the generator.
 EXERCISE_BY_ID = {item.id: item for item in EXERCISES}

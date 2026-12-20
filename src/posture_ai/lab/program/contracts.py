@@ -502,6 +502,12 @@ class Program:
     limitations_fa: tuple[str, ...] = ()
     #: What the person's own emphasis / pain answers did to this plan.
     preferences_fa: tuple[str, ...] = ()
+    #: Starting loads, built only from numbers the person reported (empty otherwise).
+    loads_fa: tuple[str, ...] = ()
+    #: The chosen weekdays and what they forced the split to be (empty when unsent).
+    schedule_fa: tuple[str, ...] = ()
+    #: Today's readiness answer and the volume factor it produced (empty when unsent).
+    readiness_fa: tuple[str, ...] = ()
     notes_fa: tuple[str, ...] = ()
     notice_fa: str = ""
     seed: int = 0
@@ -564,6 +570,9 @@ class Program:
             },
             "limitations_fa": list(self.limitations_fa),
             "preferences_fa": list(self.preferences_fa),
+            "loads_fa": list(self.loads_fa),
+            "schedule_fa": list(self.schedule_fa),
+            "readiness_fa": list(self.readiness_fa),
             "notes_fa": list(self.notes_fa),
             "notice_fa": self.notice_fa,
             "seed": self.seed,

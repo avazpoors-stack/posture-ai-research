@@ -360,6 +360,42 @@ class Dossier:
             context["pain_areas"] = list(preferences.pain_areas)
             object.__setattr__(self, "context", context)
 
+        # Reported loads and chosen weekdays are validated at the same boundary, for
+        # the same reason: a typo (0 kg, 700 kg, "eight reps") must be a readable
+        # refusal now, not a quietly ignored field later.
+        from posture_ai.lab.program.load import LoadError, validate_loads
+        from posture_ai.lab.program.library import PATTERNS
+        from posture_ai.lab.program.readiness import ReadinessError, validate_readiness
+        from posture_ai.lab.program.schedule import ScheduleError, validate_days
+
+        try:
+            readiness = validate_readiness(self.context.get("readiness"))
+        except ReadinessError as exc:
+            raise DossierError(str(exc)) from exc
+
+        try:
+            loads = validate_loads(self.context.get("loads"), PATTERNS)
+        except LoadError as exc:
+            raise DossierError(str(exc)) from exc
+        try:
+            days = validate_days(
+                self.context.get("training_days"), days_per_week=self.goals.days_per_week
+            )
+        except ScheduleError as exc:
+            raise DossierError(str(exc)) from exc
+        if loads or days or readiness.active:
+            context = dict(self.context)
+            context["readiness"] = {
+                "sleep": readiness.sleep,
+                "stress": readiness.stress,
+            }
+            context["loads"] = [
+                {"pattern": item.pattern, "weight_kg": item.weight_kg, "reps": item.reps}
+                for item in loads
+            ]
+            context["training_days"] = list(days)
+            object.__setattr__(self, "context", context)
+
     # ---------- construction ----------
     @classmethod
     def from_dict(cls, data: Any) -> "Dossier":
@@ -470,6 +506,9 @@ class Dossier:
             or self.safety.notes_fa
             or self.context.get("priority_muscles")
             or self.context.get("pain_areas")
+            or self.context.get("loads")
+            or self.context.get("training_days")
+            or any((self.context.get("readiness") or {}).values())
             or self.context.get("lab_reported")
             or self.context.get("child_screening")
             or self.context.get("nutrition_brief")
@@ -580,6 +619,17 @@ def _clean_context(data: dict) -> dict:
     return {
         "priority_muscles": list(preferences.priority_muscles),
         "pain_areas": list(preferences.pain_areas),
+        # Carried through raw: __post_init__ validates them strictly, so a typo is a
+        # readable refusal instead of a key that quietly disappears here.
+        "loads": list(data.get("loads") or ())
+        if isinstance(data.get("loads") or (), (list, tuple))
+        else data.get("loads"),
+        "training_days": list(data.get("training_days") or ())
+        if isinstance(data.get("training_days") or (), (list, tuple))
+        else data.get("training_days"),
+        "readiness": dict(data.get("readiness") or {})
+        if isinstance(data.get("readiness") or {}, dict)
+        else {},
         "sports": list(_clean_tuple(data.get("sports"), SPORTS)),
         "talent_interests": list(_clean_tuple(data.get("talent_interests"), TALENT_INTERESTS)),
         "nutrition_brief": _clean_text(data.get("nutrition_brief"), 300),

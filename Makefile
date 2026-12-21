@@ -66,4 +66,12 @@ forget:
 	@test -n "$(PERSON)" || (echo "PERSON is required: make forget PERSON=<key>" && exit 2)
 	PYTHONPATH=src $(PY) tools/lab_admin.py delete-person --db $(DB) --person $(PERSON)
 
+pilot:
+	@test -n "$(ROOT)" || (echo "ROOT is required: make pilot ROOT=~/pilot-2026" && exit 2)
+	PYTHONPATH=src $(PY) tools/pilot_batch.py --root $(ROOT) --weeks $(or $(WEEKS),4)
+
+pilot-check:
+	@test -n "$(ROOT)" || (echo "ROOT is required: make pilot-check ROOT=~/pilot-2026" && exit 2)
+	PYTHONPATH=src $(PY) tools/pilot_batch.py --root $(ROOT) --dry-run
+
 all: lint gates cover

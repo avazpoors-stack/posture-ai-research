@@ -11,6 +11,11 @@ counted). Each photo gets its own analysis, the accepted ones become one person
 dossier, and the program is generated from that dossier — no second form and no
 separate posture snapshot.
 
+``--landmarks-out DIR`` writes the 33 points with their per-point confidence — again
+geometry only, never the image. ``--measurements FILE`` writes the derived numbers only — one JSONL row per photo
+and metric, no image and no name — which is what the statistics tools and the
+pilot batch consume.
+
 Nothing is written unless ``--out`` is given; nothing is stored unless ``--save``
 is given. Exit codes: 0 success, 2 bad arguments, 3 the output path is inside
 the repository, 4 the dossier could not be built.
@@ -27,7 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from posture_ai.lab.capture_set import CaptureLimitReached, CaptureSet, load_capture_policy  # noqa: E402
 from posture_ai.lab.dossier import DossierError, dossier_from_capture_set  # noqa: E402
-from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine  # noqa: E402
+from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine, export_landmarks  # noqa: E402
 from posture_ai.lab.program import (  # noqa: E402
     render_program_html_fa,
     render_program_markdown_fa,
@@ -72,6 +77,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", default="", help="SQLite path for --save (default: data/lab/posture_lab.sqlite)")
     parser.add_argument("--no-vision", action="store_true", help="skip the optional vision pass")
     parser.add_argument(
+        "--landmarks-out",
+        default="",
+        help="write one landmark JSON per photo (33 points with confidence, no image)",
+    )
+    parser.add_argument(
+        "--measurements",
+        default="",
+        help="write one JSONL row per photo and metric (numbers only, no image)",
+    )
+    parser.add_argument(
         "--landmarks",
         default="",
         help="replay a JSON landmark file instead of running pose estimation (tests, re-render)",
@@ -86,11 +101,81 @@ def _guard_out(path: Path) -> Path:
     return resolved
 
 
+MEASUREMENT_LOG_SCHEMA = 1
+
+
+def write_measurements(target: Path, capture_set: CaptureSet, path_by_hash: dict[str, str]) -> int:
+    """Write the derived numbers: one row per photo and metric.
+
+    The row carries the metric id, the status and the value when it is valid —
+    never a substituted zero, and never the image. ``photo`` is the path as it was
+    given on the command line, so a caller can join the rows back to its own
+    session/repeat inventory without guessing.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with target.open("w", encoding="utf-8") as handle:
+        for entry in capture_set.entries:
+            photo = path_by_hash.get(entry.sha256, "")
+            if entry.report is None or not photo:
+                continue
+            for item in entry.report.measurements:
+                handle.write(
+                    json.dumps(
+                        {
+                            "schema": MEASUREMENT_LOG_SCHEMA,
+                            "photo": photo,
+                            "capture_id": entry.capture_id,
+                            "view": entry.view,
+                            "state": entry.state,
+                            "quality": entry.quality_status,
+                            "metric": item.measurement_id,
+                            "status": item.status.value,
+                            "value": item.value,
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                count += 1
+    return count
+
+
+def write_landmarks(target: Path, capture_set: CaptureSet, path_by_hash: dict[str, str]) -> int:
+    """Write the 33 points and their confidence, one file per photo.
+
+    This is the artifact a confidence audit needs: the per-point ``visibility``/
+    ``presence`` of the pose model, plus which capture and view they came from.
+    It carries no image, no name and no claim — a missing point stays missing.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for entry in capture_set.entries:
+        photo = path_by_hash.get(entry.sha256, "")
+        pose = entry.report.pose if entry.report is not None else None
+        if not photo or pose is None or not pose.available or pose.landmarks is None:
+            continue
+        payload = {
+            "photo": photo,
+            "capture_id": entry.capture_id,
+            "view": entry.view,
+            "state": entry.state,
+            "quality": entry.quality_status,
+            "landmarks": export_landmarks(pose.landmarks),
+        }
+        (target / f"{entry.capture_id}.landmarks.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        count += 1
+    return count
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     capture_set = CaptureSet(policy=load_capture_policy())
     skipped: list[str] = []
+    path_by_hash: dict[str, str] = {}
     for photo in args.photos:
         path = Path(photo).expanduser()
         if not path.is_file():
@@ -102,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         except CaptureLimitReached as exc:
             print(f"[cap] {exc}", file=sys.stderr)
             break
+        path_by_hash[entry.sha256] = str(path)
         for warning in warnings:
             print(f"[warn] {path.name}: {warning}", file=sys.stderr)
         print(f"[add] {path.name} -> {entry.capture_id}")
@@ -118,6 +204,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"          · {message}")
     if summary["views_missing"]:
         print(f"[views] still missing: {', '.join(summary['views_missing'])}")
+    if args.measurements:
+        rows = write_measurements(Path(args.measurements).expanduser(), capture_set, path_by_hash)
+        print(f"[measurements] {rows} rows -> {args.measurements}")
+    if args.landmarks_out:
+        files = write_landmarks(Path(args.landmarks_out).expanduser(), capture_set, path_by_hash)
+        print(f"[landmarks] {files} files -> {args.landmarks_out}")
 
     try:
         dossier = dossier_from_capture_set(

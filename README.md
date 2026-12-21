@@ -177,6 +177,16 @@ python tools/check_lab_isolation.py    # فقط یک مسیر پاسچر و کا
 `make gates`. عملیات داده هم هدف دارد: `make backup`، `make purge DAYS=90`،
 `make forget PERSON=<key>`. پایلوت هم: `make pilot ROOT=~/pilot-2026`.
 
+خط تولید آموزش (ایزوله، خارج از مسیر محصول) هم CLI دارد:
+
+```bash
+python -m posture_ai.lab.training.cli audit --manifest <manifest.json>
+python -m posture_ai.lab.training.cli run   --manifest <manifest.json> --out runs/run1 --registry models
+```
+
+هیچ مدلی بدون گذشتن از دروازه‌ها و امضای بازبین `promoted` نمی‌شود؛ جزئیات در
+[`docs/TRAINING_PIPELINE_FA.md`](docs/TRAINING_PIPELINE_FA.md).
+
 گیت ایزولاسیون سه چیز را تضمین می‌کند: هیچ بسته‌ای جز `lab` زیر `src/posture_ai` نباشد، ماژول‌های lab چیزی بیرون از `posture_ai.lab` ایمپورت نکنند، و هیچ Feature در رجیستری فعال نشود.
 
 ## ساختار مخزن

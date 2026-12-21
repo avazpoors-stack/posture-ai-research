@@ -186,6 +186,9 @@ from google.colab import files; files.upload()      # rows.jsonl
 - جایگزین درست برای «اطمینان بالای ۳۳ نقطه»: سنجش اطمینان با
   [`tools/landmark_audit.py`](../tools/landmark_audit.py)، نه آموزش دوبارهٔ مدلی که همان
   ۳۳ نقطه را می‌دهد.
+- اگر روزی مدل لازم شد، زیرساختش آماده است و ایزوله:
+  [`TRAINING_PIPELINE_FA.md`](TRAINING_PIPELINE_FA.md) — با دروازه‌هایی که تا دادهٔ تأییدشده
+  و امضای بازبین نباشد، چیزی منتشر نمی‌کنند.
 
 ## ۱۲. آنچه از این پایلوت بیرون نمی‌آید
 

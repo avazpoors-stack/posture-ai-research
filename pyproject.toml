@@ -17,7 +17,11 @@ dev = [
     "mypy>=1.10",
     "fastapi>=0.115",
     "httpx>=0.27",
+    "scikit-learn>=1.3",
 ]
+# Training only. The pipeline runs without it (the numpy baseline is the default);
+# installing it enables the random-forest comparison and joblib artifacts.
+train = ["scikit-learn>=1.3", "joblib>=1.3"]
 # Single-image lab MVP. 0.10.x bundles the pose models, so it works offline.
 # Pinned exactly: later 0.10.x releases drop the bundled legacy solutions API that
 # the silhouette/landmark backends use, which silently loses the silhouette mask.
@@ -55,6 +59,7 @@ files = [
     "src/posture_ai/lab/program",
     "src/posture_ai/lab/database",
     "src/posture_ai/lab/web",
+    "src/posture_ai/lab/training",
     "src/posture_ai/lab/evaluation.py",
     "src/posture_ai/lab/web_ui.py",
 ]

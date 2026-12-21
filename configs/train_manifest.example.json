@@ -1,0 +1,195 @@
+{
+  "_comment": "Shape only. Replace with an approved, consented dataset; a source marked demo/synthetic can never be promoted.",
+  "dataset_id": "example_only",
+  "version": "0.0.0",
+  "license": "CC0-1.0",
+  "source": "synthetic-demo",
+  "approved_for_training": true,
+  "label_space": [
+    "balanced",
+    "shoulder_offset",
+    "hip_offset"
+  ],
+  "subjects": [
+    {
+      "subject_key": "demo_s01",
+      "consent": true,
+      "samples": [
+        {
+          "sample_id": "demo_s01_0",
+          "label": "balanced",
+          "image_sha256": "demo-hash-1-0",
+          "features": {
+            "F01": 0.0,
+            "F02": -0.0,
+            "F03": 0.0,
+            "L01": 0.0,
+            "L02": 0.0
+          }
+        },
+        {
+          "sample_id": "demo_s01_1",
+          "label": "balanced",
+          "image_sha256": "demo-hash-1-1",
+          "features": {
+            "F01": 0.0,
+            "F02": -0.0,
+            "F03": 0.0,
+            "L01": 0.0,
+            "L02": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "subject_key": "demo_s02",
+      "consent": true,
+      "samples": [
+        {
+          "sample_id": "demo_s02_0",
+          "label": "shoulder_offset",
+          "image_sha256": "demo-hash-2-0",
+          "features": {
+            "F01": 2.0,
+            "F02": -1.0,
+            "F03": 0.4,
+            "L01": 2.0,
+            "L02": 0.0
+          }
+        },
+        {
+          "sample_id": "demo_s02_1",
+          "label": "shoulder_offset",
+          "image_sha256": "demo-hash-2-1",
+          "features": {
+            "F01": 2.0,
+            "F02": -1.0,
+            "F03": 0.4,
+            "L01": 2.0,
+            "L02": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "subject_key": "demo_s03",
+      "consent": true,
+      "samples": [
+        {
+          "sample_id": "demo_s03_0",
+          "label": "hip_offset",
+          "image_sha256": "demo-hash-3-0",
+          "features": {
+            "F01": -2.0,
+            "F02": 1.0,
+            "F03": -0.4,
+            "L01": -2.0,
+            "L02": 0.0
+          }
+        },
+        {
+          "sample_id": "demo_s03_1",
+          "label": "hip_offset",
+          "image_sha256": "demo-hash-3-1",
+          "features": {
+            "F01": -2.0,
+            "F02": 1.0,
+            "F03": -0.4,
+            "L01": -2.0,
+            "L02": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "subject_key": "demo_s04",
+      "consent": true,
+      "samples": [
+        {
+          "sample_id": "demo_s04_0",
+          "label": "balanced",
+          "image_sha256": "demo-hash-4-0",
+          "features": {
+            "F01": 0.0,
+            "F02": -0.0,
+            "F03": 0.0,
+            "L01": 0.0,
+            "L02": 0.0
+          }
+        },
+        {
+          "sample_id": "demo_s04_1",
+          "label": "balanced",
+          "image_sha256": "demo-hash-4-1",
+          "features": {
+            "F01": 0.0,
+            "F02": -0.0,
+            "F03": 0.0,
+            "L01": 0.0,
+            "L02": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "subject_key": "demo_s05",
+      "consent": true,
+      "samples": [
+        {
+          "sample_id": "demo_s05_0",
+          "label": "shoulder_offset",
+          "image_sha256": "demo-hash-5-0",
+          "features": {
+            "F01": 2.0,
+            "F02": -1.0,
+            "F03": 0.4,
+            "L01": 2.0,
+            "L02": 0.0
+          }
+        },
+        {
+          "sample_id": "demo_s05_1",
+          "label": "shoulder_offset",
+          "image_sha256": "demo-hash-5-1",
+          "features": {
+            "F01": 2.0,
+            "F02": -1.0,
+            "F03": 0.4,
+            "L01": 2.0,
+            "L02": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "subject_key": "demo_s06",
+      "consent": true,
+      "samples": [
+        {
+          "sample_id": "demo_s06_0",
+          "label": "hip_offset",
+          "image_sha256": "demo-hash-6-0",
+          "features": {
+            "F01": -2.0,
+            "F02": 1.0,
+            "F03": -0.4,
+            "L01": -2.0,
+            "L02": 0.0
+          }
+        },
+        {
+          "sample_id": "demo_s06_1",
+          "label": "hip_offset",
+          "image_sha256": "demo-hash-6-1",
+          "features": {
+            "F01": -2.0,
+            "F02": 1.0,
+            "F03": -0.4,
+            "L01": -2.0,
+            "L02": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,7 @@ image-search/
 lab_reports/
 data/lab_outputs/
 models/
+runs/
 *.task
 
 *.egg-info/

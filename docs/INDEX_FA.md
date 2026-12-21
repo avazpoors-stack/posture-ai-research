@@ -21,6 +21,7 @@
 | [`PILOT_CONSENT_FA.md`](PILOT_CONSENT_FA.md) | فرم رضایت آگاهانهٔ پایلوت (کاغذی، بیرون از مخزن) |
 | [`PILOT_PROTOCOL_FA.md`](PILOT_PROTOCOL_FA.md) | پروتکل عکس‌برداری v0.1، طرح متادیتا و چک‌لیست روز |
 | [`COLAB_LANDMARK_AUDIT_FA.md`](COLAB_LANDMARK_AUDIT_FA.md) | Colab و ۳۳ نقطه: چرا آموزش مدل نه، و گزارش اطمینان چطور خوانده می‌شود |
+| [`TRAINING_PIPELINE_FA.md`](TRAINING_PIPELINE_FA.md) | خط تولید آموزش: مانیفست، تقسیم در سطح نفر، دروازه‌ها، کارت مدل و نردبان حکم |
 
 ## ۲. آزمایشگاه پاسچر (مسیر اصلی)
 

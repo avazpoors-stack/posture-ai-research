@@ -18,7 +18,7 @@ Nothing here calls a model on its own: the caller injects a stage
 from __future__ import annotations
 
 import json
-from typing import Callable, Iterable, Optional, Sequence
+from typing import Callable, Optional, Sequence
 
 from posture_ai.lab.evidence import (
     ConfidenceLevel,
@@ -27,7 +27,6 @@ from posture_ai.lab.evidence import (
     VisionSeverity,
 )
 from posture_ai.lab.multiview.catalog import metrics_for_view
-from posture_ai.lab.multiview.messages import landmark_label_fa
 from posture_ai.lab.multiview.views import ViewName
 
 __all__ = [
@@ -107,7 +106,7 @@ def build_prompt(
     ``geometry_lines`` are shown to the model as context only; the prompt says
     explicitly that it must not repeat them as its own measurements.
     """
-    metrics = allowed_metric_ids(view)
+    allowed_metric_ids(view)  # validates the view before building the prompt
     metric_lines = "\n".join(
         f"   - {spec.metric_id}: {spec.name_fa}" for spec in metrics_for_view(view)
     ) or "   - (هیچ شاخص هندسی برای این نما تعریف نشده است)"

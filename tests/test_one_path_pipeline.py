@@ -205,7 +205,12 @@ def test_the_program_path_form_matches_the_body_form(server):
     by_path = _post(server, "/api/dossier/" + built["dossier_id"] + "/program", {})
     by_body = _post(server, "/api/dossier/program", {"dossier_id": built["dossier_id"]})
     assert by_path["program_id"] == by_body["program_id"]
-    assert by_path["markdown"] == by_body["markdown"]
+    # The program itself is identical. The attached «why» sheet is not: the first
+    # call stored a delivery, so the second one legitimately reports one more
+    # previous program in its inputs. The training plan must still match exactly.
+    assert by_path["markdown"].split("\n---\n")[0] == by_body["markdown"].split("\n---\n")[0]
+    assert "چرا این برنامه" in by_path["markdown"] and "چرا این برنامه" in by_body["markdown"]
+    assert by_path["program"] == by_body["program"]
 
 
 def test_unknown_dossier_ids_answer_404_on_every_program_route(server):

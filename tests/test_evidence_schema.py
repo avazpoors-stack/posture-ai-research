@@ -437,8 +437,12 @@ def test_view_evidence_serialises_without_loss():
 
 def test_contracts_cover_every_catalogue_metric_with_its_own_requirements():
     contracts = {contract.metric_id: contract for contract in metric_contracts()}
-    assert set(contracts) == {spec.metric_id for spec in CATALOG}
+    # Optional catalogue rows (S03) are computed only on request, so the fused set
+    # is exactly the non-optional rows.
+    assert set(contracts) == {spec.metric_id for spec in CATALOG if not spec.optional}
     for spec in CATALOG:
+        if spec.optional:
+            continue
         contract = contracts[spec.metric_id]
         assert contract.required_landmarks == tuple(spec.required_landmarks)
         assert contract.evaluable is spec.evaluable

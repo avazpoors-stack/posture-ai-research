@@ -5,11 +5,10 @@ import json
 import pytest
 from PIL import Image, ImageDraw
 
-from conftest import FixturePoseBackend, synthetic_photo
+from conftest import synthetic_photo
 from posture_ai.lab.assessment_engine import analyze_image
 from posture_ai.lab.contracts import MeasurementStatus
 from posture_ai.lab.silhouette_engine import (
-    SilhouetteResult,
     analyze_silhouette,
     binarize,
     compute_metrics,

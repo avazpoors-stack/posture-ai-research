@@ -11,7 +11,6 @@ does not fall back to a colour threshold guess.
 """
 from __future__ import annotations
 
-import io
 from dataclasses import dataclass
 from typing import Callable, Optional
 

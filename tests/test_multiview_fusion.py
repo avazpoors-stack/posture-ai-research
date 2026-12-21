@@ -116,7 +116,11 @@ def full_baseline() -> tuple[ViewEvidence, ...]:
 
 def test_one_finding_per_catalogue_metric_even_with_no_images():
     report = fuse([])
-    assert [finding.metric_id for finding in report.findings] == [spec.metric_id for spec in CATALOG]
+    # Optional rows (S03) are computed only on request, so the fused set is the
+    # non-optional catalogue — unchanged by the new row.
+    assert [finding.metric_id for finding in report.findings] == [
+        spec.metric_id for spec in CATALOG if not spec.optional
+    ]
     assert len(report.findings) == 15
     assert report.counts["total"] == 15
     assert report.counts["ASSESSED"] == 0

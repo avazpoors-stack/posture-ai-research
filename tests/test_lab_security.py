@@ -4,13 +4,13 @@ import io
 import json
 
 import pytest
-from PIL import Image, ImageOps
+from PIL import Image
 
 import posture_ai.lab.web_ui as web_ui
 from conftest import OkVisionTransport, synthetic_photo
 from posture_ai.lab.assessment_engine import analyze_image
 from posture_ai.lab.contracts import LabStatus
-from posture_ai.lab.image_service import load_image, image_sha256, sanitize_image
+from posture_ai.lab.image_service import load_image, sanitize_image
 from posture_ai.lab.qwen_service import QwenVisionClient, model_matches
 from posture_ai.lab.web_ui import MAX_UPLOAD_BYTES, analyze_payload
 

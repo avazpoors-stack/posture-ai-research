@@ -7,14 +7,11 @@ are asserted against that single path.
 """
 from __future__ import annotations
 
-import base64
 import dataclasses
-import json
 import re
 import sys
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -61,7 +58,8 @@ def test_the_full_path_produces_one_document_with_the_five_statuses(tmp_path):
     document = build_unified_report(fusion, views, session_id="s", generated_at="2026-12-01T09:30:00+00:00")
     html = render_unified_html_fa(document)
 
-    assert len(fusion.findings) == len(CATALOG) == 15
+    # S03 is catalogued as optional and is never merged into the fused set.
+    assert len(fusion.findings) == len([spec for spec in CATALOG if not spec.optional]) == 15
     assert len(document.metrics) == 15
     assert {metric.status for metric in document.metrics} <= set(AssessmentStatus)
     # a number exists only where the status says so
@@ -133,7 +131,7 @@ def test_the_architecture_document_reports_every_phase_and_its_own_limits():
 
 def test_the_page_never_claims_more_than_the_document(tmp_path):
     """The page's five status chips are the document's own labels."""
-    page = Path(ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8")
+    from posture_ai.lab.web_ui import PAGE as page
     views = _views(tmp_path)
     fusion = fuse([view_evidence_from_report(report, session_id="s") for report in views.values()])
     document = build_unified_report(fusion, views, session_id="s", generated_at="2026-12-01T09:30:00+00:00")

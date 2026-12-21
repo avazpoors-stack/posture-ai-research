@@ -25,6 +25,12 @@ from posture_ai.lab.program.policy import (
 from posture_ai.lab.program.text import fa_number
 
 MINOR_BANDS = ("minor_proxy_difference", "noticeable_proxy_difference")
+
+#: How much weight the written change deserves. It is a statement about the *data*,
+#: not about the body: one photo at a low quality cannot support the same claim as a
+#: three-photo median at high quality, and the sheet has to say which one it was.
+CONFIDENCE_LABEL_FA = {"high": "بالا", "medium": "متوسط", "low": "کم"}
+_QUALITY_ORDER = {"q3": 3, "q2": 2, "q1": 1}
 _UNSUPPORTED_REASON_FA = "این شاخص در نسخهٔ مربی پشتیبانی نمی‌شود."
 
 
@@ -85,6 +91,40 @@ def signals_from_snapshot(snapshot: Optional[PostureSnapshot]) -> tuple[PostureS
     return tuple(signals)
 
 
+def signal_confidence(snapshot: Optional[PostureSnapshot], signals: tuple[PostureSignal, ...]) -> str:
+    """High/medium/low, decided by the evidence the number came from.
+
+    The rule is deliberately blunt and auditable:
+
+    * **high** — quality q3 and every measured signal valid in this view;
+    * **medium** — q2, or q3 with one unreadable signal, or no quality recorded at
+      all (an older dossier that never carried the field is not treated as bad data);
+    * **low** — an explicit q1, or most signals unreadable.
+
+    It never looks at the size of the deviation: a large number from a bad photo is
+    still a bad number, and a small one from a good photo is still a small change.
+    """
+    if snapshot is None:
+        return "low"
+    quality = _QUALITY_ORDER.get(str(getattr(snapshot, "quality_status", "") or ""), 0)
+    valid = [signal for signal in signals if signal.band != "no_valid_measurement"]
+    if not signals or not valid:
+        return "low"
+    share = len(valid) / len(signals)
+    if quality >= 3 and share >= 1.0:
+        return "high"
+    if (quality == 0 or quality >= 2) and share >= 0.5:
+        return "medium"
+    return "low"
+
+
+def emphasise_only_gently(emphasis: Emphasis, confidence: str) -> Emphasis:
+    """Low confidence buys a suggestion, not a rewritten program."""
+    if confidence != "low":
+        return emphasis
+    return Emphasis(mobility_break=emphasis.mobility_break)
+
+
 def emphasis_from_signals(signals: tuple[PostureSignal, ...]) -> Emphasis:
     bands = {signal.measurement_id: signal.band for signal in signals}
     active = {metric for metric, band in bands.items() if band in MINOR_BANDS}
@@ -127,6 +167,19 @@ def posture_notes_fa(
 
     if not any(signal.band in MINOR_BANDS for signal in signals):
         lines.append("هیچ باند پراکسی خارج از محدودهٔ نوسان اندازه‌گیری نبود؛ تغییری از این بابت اعمال نشد.")
+
+    confidence = signal_confidence(snapshot, signals)
+    lines.append(
+        f"اطمینان این تغییر: {CONFIDENCE_LABEL_FA[confidence]} — "
+        + (
+            "از کیفیت همین عکس و تعداد شاخص‌های خوانده‌شده می‌آید، نه از بزرگی عدد."
+        )
+    )
+    if confidence == "low":
+        lines.append(
+            "با اطمینان کم، فقط یک پیشنهاد ملایم ثبت شد: هیچ حرکتی جایگزین نشد و تمرین اصلاحی اضافه نشد. "
+            "اگر می‌خواهی این پیشنهاد جدی گرفته شود، عکس دیگری در نور بهتر و با فاصلهٔ درست بگیر."
+        )
 
     if emphasis.prefer_supported:
         lines.append(

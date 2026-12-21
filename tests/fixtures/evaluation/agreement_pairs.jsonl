@@ -1,0 +1,25 @@
+# synthetic: proxy vs a hand-placed reference, no real participant data
+{"metric": "F01", "measured": 1.2411, "reference": 0.4654}
+{"metric": "L01", "measured": 0.0379, "reference": 0.032}
+{"metric": "F01", "measured": 3.4076, "reference": 2.3359}
+{"metric": "L01", "measured": 0.0283, "reference": 0.0285}
+{"metric": "F01", "measured": 10.9168, "reference": 10.0611}
+{"metric": "L01", "measured": 0.0066, "reference": 0.0034}
+{"metric": "F01", "measured": 3.4457, "reference": 2.8909}
+{"metric": "L01", "measured": -0.0617, "reference": -0.0618}
+{"metric": "F01", "measured": 5.9818, "reference": 6.2231}
+{"metric": "L01", "measured": 0.0296, "reference": 0.018}
+{"metric": "F01", "measured": 7.4852, "reference": 5.8117}
+{"metric": "L01", "measured": -0.0299, "reference": -0.031}
+{"metric": "F01", "measured": 3.6282, "reference": 2.5794}
+{"metric": "L01", "measured": 0.0353, "reference": 0.0528}
+{"metric": "F01", "measured": 5.9972, "reference": 6.4394}
+{"metric": "L01", "measured": 0.0326, "reference": 0.0405}
+{"metric": "F01", "measured": 5.435, "reference": 3.9748}
+{"metric": "L01", "measured": 0.021, "reference": 0.0155}
+{"metric": "F01", "measured": 6.354, "reference": 5.6522}
+{"metric": "L01", "measured": 0.0336, "reference": 0.0173}
+{"metric": "F01", "measured": 6.7193, "reference": 6.3309}
+{"metric": "L01", "measured": 0.0972, "reference": 0.1024}
+{"metric": "F01", "measured": 6.3781, "reference": 5.9694}
+{"metric": "L01", "measured": 0.0336, "reference": 0.024}

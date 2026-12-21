@@ -33,7 +33,6 @@ from posture_ai.lab.multiview.fusion import fuse, view_evidence_from_report  # n
 from posture_ai.lab.multiview.report import build_unified_report, render_unified_html_fa  # noqa: E402
 from posture_ai.lab.multiview.messages import fa_number  # noqa: E402
 from posture_ai.lab.pose_engine import JsonLandmarkBackend  # noqa: E402
-from posture_ai.lab.assessment_engine import analyze_image  # noqa: E402
 from test_multiview_engine import _write, back_rows, front_rows, side_rows  # noqa: E402
 
 PHOTO = base64.b64encode(synthetic_photo()).decode("ascii")

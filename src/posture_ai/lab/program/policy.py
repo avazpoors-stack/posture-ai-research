@@ -121,9 +121,62 @@ RED_FLAGS = {
         "severity": "conditional",
         "guidance_fa": "برنامه باید با تأیید و زیر نظر متخصص مراقبت بارداری تنظیم شود.",
     },
+    "active_infection_or_fever": {
+        "label_fa": "تب یا عفونت فعال",
+        "severity": "conditional",
+        "guidance_fa": "در تب یا عفونت فعال تمرین با بار انجام نشود؛ اول بهبود و تأیید پزشک.",
+    },
+    "unexplained_neurological_or_systemic_signs": {
+        "label_fa": "درد شبانهٔ مداوم، بی‌حسی یا ضعف پیش‌رونده، یا کاهش وزن بی‌دلیل",
+        "severity": "absolute",
+        "guidance_fa": "این نشانه‌ها پیش از هر تمرینی باید توسط پزشک بررسی شوند.",
+    },
 }
 
 RED_FLAG_CODES = tuple(RED_FLAGS)
+
+#: Severity wording the form uses, so the user knows what a tick does.
+RED_FLAG_SEVERITY_FA = {
+    "absolute": "با این مورد برنامه صادر نمی‌شود و ارجاع پزشکی داده می‌شود.",
+    "conditional": "بدون تأییدیهٔ پزشک برنامه صادر نمی‌شود.",
+}
+
+#: Older names of the same conditions. They are accepted so a saved form or an
+#: old client cannot send a code the engine does not know, and they are stored
+#: under the canonical name.
+LEGACY_RED_FLAG_ALIASES = {
+    "pregnancy": "pregnancy_or_postpartum",
+    "dizziness": "fainting_or_dizziness",
+    "recent_surgery": "recent_surgery_or_fracture",
+    "fever": "active_infection_or_fever",
+    "night_pain": "unexplained_neurological_or_systemic_signs",
+    "numbness": "unexplained_neurological_or_systemic_signs",
+    "unexplained_weight_loss": "unexplained_neurological_or_systemic_signs",
+}
+
+#: Older names of reported findings.
+LEGACY_REPORTED_ALIASES = {
+    "hypertension": "hypertension",
+    "osteoporosis": "osteoporosis",
+    "iron_low": "iron_low",
+}
+
+
+def canonical_red_flag(code: str) -> str:
+    """Map one reported code to its canonical name, or return it unchanged."""
+    key = str(code or "").strip()
+    return LEGACY_RED_FLAG_ALIASES.get(key, key)
+
+
+def normalize_red_flags(codes) -> tuple[str, ...]:  # noqa: ANN001
+    """Canonical, de-duplicated, order-stable red flags (unknown codes kept so
+    the caller can reject them with one readable message)."""
+    seen: list[str] = []
+    for code in codes or ():
+        key = canonical_red_flag(code)
+        if key and key not in seen:
+            seen.append(key)
+    return tuple(seen)
 
 #: Why a program is withheld, in the words a user sees.
 WITHHELD_ACTION_FA = (

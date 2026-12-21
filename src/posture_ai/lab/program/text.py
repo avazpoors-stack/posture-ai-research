@@ -4,7 +4,7 @@ from __future__ import annotations
 _FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
 
-def fa_digits(text: str) -> str:
+def fa_digits(text: str | int) -> str:
     """Render ASCII digits in Persian digits (keeps the text copy-pasteable)."""
     return str(text).translate(_FA_DIGITS)
 

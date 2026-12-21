@@ -12,6 +12,8 @@ from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids an import cycle
+    from PIL import Image
+
     from posture_ai.lab.silhouette_engine import SilhouetteResult
 
 
@@ -234,7 +236,7 @@ class LabReport:
     silhouette: Optional["SilhouetteResult"] = None
     # In-memory only: never serialized, never stored. Used by the UI/report to
     # render the black-on-white silhouette for the current analysis.
-    silhouette_mask: Optional[object] = None
+    silhouette_mask: Optional["Image.Image"] = None
     stage_quality: tuple[StageQuality, ...] = ()
     occlusion: dict[str, object] = field(default_factory=dict)
     generated_at: str = ""

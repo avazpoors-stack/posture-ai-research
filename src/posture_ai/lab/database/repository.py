@@ -5,12 +5,13 @@ no ORM. It stores derived data and provenance only — never image bytes.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -38,13 +39,26 @@ def _now() -> str:
 class LabRepository:
     """Thin, testable wrapper around a SQLite file."""
 
+    #: How long a writer waits for another writer before giving up. The lab UI
+    #: runs one small server per browser tab session, but two of them can point at
+    #: the same file; a busy timeout turns "database is locked" into a short wait.
+    BUSY_TIMEOUT_MS = 5000
+
     def __init__(self, path: Optional[str | Path] = None) -> None:
         self.path = Path(path) if path is not None else DEFAULT_DB_PATH
-        if str(self.path) != ":memory:":
+        self.is_memory = str(self.path) == ":memory:"
+        if not self.is_memory:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlite3.connect(str(self.path))
+        self.connection = sqlite3.connect(str(self.path), timeout=self.BUSY_TIMEOUT_MS / 1000)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys = ON")
+        self.connection.execute(f"PRAGMA busy_timeout = {self.BUSY_TIMEOUT_MS}")
+        if not self.is_memory:
+            # WAL lets a reader (a second tab, a CLI export) run while a writer
+            # commits; NORMAL is the safe durability pairing for WAL. Memory
+            # databases cannot switch journal modes and do not need to.
+            self.connection.execute("PRAGMA journal_mode = WAL")
+            self.connection.execute("PRAGMA synchronous = NORMAL")
         migrate(self.connection)
 
     # -- lifecycle ---------------------------------------------------------
@@ -556,16 +570,233 @@ class LabRepository:
         return [dict(row) for row in rows]
 
     def delete_dossier(self, dossier_id: str) -> bool:
-        """Cascades to captures and programs; an audit row records the deletion."""
+        """Cascades to captures and programs, and takes its coaching rows with it.
+
+        The person keeps the rest of their history: decisions and goal records that
+        belong to *this* dossier are removed, everything else stays.
+        """
         with self.transaction() as connection:
+            row = connection.execute(
+                "SELECT person_key FROM dossiers WHERE dossier_id = ?", (dossier_id,)
+            ).fetchone()
+            person_key = row[0] if row else None
+            program_ids = {
+                item[0]
+                for item in connection.execute(
+                    "SELECT program_id FROM program_runs WHERE dossier_id = ?", (dossier_id,)
+                ).fetchall()
+            }
             cursor = connection.execute("DELETE FROM dossiers WHERE dossier_id = ?", (dossier_id,))
             deleted = cursor.rowcount > 0
             if deleted:
                 connection.execute(
+                    "DELETE FROM coach_decisions WHERE dossier_id = ?", (dossier_id,)
+                )
+                for program_id in program_ids:
+                    connection.execute(
+                        "DELETE FROM coach_decisions WHERE program_id = ?", (program_id,)
+                    )
+                if person_key:
+                    self._prune_profile_goals(connection, person_key)
+                connection.execute(
                     "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
-                    (_now(), "dossier_deleted", "dossier", dossier_id, json.dumps({})),
+                    (
+                        _now(),
+                        "dossier_deleted",
+                        "dossier",
+                        dossier_id,
+                        json.dumps({"programs": len(program_ids)}, ensure_ascii=False),
+                    ),
                 )
         return deleted
+
+    def _prune_profile_goals(self, connection, person_key: str) -> None:  # noqa: ANN001
+        """Drop goal records whose program is gone; keep every other fact."""
+        row = connection.execute(
+            "SELECT profile_json FROM coach_profiles WHERE person_key = ?", (person_key,)
+        ).fetchone()
+        if row is None:
+            return
+        profile = json.loads(row[0])
+        alive = {
+            item[0]
+            for item in connection.execute(
+                "SELECT p.program_id FROM program_runs p JOIN dossiers d ON d.dossier_id = p.dossier_id"
+                " WHERE d.person_key = ?",
+                (person_key,),
+            ).fetchall()
+        }
+        goals = [goal for goal in (profile.get("goals") or []) if goal.get("program_id") in alive]
+        profile["goals"] = goals
+        connection.execute(
+            "UPDATE coach_profiles SET profile_json = ? WHERE person_key = ?",
+            (json.dumps(profile, ensure_ascii=False, sort_keys=True), person_key),
+        )
+
+    def delete_person(self, person_key: str) -> dict:
+        """Erase one person: dossiers, programs, decisions, profile and the row.
+
+        This is the "forget me" operation. It is explicit and complete — there is no
+        copy of the profile or the explanations left behind.
+        """
+        person_key = str(person_key or "").strip()
+        if not person_key:
+            raise ValueError("person_key is required")
+        with self.transaction() as connection:
+            dossiers = [
+                item[0]
+                for item in connection.execute(
+                    "SELECT dossier_id FROM dossiers WHERE person_key = ?", (person_key,)
+                ).fetchall()
+            ]
+            programs = connection.execute(
+                "SELECT COUNT(*) FROM program_runs p JOIN dossiers d ON d.dossier_id = p.dossier_id"
+                " WHERE d.person_key = ?",
+                (person_key,),
+            ).fetchone()[0]
+            for dossier_id in dossiers:
+                connection.execute("DELETE FROM dossiers WHERE dossier_id = ?", (dossier_id,))
+            feedback = connection.execute(
+                "DELETE FROM session_feedback WHERE person_key = ?", (person_key,)
+            ).rowcount
+            decisions = connection.execute(
+                "DELETE FROM coach_decisions WHERE person_key = ?", (person_key,)
+            ).rowcount
+            profiles = connection.execute(
+                "DELETE FROM coach_profiles WHERE person_key = ?", (person_key,)
+            ).rowcount
+            people = connection.execute(
+                "DELETE FROM people WHERE person_key = ?", (person_key,)
+            ).rowcount
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (
+                    _now(),
+                    "person_deleted",
+                    "person",
+                    # The audit row records that an erasure happened, not who: the
+                    # identifier itself must not survive the erasure.
+                    "sha256:" + hashlib.sha256(person_key.encode("utf-8")).hexdigest()[:16],
+                    json.dumps(
+                        {
+                            "dossiers": len(dossiers),
+                            "programs": int(programs or 0),
+                            "decisions": max(0, decisions),
+                            "feedback": max(0, feedback),
+                            "profiles": max(0, profiles),
+                        },
+                        ensure_ascii=False,
+                    ),
+                ),
+            )
+        return {
+            "person_key": person_key,
+            "dossiers": len(dossiers),
+            "programs": int(programs or 0),
+            "decisions": max(0, decisions),
+            "feedback": max(0, feedback),
+            "profiles": max(0, profiles),
+            "people": max(0, people),
+        }
+
+
+    # -- operations: rate limits, retention, backup -------------------------
+    def rate_limit_hit(self, bucket: str, *, window_start: int, limit: int) -> tuple[bool, int]:
+        """Count one hit in a fixed window; return ``(allowed, hits)``.
+
+        The counter lives in the database on purpose: an in-memory dict refills on
+        every restart, and a restart is exactly what a scripted abuser does. The
+        bucket is a hash supplied by the caller — this table never holds an identity.
+        """
+        bucket = str(bucket or "").strip()
+        if not bucket:
+            raise ValueError("bucket is required")
+        limit = int(limit)
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO rate_limit_events(bucket, window_start, hits) VALUES(?,?,1)"
+                " ON CONFLICT(bucket, window_start) DO UPDATE SET hits = hits + 1",
+                (bucket, int(window_start)),
+            )
+            row = connection.execute(
+                "SELECT hits FROM rate_limit_events WHERE bucket = ? AND window_start = ?",
+                (bucket, int(window_start)),
+            ).fetchone()
+        hits = int(row[0]) if row else 1
+        return hits <= limit, hits
+
+    def rate_limit_count(self, bucket: str, *, window_start: int) -> int:
+        row = self.connection.execute(
+            "SELECT hits FROM rate_limit_events WHERE bucket = ? AND window_start = ?",
+            (str(bucket), int(window_start)),
+        ).fetchone()
+        return int(row[0]) if row else 0
+
+    def purge_rate_limits(self, *, older_than: int) -> int:
+        """Drop windows that started before ``older_than`` (a unix timestamp)."""
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                "DELETE FROM rate_limit_events WHERE window_start < ?", (int(older_than),)
+            )
+        return max(0, cursor.rowcount)
+
+    def purge_older_than(self, days: int) -> dict:
+        """Forget finished sessions older than ``days``; never touch a person row.
+
+        What is removed: analysis runs (their landmarks, measurements, observations
+        and images' metadata cascade with them), multi-view sessions and their views
+        and metrics, dataset samples and test results. What is kept: people,
+        dossiers, programs and feedback — those are the person's own record and are
+        removed by ``delete_person`` when they ask, not by a clock.
+        """
+        days = max(1, int(days))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        counts: dict[str, int] = {}
+        with self.transaction() as connection:
+            counts["analysis_runs"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM analysis_runs WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            counts["multiview_sessions"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM multiview_sessions WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            counts["dataset_samples"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM dataset_samples WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            counts["test_results"] = max(
+                0,
+                connection.execute(
+                    "DELETE FROM test_results WHERE created_at < ?", (cutoff,)
+                ).rowcount,
+            )
+            connection.execute(
+                "INSERT INTO audit_events(created_at, event, entity, entity_id, details) VALUES(?,?,?,?,?)",
+                (_now(), "purge", "database", "", json.dumps(counts, ensure_ascii=False)),
+            )
+        return counts
+
+    def backup_to(self, target: str | Path) -> Path:
+        """Write a consistent copy with SQLite's own backup API.
+
+        Copying the file with ``cp`` can catch a half-written WAL; this cannot.
+        """
+        target_path = Path(target)
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        destination = sqlite3.connect(str(target_path))
+        try:
+            with destination:
+                self.connection.backup(destination)
+        finally:
+            destination.close()
+        return target_path
 
     def link_session_to_dossier(self, session_id: str, dossier_id: str) -> bool:
         with self.transaction() as connection:
@@ -583,19 +814,24 @@ class LabRepository:
         goal: str = "",
         strategy: str = "",
         decision_id: str = "",
+        cycle_id: str = "",
+        week_index: int = 1,
     ) -> str:
         """Store one program run; the same dossier always yields the same id."""
         payload = program.as_dict()
         with self.transaction() as connection:
             connection.execute(
                 "INSERT INTO program_runs(program_id, dossier_id, created_at, seed, status, inputs_sha256,"
-                " program_json, goal, strategy, decision_id) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                " program_json, goal, strategy, decision_id, cycle_id, week_index)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(program_id) DO UPDATE SET "
                 "status = excluded.status, program_json = excluded.program_json, "
                 "inputs_sha256 = excluded.inputs_sha256, "
                 "goal = COALESCE(NULLIF(excluded.goal, ''), program_runs.goal), "
                 "strategy = COALESCE(NULLIF(excluded.strategy, ''), program_runs.strategy), "
-                "decision_id = COALESCE(NULLIF(excluded.decision_id, ''), program_runs.decision_id)",
+                "decision_id = COALESCE(NULLIF(excluded.decision_id, ''), program_runs.decision_id), "
+                "cycle_id = COALESCE(NULLIF(excluded.cycle_id, ''), program_runs.cycle_id), "
+                "week_index = excluded.week_index",
                 (
                     program.program_id,
                     dossier_id,
@@ -607,6 +843,8 @@ class LabRepository:
                     goal or program.goal,
                     strategy,
                     decision_id,
+                    cycle_id,
+                    int(week_index),
                 ),
             )
         return program.program_id
@@ -619,8 +857,11 @@ class LabRepository:
             raise ValueError("person_key is required")
         now = _now()
         body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        fingerprint = ""
-        goals = payload.get("goals") or []
+        fingerprint = str(payload.get("fingerprint") or "")
+        if not fingerprint:
+            from posture_ai.lab.coach.profile import CoachProfile
+
+            fingerprint = CoachProfile.from_dict(payload).fingerprint()
         with self.transaction() as connection:
             connection.execute(
                 "INSERT INTO coach_profiles(person_key, created_at, updated_at, schema_version,"
@@ -633,13 +874,9 @@ class LabRepository:
                     str(payload.get("updated_at") or now),
                     str(payload.get("schema_version") or "1"),
                     body,
-                    str(payload.get("fingerprint") or fingerprint),
+                    fingerprint,
                 ),
             )
-            if not goals:
-                connection.execute(
-                    "UPDATE coach_profiles SET fingerprint = ? WHERE person_key = ?", ("", person_key)
-                )
         return person_key
 
     def get_coach_profile(self, person_key: str) -> Optional[dict]:
@@ -664,6 +901,82 @@ class LabRepository:
             }
             for row in rows
         ]
+
+    # ------------------------------------------------------------------
+    # session feedback: what the person says actually happened
+    # ------------------------------------------------------------------
+    def save_feedback(
+        self,
+        person_key: str,
+        felt: str,
+        *,
+        program_id: str = "",
+        week_index: int = 1,
+        note_fa: str = "",
+        occurred_at: Optional[str] = None,
+    ) -> dict:
+        """Store one report of how a session (or a week) actually went.
+
+        ``felt`` is one of four fixed words — the vocabulary is the schema, so a
+        free-text feeling can never become an input the engine misreads. The note
+        is the person's own sentence, kept as text and never parsed for numbers.
+        """
+        from posture_ai.lab.coach.feedback import FEELINGS, normalize_felt
+
+        person_key = str(person_key or "").strip()
+        if not person_key:
+            raise ValueError("person_key is required")
+        felt_value = normalize_felt(felt)
+        if felt_value not in FEELINGS:
+            raise ValueError("felt must be one of: " + ", ".join(FEELINGS))
+        note = str(note_fa or "").strip()
+        if len(note) > 500:
+            raise ValueError("note_fa is too long")
+        occurred = str(occurred_at or _now())
+        created = _now()
+        feedback_id = "fb_" + hashlib.sha256(
+            f"{person_key}|{program_id}|{week_index}|{occurred}|{felt_value}".encode("utf-8")
+        ).hexdigest()[:12]
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO session_feedback(feedback_id, person_key, program_id, week_index,"
+                " occurred_at, felt, note_fa, created_at) VALUES(?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(feedback_id) DO UPDATE SET note_fa = excluded.note_fa,"
+                " felt = excluded.felt",
+                (
+                    feedback_id,
+                    person_key,
+                    program_id or None,
+                    int(week_index or 1),
+                    occurred,
+                    felt_value,
+                    note,
+                    created,
+                ),
+            )
+        return {
+            "feedback_id": feedback_id,
+            "person_key": person_key,
+            "program_id": program_id or None,
+            "week_index": int(week_index or 1),
+            "occurred_at": occurred,
+            "felt": felt_value,
+            "note_fa": note,
+            "created_at": created,
+        }
+
+    def feedback_for_person(self, person_key: str, limit: int = 20) -> list[dict]:
+        rows = self.connection.execute(
+            "SELECT feedback_id, person_key, program_id, week_index, occurred_at, felt,"
+            " note_fa, created_at FROM session_feedback WHERE person_key = ?"
+            " ORDER BY occurred_at DESC, rowid DESC LIMIT ?",
+            (person_key, int(limit)),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def latest_feedback(self, person_key: str) -> Optional[dict]:
+        rows = self.feedback_for_person(person_key, limit=1)
+        return rows[0] if rows else None
 
     def save_coach_decision(self, payload: dict) -> str:
         """One row per delivery: the verdict, the validation and the explanation."""
@@ -717,13 +1030,22 @@ class LabRepository:
         ).fetchall()
         return [dict(row) for row in rows]
 
-    def programs_for_person(self, person_key: str, limit: int = 50) -> list[dict]:
-        """Delivered programs of one person, newest first, with their stored payload."""
+    def programs_for_person(
+        self, person_key: str, limit: int = 50, *, include_weeks: bool = False
+    ) -> list[dict]:
+        """Delivered programs of one person, newest first, with their stored payload.
+
+        By default one row per **delivery** (week 1 of each cycle): that is the unit
+        history and continuity speak about. ``include_weeks=True`` returns every
+        week of every cycle, for a calendar-style view.
+        """
+        weeks_filter = "" if include_weeks else " AND (p.week_index IS NULL OR p.week_index = 1)"
         rows = self.connection.execute(
             "SELECT p.program_id, p.dossier_id, p.created_at, p.status, p.goal, p.strategy,"
-            " p.decision_id, p.program_json FROM program_runs p"
+            " p.decision_id, p.program_json, p.cycle_id, p.week_index FROM program_runs p"
             " JOIN dossiers d ON d.dossier_id = p.dossier_id"
-            " WHERE d.person_key = ? ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?",
+            " WHERE d.person_key = ?" + weeks_filter +
+            " ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?",
             (person_key, int(limit)),
         ).fetchall()
         out = []
@@ -747,9 +1069,18 @@ class LabRepository:
         return payload
 
     def list_programs(self, dossier_id: str) -> list[dict]:
+        """Deliveries of one dossier, newest first, with the length of their cycle.
+
+        A cycle is one delivery with several week rows; this listing speaks about
+        deliveries, so the later weeks of a cycle are counted, not listed.
+        """
         rows = self.connection.execute(
-            "SELECT program_id, created_at, status, seed FROM program_runs WHERE dossier_id = ?"
-            " ORDER BY created_at DESC",
+            "SELECT p.program_id, p.created_at, p.status, p.seed, p.cycle_id, p.week_index,"
+            " (SELECT COUNT(*) FROM program_runs w WHERE w.cycle_id = p.cycle_id"
+            "  AND p.cycle_id IS NOT NULL AND p.cycle_id <> '') AS cycle_weeks"
+            " FROM program_runs p WHERE p.dossier_id = ?"
+            "  AND (p.week_index IS NULL OR p.week_index = 1)"
+            " ORDER BY p.created_at DESC, p.rowid DESC",
             (dossier_id,),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -864,7 +1195,7 @@ class LabRepository:
             "analysis_runs", "image_metadata", "pose_landmarks", "measurements",
             "vision_observations", "model_versions", "dataset_samples", "test_results", "audit_events",
             "people", "dossiers", "dossier_captures", "program_runs", "multiview_sessions",
-            "coach_profiles", "coach_decisions",
+            "coach_profiles", "coach_decisions", "session_feedback",
             "multiview_views", "multiview_metrics",
         }:
             raise ValueError(f"unknown table: {table}")

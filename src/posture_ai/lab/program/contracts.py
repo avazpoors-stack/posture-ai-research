@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from math import isfinite
-from typing import Any, Optional
+from typing import Any, Optional, TypeVar
 
 from posture_ai.lab.program.policy import (
     AGE_LABEL_FA,
@@ -90,7 +90,10 @@ _ENUM_FIELDS = (
 )
 
 
-def _enum_from_value(enum_type: type[Enum], value: Any, field_name: str) -> Enum:
+_EnumT = TypeVar("_EnumT", bound=Enum)
+
+
+def _enum_from_value(enum_type: type[_EnumT], value: Any, field_name: str) -> _EnumT:
     if isinstance(value, enum_type):
         return value
     if isinstance(value, str):
@@ -427,6 +430,50 @@ class MuscleVolume:
 
 
 @dataclass(frozen=True)
+class WeekPlan:
+    """One week inside a cycle. A planner adds sets; it can never add intensity.
+
+    ``rpe_delta`` is capped at zero by the generator: a wave can make a week easier
+    (deload) but no week may climb over the safety ceiling. ``sets_delta`` is a
+    small, shared modifier applied to every exercise and then re-fitted to the
+    session clock, so the strategy logic stays untouched.
+    """
+
+    index: int
+    label_fa: str
+    sets_delta: int = 0
+    rpe_delta: int = 0
+    note_fa: str = ""
+    is_deload: bool = False
+    total_weeks: int = 1
+
+    def __post_init__(self) -> None:
+        if self.index < 1:
+            raise CoachInputError("week index starts at 1")
+        if self.total_weeks < self.index:
+            raise CoachInputError("total_weeks cannot be smaller than the week index")
+        if self.sets_delta < -2 or self.sets_delta > 2:
+            raise CoachInputError("sets_delta must stay within ±2")
+        if self.rpe_delta < -3 or self.rpe_delta > 0:
+            raise CoachInputError("rpe_delta may only lower effort")
+
+    @property
+    def is_base(self) -> bool:
+        return self.sets_delta == 0 and self.rpe_delta == 0
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "index": self.index,
+            "label_fa": self.label_fa,
+            "sets_delta": self.sets_delta,
+            "rpe_delta": self.rpe_delta,
+            "note_fa": self.note_fa,
+            "is_deload": self.is_deload,
+            "total_weeks": self.total_weeks,
+        }
+
+
+@dataclass(frozen=True)
 class Program:
     program_id: str
     version: str
@@ -453,9 +500,24 @@ class Program:
     withheld_reason_fa: tuple[str, ...] = ()
     withheld_actions_fa: tuple[str, ...] = ()
     limitations_fa: tuple[str, ...] = ()
+    #: What the person's own emphasis / pain answers did to this plan.
+    preferences_fa: tuple[str, ...] = ()
+    #: Starting loads, built only from numbers the person reported (empty otherwise).
+    loads_fa: tuple[str, ...] = ()
+    #: The chosen weekdays and what they forced the split to be (empty when unsent).
+    schedule_fa: tuple[str, ...] = ()
+    #: Today's readiness answer and the volume factor it produced (empty when unsent).
+    readiness_fa: tuple[str, ...] = ()
+    #: Why this cycle starts where it does, when the last cycle ended with a verdict.
+    adjustment_fa: tuple[str, ...] = ()
     notes_fa: tuple[str, ...] = ()
     notice_fa: str = ""
     seed: int = 0
+    #: Which week of which cycle this program is (1 and 1 for a single week).
+    week_index: int = 1
+    week_label_fa: str = ""
+    week_note_fa: str = ""
+    cycle_weeks: int = 1
 
     @property
     def status_label_fa(self) -> str:
@@ -485,6 +547,10 @@ class Program:
             "days_per_week": self.days_per_week,
             "session_minutes": self.session_minutes,
             "split_name_fa": self.split_name_fa,
+            "week_index": self.week_index,
+            "week_label_fa": self.week_label_fa,
+            "week_note_fa": self.week_note_fa,
+            "cycle_weeks": self.cycle_weeks,
             "days": [day.as_dict() for day in self.days],
             "weekly_volume": [item.as_dict() for item in self.weekly_volume],
             "total_weekly_sets": self.total_weekly_sets,
@@ -505,6 +571,11 @@ class Program:
                 "actions_fa": list(self.withheld_actions_fa),
             },
             "limitations_fa": list(self.limitations_fa),
+            "preferences_fa": list(self.preferences_fa),
+            "loads_fa": list(self.loads_fa),
+            "schedule_fa": list(self.schedule_fa),
+            "readiness_fa": list(self.readiness_fa),
+            "adjustment_fa": list(self.adjustment_fa),
             "notes_fa": list(self.notes_fa),
             "notice_fa": self.notice_fa,
             "seed": self.seed,

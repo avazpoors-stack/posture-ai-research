@@ -30,7 +30,6 @@ from posture_ai.lab.qwen_local import (  # noqa: E402
     read_manifest,
     verify_model_dir,
 )
-from posture_ai.lab.qwen_service import QwenVisionClient  # noqa: E402
 
 
 def _manifest(folder: Path, files: dict[str, str], **overrides) -> ModelManifest:

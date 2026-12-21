@@ -1,3 +1,16 @@
+# Research CI
+#
+# The matrix answers one question per axis:
+#   python  -> does the typed core still import on every supported interpreter?
+#   numpy   -> is the codebase free of numpy-1-only behaviour?
+#
+# numpy 2 is tested **without** the `lab` extra on purpose: the pose runtime is
+# mediapipe 0.10.15, and a clean dry-run resolution of that release pulls
+# `numpy==1.26.4` (verified: `pip install --dry-run "mediapipe==0.10.15"` lists
+# numpy-1.26.4 in "Would install"). So the numpy<2 pin belongs to the optional
+# pose runtime, not to this package: the project itself declares no numpy
+# dependency at all, and the whole suite passes on numpy 2.4.6 without it.
+
 name: Research CI
 
 on:
@@ -11,12 +24,18 @@ permissions:
 
 jobs:
   verify:
-    name: Verify (Python ${{ matrix.python-version }})
+    name: Verify (Python ${{ matrix.python-version }}, numpy ${{ matrix.numpy }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
+        numpy: ["2"]
+        include:
+          # One job on numpy 1 with the pose extra, so the pinned runtime keeps
+          # being resolved exactly as a user would install it.
+          - python-version: "3.11"
+            numpy: "1"
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -27,21 +46,37 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install system libraries for MediaPipe/OpenCV
+        if: matrix.numpy == '1'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgl1
-      - name: Install project, Lab runtime and test tools
+      - name: Install project and test tools (numpy 2, no pose runtime)
+        if: matrix.numpy == '2'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" "numpy>=2"
+      - name: Install project, pose runtime and test tools (numpy 1)
+        if: matrix.numpy == '1'
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,lab]"
+      - name: Record the resolved numpy
+        run: python -c "import numpy; print('numpy', numpy.__version__)"
       - name: Enforce terminology policy
         run: python tools/check_terminology.py
       - name: Enforce P0 gate
         run: python tools/check_p0_gate.py
       - name: Enforce lab isolation gate
         run: python tools/check_lab_isolation.py
-      - name: Run the lab test suite
-        run: python -m pytest -q --tb=short 2>&1 | tee pytest-output.log
+      - name: Lint (pyflakes + syntax)
+        run: python -m ruff check src tools tests
+      - name: Type-check the coaching core
+        run: python -m mypy
+      - name: Run the lab test suite with coverage
+        run: |
+          python -m pytest -q --tb=short \
+            --cov=posture_ai.lab --cov-report=term-missing:skip-covered \
+            --cov-fail-under=90 2>&1 | tee pytest-output.log
       - name: Surface failing tests as annotations
         if: failure()
         run: |

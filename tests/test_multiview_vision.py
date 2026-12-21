@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import posture_ai.lab.multiview.session as mv_session  # noqa: E402
 import posture_ai.lab.web_ui as web_ui  # noqa: E402
 from conftest import synthetic_photo  # noqa: E402
-from posture_ai.lab.evidence import AssessmentStatus, ConfidenceLevel, VisionSeverity  # noqa: E402
+from posture_ai.lab.evidence import ConfidenceLevel, VisionSeverity  # noqa: E402
 from posture_ai.lab.multiview import ViewName, analyze_view  # noqa: E402
 from posture_ai.lab.multiview.views import CaptureState  # noqa: E402
 from posture_ai.lab.multiview.catalog import metrics_for_view  # noqa: E402

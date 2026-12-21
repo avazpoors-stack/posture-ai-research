@@ -23,6 +23,7 @@ class HistoryRecord:
     status: str = "ready"
     decision_id: str = ""
     dossier_id: str = ""
+    cycle_id: str = ""
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> "HistoryRecord":
@@ -39,6 +40,7 @@ class HistoryRecord:
             status=str(row.get("status") or "ready"),
             decision_id=str(row.get("decision_id") or ""),
             dossier_id=str(row.get("dossier_id") or ""),
+            cycle_id=str(row.get("cycle_id") or ""),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -51,6 +53,7 @@ class HistoryRecord:
             "status": self.status,
             "decision_id": self.decision_id,
             "dossier_id": self.dossier_id,
+            "cycle_id": self.cycle_id,
         }
 
 
@@ -62,7 +65,14 @@ class TrainingHistory:
 
     @classmethod
     def from_rows(cls, rows: Iterable[dict[str, Any]]) -> "TrainingHistory":
-        return cls(tuple(HistoryRecord.from_row(row) for row in rows))
+        """One record per delivery. A cycle's later weeks are not separate history."""
+        records = []
+        for row in rows:
+            week = row.get("week_index")
+            if week not in (None, "", 0, 1, "1"):
+                continue
+            records.append(HistoryRecord.from_row(row))
+        return cls(tuple(records))
 
     @property
     def last(self) -> Optional[HistoryRecord]:

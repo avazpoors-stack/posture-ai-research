@@ -11,7 +11,6 @@ from posture_ai.lab.program import (
     PROGRAM_VERSION,
     AthleteProfile,
     CoachInputError,
-    Equipment,
     Experience,
     Goal,
     ProgramStatus,

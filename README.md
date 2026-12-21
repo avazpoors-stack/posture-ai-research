@@ -46,6 +46,18 @@ python -m posture_ai.lab.web_ui
 # پیش‌فرض: http://127.0.0.1:8000   ·   تغییر پورت: PORT=9000 python -m posture_ai.lab.web_ui
 ```
 
+روی `127.0.0.1` هیچ تنظیمی لازم نیست. اگر سرور را روی آدرس شبکه باز می‌کنید، توکن
+لازم است — بدون توکن سرور بالا نمی‌آید:
+
+```bash
+POSTURE_AI_LAB_HOST=0.0.0.0 POSTURE_AI_LAB_TOKEN=<secret> \
+POSTURE_AI_LAB_RATE_LIMITING=1 python -m posture_ai.lab.web_ui
+# یا: make serve TOKEN=<secret>
+```
+
+`make run` برای دموی محلی روی آدرس شبکه از `POSTURE_AI_LAB_ALLOW_NO_AUTH=1` استفاده
+می‌کند و همین را در دستور نشان می‌دهد. جزئیات در `SECURITY.md` و `docs/data_handling.md`.
+
 صفحهٔ فارسی با **چهار گام مسیر واحد** باز می‌شود: عکس‌ها (هر تعداد) ← تحلیل هر عکس ← پرونده و ذخیره ←
 برنامهٔ تمرینی. جادوگر سه‌نما (جلو/جانبی/پشت) و تحلیل تک‌عکس هم زیر «پیشرفته» در همین رابط هستند.
 در ویندوز می‌توانید `Launch_Lab.bat` را اجرا کنید؛ همان دستور را اجرا و مرورگر را باز می‌کند.
@@ -160,6 +172,10 @@ python tools/check_terminology.py      # واژگان ممنوع محصول
 python tools/check_p0_gate.py          # اسناد ایمنی + هیچ Feature فعال
 python tools/check_lab_isolation.py    # فقط یک مسیر پاسچر و کاملاً خودبسنده
 ```
+
+یا با Make: `make test` / `make cover` (پوشش با کف ۹۰٪) / `make lint` (ruff + mypy) /
+`make gates`. عملیات داده هم هدف دارد: `make backup`، `make purge DAYS=90`،
+`make forget PERSON=<key>`.
 
 گیت ایزولاسیون سه چیز را تضمین می‌کند: هیچ بسته‌ای جز `lab` زیر `src/posture_ai` نباشد، ماژول‌های lab چیزی بیرون از `posture_ai.lab` ایمپورت نکنند، و هیچ Feature در رجیستری فعال نشود.
 

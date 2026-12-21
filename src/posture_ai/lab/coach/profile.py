@@ -79,6 +79,9 @@ class CoachProfile:
     days_per_week: int = 3
     session_minutes: int = 45
     limitations: tuple[str, ...] = ()
+    #: A documented medical clearance is a *fact about the person*, not a goal
+    #: setting: dropping it here would silently revoke a clearance the dossier has.
+    medical_clearance: bool = False
     include_posture_emphasis: bool = True
     goals: tuple[GoalRecord, ...] = ()
     created_at: str = ""
@@ -118,6 +121,7 @@ class CoachProfile:
             days_per_week=int(getattr(goals, "days_per_week", 3) or 3),
             session_minutes=int(getattr(goals, "session_minutes", 45) or 45),
             limitations=tuple(sorted(set(safety.red_flags or ()))),
+            medical_clearance=bool(getattr(safety, "medical_clearance", False)),
             include_posture_emphasis=bool(getattr(goals, "include_posture_emphasis", True)),
             created_at=now,
             updated_at=now,
@@ -141,6 +145,7 @@ class CoachProfile:
             days_per_week=int(data.get("days_per_week") or 3),
             session_minutes=int(data.get("session_minutes") or 45),
             limitations=tuple(str(item) for item in (data.get("limitations") or ())),
+            medical_clearance=bool(data.get("medical_clearance", False)),
             include_posture_emphasis=bool(data.get("include_posture_emphasis", True)),
             goals=tuple(GoalRecord.from_dict(item) for item in (data.get("goals") or ())),
             created_at=str(data.get("created_at") or ""),
@@ -162,10 +167,12 @@ class CoachProfile:
             "days_per_week": self.days_per_week,
             "session_minutes": self.session_minutes,
             "limitations": list(self.limitations),
+            "medical_clearance": self.medical_clearance,
             "include_posture_emphasis": self.include_posture_emphasis,
             "goals": [record.as_dict() for record in self.goals],
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "fingerprint": self.fingerprint(),
         }
 
     def canonical_json(self) -> str:
@@ -203,6 +210,7 @@ class CoachProfile:
             equipment=_enum(Equipment, self.equipment, "equipment"),
             age_band=_enum(AgeBand, self.age_band, "age_band"),
             red_flags=self.limitations,
+            medical_clearance=self.medical_clearance,
             include_posture_emphasis=self.include_posture_emphasis,
         )
 
@@ -227,6 +235,7 @@ class CoachProfile:
             days_per_week=fresh.days_per_week,
             session_minutes=fresh.session_minutes,
             limitations=fresh.limitations,
+            medical_clearance=fresh.medical_clearance,
             include_posture_emphasis=fresh.include_posture_emphasis,
             updated_at=now or self.updated_at,
         )

@@ -33,7 +33,6 @@ from posture_ai.lab.coach import (  # noqa: E402
     CentralCoach,
     CoachProfile,
     ProgramValidationError,
-    SafetyVeto,
     plan_program,
     validate_program,
 )
@@ -245,7 +244,11 @@ def test_the_coach_exposes_no_override_switch():
     import inspect
 
     signature = inspect.signature(CentralCoach.plan)
-    assert set(signature.parameters) == {"self", "goal", "persist"}
+    assert set(signature.parameters) == {"self", "goal", "weeks", "persist"}
+    # A cycle length is a plan shape, not a safety switch: it is bounded and it
+    # cannot change the cap the validator enforces.
+    assert signature.parameters["weeks"].default >= 1
+    assert signature.parameters["weeks"].kind is inspect.Parameter.KEYWORD_ONLY
     assert all(
         "override" not in name.lower()
         and "force" not in name.lower()
@@ -690,3 +693,202 @@ def test_every_delivery_path_goes_through_the_coach(tmp_path, monkeypatch):
     source = (ROOT / "tools" / "run_pipeline.py").read_text(encoding="utf-8")
     assert "plan_program(" in source
     assert "build_program_from_dossier(" not in source
+
+
+# ---------------------------------------------------------------------------
+# privacy: the profile and the explanations are the person's, and they can go
+# ---------------------------------------------------------------------------
+def test_the_stored_profile_keeps_its_fingerprint(coach, repo):
+    result = coach.plan("health")
+    row = repo.connection.execute(
+        "SELECT fingerprint FROM coach_profiles WHERE person_key = ?", ("p_coach",)
+    ).fetchone()
+    assert row is not None and row[0]
+    assert row[0] == result.profile.fingerprint()
+
+
+def test_deleting_one_dossier_takes_its_decisions_and_keeps_the_rest(repo):
+    first = CentralCoach(make_dossier(person_key="p_two"), repository=repo, now="2026-12-01T00:00:00+00:00")
+    healthy = first.plan("health")
+    other_dossier = make_dossier(person_key="p_two")
+    second = CentralCoach(other_dossier, repository=repo, now="2026-12-02T00:00:00+00:00")
+    strength = second.switch_goal("strength")
+
+    assert repo.get_coach_decision(healthy.decision_id) is not None
+    repo.delete_dossier(healthy.program and healthy.brief.dossier_id)
+
+    assert repo.get_coach_decision(healthy.decision_id) is None, "a deleted dossier keeps no decision"
+    assert repo.get_coach_decision(strength.decision_id) is not None
+    profile = repo.get_coach_profile("p_two")
+    assert [row["goal"] for row in profile["goals"]] == ["strength"]
+
+
+def test_deleting_a_person_erases_every_coaching_row(repo):
+    coach = CentralCoach(make_dossier(person_key="p_erase"), repository=repo, now="2026-12-01T00:00:00+00:00")
+    result = coach.plan("hypertrophy")
+    assert repo.get_coach_decision(result.decision_id) is not None
+
+    counts = repo.delete_person("p_erase")
+    assert counts["dossiers"] >= 1 and counts["decisions"] >= 1 and counts["profiles"] == 1
+    assert repo.get_coach_profile("p_erase") is None
+    assert repo.decisions_for_person("p_erase") == []
+    assert repo.programs_for_person("p_erase") == []
+    assert repo.get_person("p_erase") is None
+
+    # Nothing of the person's text survives anywhere in the file.
+    dump = "\n".join(repo.connection.iterdump())
+    assert "p_erase" not in dump.replace("person_deleted", "")
+    assert "چرا این برنامه" not in dump
+
+
+def test_http_can_forget_a_person(server):
+    dossier_id = _saved_dossier(server, "p_forget")
+    _post_json(server, f"/api/dossier/{dossier_id}/program", {"goal": "health"})
+    assert _get_json(server, "/api/coach/p_forget")["profile"]["person_key"] == "p_forget"
+
+    import json
+    import urllib.request
+
+    request = urllib.request.Request(server + "/api/coach/p_forget", method="DELETE")
+    with urllib.request.urlopen(request) as response:  # noqa: S310
+        body = json.loads(response.read().decode("utf-8"))
+    assert body["deleted"] is True
+    assert body["profiles"] == 1
+
+    import urllib.error
+
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        _get_json(server, "/api/coach/p_forget")
+    assert excinfo.value.code == 404
+
+
+# ---------------------------------------------------------------------------
+# exports answer "why" too
+# ---------------------------------------------------------------------------
+def test_the_downloaded_program_carries_the_why_sheet(coach):
+    result = coach.plan("strength", persist=False)
+    from posture_ai.lab.program import render_program_html_fa, render_program_markdown_fa
+
+    markdown = result.explanation.attach_markdown(render_program_markdown_fa(result.program))
+    html_body = result.explanation.attach_html(render_program_html_fa(result.program))
+    assert "چرا این برنامه" in markdown
+    assert markdown.index("چرا این برنامه") > markdown.index("برنامهٔ تمرینی")
+    assert "why-sheet" in html_body
+    assert "<script" not in html_body.lower(), "the sheet must not inject markup"
+    # the sheet is escaped text, not raw markdown-to-html
+    assert "**هدف:**" in html_body
+
+
+def test_the_http_program_payload_ships_the_sheet_with_the_download(server):
+    dossier_id = _saved_dossier(server, "p_sheet")
+    payload = _post_json(server, f"/api/dossier/{dossier_id}/program", {"goal": "fat_loss"})
+    assert "چرا این برنامه" in payload["markdown"]
+    assert "why-sheet" in payload["html"]
+    assert payload["coach"]["explanation"]["goal"] == "fat_loss"
+
+
+def test_the_options_endpoint_is_served_over_http(server):
+    payload = _get_json(server, "/api/options")
+    assert [goal["value"] for goal in payload["goals"]] == [
+        "health",
+        "corrective",
+        "general_fitness",
+        "fat_loss",
+        "hypertrophy",
+        "strength",
+    ]
+    assert payload["red_flags"] and payload["reported"]
+
+
+# ---------------------------------------------------------------------------
+# feedback: the person's report is an input, never a permission
+# ---------------------------------------------------------------------------
+def test_http_feedback_roundtrip_and_the_held_week(server):
+    import urllib.error
+
+    dossier_id = _saved_dossier(server, "p_http_feedback")
+    first = _post_json(server, f"/api/dossier/{dossier_id}/program", {"weeks": 1})
+    saved = _post_json(
+        server,
+        "/api/coach/p_http_feedback/feedback",
+        {
+            "felt": "hard",
+            "note_fa": "دو شب کم‌خوابی",
+            "program_id": first["program_id"],
+            "week_index": 1,
+        },
+    )
+    assert saved["saved"] is True
+    assert saved["feedback"]["felt"] == "hard"
+    assert any("سنگین" in line for line in saved["advice_fa"])
+
+    person = _get_json(server, "/api/coach/p_http_feedback")
+    assert person["latest_feedback"]["felt"] == "hard"
+    assert person["latest_feedback"]["note_fa"] == "دو شب کم‌خوابی"
+
+    second = _post_json(server, f"/api/dossier/{dossier_id}/program", {"weeks": 4})
+    sets = [week["total_weekly_sets"] for week in second["cycle"]["weeks"]]
+    assert sets[1] == sets[0], "a hard report holds the volume of the next week"
+    assert second["coach"]["explanation"]["feedback_fa"]
+
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        _post_json(server, "/api/coach/p_http_feedback/feedback", {"felt": "fantastic"})
+    assert excinfo.value.code == 400
+    assert "message_fa" in __import__("json").loads(excinfo.value.read().decode("utf-8"))
+
+    with pytest.raises(urllib.error.HTTPError) as missing:
+        _post_json(server, "/api/coach/p_nobody/feedback", {"felt": "easy"})
+    assert missing.value.code == 404
+
+
+# ---------------------------------------------------------------------------
+# the two optional answers travel from the form to the plan
+# ---------------------------------------------------------------------------
+def test_http_options_offer_the_precision_fields(server):
+    options = _get_json(server, "/api/options")
+    muscles = [item["value"] for item in options["priority_muscles"]]
+    joints = [item["value"] for item in options["pain_areas"]]
+    assert muscles[:3] == ["chest", "back", "shoulders"]
+    assert joints == ["knee", "low_back", "shoulder", "elbow", "wrist", "hip", "ankle", "neck"]
+    assert options["max_priority_muscles"] == 2
+    assert all(item["label_fa"] for item in options["priority_muscles"])
+
+
+def test_http_dossier_carries_the_answers_into_the_sheet(server):
+    import base64
+    import json
+    import urllib.error
+
+    set_id = _post_json(server, "/api/capture/set", {})["set_id"]
+    added = _post_json(
+        server,
+        "/api/capture/add",
+        {
+            "set_id": set_id,
+            "view": "front",
+            "image_base64": "data:image/jpeg;base64," + base64.b64encode(synthetic_photo()).decode("ascii"),
+        },
+    )
+    _post_json(server, "/api/capture/analyze", {"set_id": set_id, "capture_id": added["capture"]["capture_id"]})
+    base = {
+        "set_id": set_id,
+        "person": {"person_key": "p_precision", "age_band": "adult_18_39", "height_cm": 176, "weight_kg": 72},
+        "goals": {"goal": "hypertrophy", "experience": "beginner", "days_per_week": 3, "session_minutes": 45, "equipment": "dumbbells"},
+        "safety": {"red_flags": []},
+    }
+    built = _post_json(server, "/api/dossier", {**base, "context": {"priority_muscles": ["chest"], "pain_areas": ["knee"]}})
+    assert built["dossier"]["context"]["priority_muscles"] == ["chest"]
+    assert built["dossier"]["context"]["pain_areas"] == ["knee"]
+
+    program = _post_json(server, "/api/dossier/program", {"dossier_id": built["dossier_id"], "weeks": 1})
+    lines = program["program"]["preferences_fa"]
+    assert any("اولویت" in line for line in lines)
+    assert any("درد" in line for line in lines)
+    assert "تنظیم‌های خودت" in program["markdown"]
+    assert "تنظیم‌های خودت" in program["html"]
+
+    with pytest.raises(urllib.error.HTTPError) as excinfo:
+        _post_json(server, "/api/dossier", {**base, "context": {"priority_muscles": ["wing"]}})
+    assert excinfo.value.code == 400
+    detail = json.loads(excinfo.value.read().decode("utf-8"))
+    assert "wing" in detail.get("message_fa", "") or "wing" in detail.get("error", "")

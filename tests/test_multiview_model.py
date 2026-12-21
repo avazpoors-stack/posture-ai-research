@@ -146,6 +146,12 @@ def test_back_view_metrics_carry_the_mirroring_limitation():
 
 def test_side_view_metrics_are_ratios_not_spinal_angles():
     for spec in metrics_for_view(ViewName.SIDE):
+        if spec.optional:
+            # S03 carries degrees by design, and says in its own limitations that it
+            # is a two-dimensional proxy rather than a spinal angle.
+            assert spec.metric_id == "S03"
+            assert spec.limitations and "دوبعدی" in spec.limitations[0]
+            continue
         assert spec.unit == "ratio"
         assert any("ساژیتال" in item for item in spec.limitations), spec.metric_id
         assert "کیفوز" in " ".join(spec.limitations)
@@ -235,8 +241,8 @@ def test_single_image_pipeline_is_byte_for_byte_unchanged():
 # --------------------------------------------------------------------------- #
 # Schema v6
 # --------------------------------------------------------------------------- #
-def test_schema_version_is_eight():
-    assert SCHEMA_VERSION == "8"
+def test_schema_version_is_current():
+    assert SCHEMA_VERSION == "11"
 
 
 def test_fresh_database_has_the_multiview_tables(tmp_path):
@@ -253,7 +259,7 @@ def test_fresh_database_has_the_multiview_tables(tmp_path):
     assert {"confidence", "candidates_json", "why_fa"} <= metric_columns
     assert connection.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'"
-    ).fetchone()[0] == "8"
+    ).fetchone()[0] == SCHEMA_VERSION
 
 
 def test_v4_database_upgrades_without_losing_rows(tmp_path):
@@ -274,7 +280,7 @@ def test_v4_database_upgrades_without_losing_rows(tmp_path):
                'q2_acceptable', '{}', 'sha-legacy', '{"observed": []}');
         """
     )
-    assert migrate(connection) == "8"
+    assert migrate(connection) == "11"
     row = connection.execute(
         "SELECT run_id, image_sha256, occlusion_json, view FROM analysis_runs"
     ).fetchone()
@@ -287,4 +293,4 @@ def test_v4_database_upgrades_without_losing_rows(tmp_path):
     assert {"confidence", "candidates_json", "why_fa"} <= metric_columns
     assert connection.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'"
-    ).fetchone()[0] == "8"
+    ).fetchone()[0] == SCHEMA_VERSION

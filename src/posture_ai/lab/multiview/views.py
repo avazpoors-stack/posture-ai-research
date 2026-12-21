@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING, Optional
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids import cycles
     from posture_ai.lab.contracts import (
         ImageQuality,
-        LandmarkSet,
         Measurement,
         PoseEstimate,
         StageQuality,

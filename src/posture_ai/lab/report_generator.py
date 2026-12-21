@@ -1,7 +1,7 @@
 """Render a lab report as machine-readable JSON and as Persian Markdown."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from html import escape
 from typing import Any
 

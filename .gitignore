@@ -35,3 +35,8 @@ lab_artifacts/
 
 # بستهٔ خروجی — داخل گیت نگه داشته نمی‌شود
 /deliverables/
+
+# coverage data
+.coverage
+.coverage.*
+htmlcov/

@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import sqlite3
 
-import pytest
 
 from posture_ai.lab.database import LabRepository
 from posture_ai.lab.database.migrations import SCHEMA_VERSION, migrate
@@ -47,8 +46,8 @@ def _dossier(dossier_id: str = "dos_test", *, person_key: str = "p_test") -> Dos
     return Dossier.from_dict(payload).with_id(dossier_id)
 
 
-def test_schema_version_is_eight():
-    assert SCHEMA_VERSION == "8"
+def test_schema_version_is_current():
+    assert SCHEMA_VERSION == "11"
 
 
 def test_an_old_database_is_migrated_without_losing_rows():
@@ -67,7 +66,7 @@ def test_an_old_database_is_migrated_without_losing_rows():
         """
     )
     version = migrate(connection)
-    assert version == "8"
+    assert version == "11"
     assert connection.execute("SELECT COUNT(*) FROM analysis_runs").fetchone()[0] == 1
     columns = {row[1] for row in connection.execute("PRAGMA table_info(multiview_sessions)")}
     assert "dossier_id" in columns

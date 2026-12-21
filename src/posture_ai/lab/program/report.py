@@ -25,7 +25,17 @@ def render_program_markdown_fa(program: Program) -> str:
     lines.append(f"- تقسیم‌بندی: {program.split_name_fa}")
     lines.append(f"- شناسهٔ برنامه: `{program.program_id}`")
     lines.append(f"- وضعیت: {program.status_label_fa}")
+    if program.week_label_fa:
+        lines.append(f"- هفتهٔ برنامه: {program.week_label_fa}")
+    if program.cycle_weeks > 1:
+        lines.append(
+            f"- چرخه: {fa_digits(program.cycle_weeks)} هفته — این برگه هفتهٔ "
+            f"{fa_digits(program.week_index)} از {fa_digits(program.cycle_weeks)} است."
+        )
     lines.append("")
+    if program.week_note_fa:
+        lines.append(f"> {program.week_note_fa}")
+        lines.append("")
 
     lines.append("## ۲. وضعیت ایمنی")
     lines.append("")
@@ -45,6 +55,41 @@ def render_program_markdown_fa(program: Program) -> str:
             lines.append(f"- {item}")
         lines.append("")
 
+    if program.preferences_fa:
+        lines.append("## ۲.۵. تنظیم‌های خودت")
+        lines.append("")
+        for item in program.preferences_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    if program.schedule_fa:
+        lines.append("## ۲.۶. چیدمان هفته")
+        lines.append("")
+        for item in program.schedule_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    if program.adjustment_fa:
+        lines.append("## ۲.۹. تنظیم چرخهٔ بعد")
+        lines.append("")
+        for item in program.adjustment_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    if program.readiness_fa:
+        lines.append("## ۲.۸. آمادگی امروز")
+        lines.append("")
+        for item in program.readiness_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    if program.loads_fa:
+        lines.append("## ۲.۷. بار و پیشرفت")
+        lines.append("")
+        for item in program.loads_fa:
+            lines.append(f"- {item}")
+        lines.append("")
+
     if program.days:
         lines.append("## ۳. برنامهٔ هفتگی")
         lines.append("")
@@ -53,15 +98,15 @@ def render_program_markdown_fa(program: Program) -> str:
             lines.append("")
             lines.append("| حرکت | ست | تکرار | RPE | استراحت | نکتهٔ فنی |")
             lines.append("|---|---|---|---|---|---|")
-            for item in day.exercises:
+            for exercise in day.exercises:
                 lines.append(
                     "| {name} | {sets} | {reps} | {rpe} | {rest} ثانیه | {note} |".format(
-                        name=_cell(item.name_fa),
-                        sets=fa_digits(item.sets),
-                        reps=_cell(item.reps_fa),
-                        rpe=fa_digits(item.rpe),
-                        rest=fa_digits(item.rest_seconds),
-                        note=_cell(item.note_fa),
+                        name=_cell(exercise.name_fa),
+                        sets=fa_digits(exercise.sets),
+                        reps=_cell(exercise.reps_fa),
+                        rpe=fa_digits(exercise.rpe),
+                        rest=fa_digits(exercise.rest_seconds),
+                        note=_cell(exercise.note_fa),
                     )
                 )
             lines.append("")
@@ -151,6 +196,10 @@ def render_program_html_fa(program: Program, *, person_label_fa: str = "") -> st
         f'<p class="muted">{escape(program.notice_fa)}</p>',
         f'<p><b>وضعیت:</b> {escape(program.status_label_fa)}</p>',
     ]
+    if program.week_label_fa:
+        parts.append(f'<p><b>هفته:</b> {escape(program.week_label_fa)}</p>')
+    if program.week_note_fa:
+        parts.append(f'<p class="muted">{escape(program.week_note_fa)}</p>')
     if program.is_withheld:
         parts.append("<h3>برنامه صادر نشد</h3>")
         parts.append(
@@ -161,6 +210,41 @@ def render_program_html_fa(program: Program, *, person_label_fa: str = "") -> st
             parts.append(
                 '<ul>' + "".join(f"<li>{escape(line)}</li>" for line in program.withheld_actions_fa) + "</ul>"
             )
+    if program.preferences_fa:
+        parts.append("<h3>تنظیم‌های خودت</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.preferences_fa)
+            + "</ul>"
+        )
+    if program.schedule_fa:
+        parts.append("<h3>چیدمان هفته</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.schedule_fa)
+            + "</ul>"
+        )
+    if program.adjustment_fa:
+        parts.append("<h3>تنظیم چرخهٔ بعد</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.adjustment_fa)
+            + "</ul>"
+        )
+    if program.readiness_fa:
+        parts.append("<h3>آمادگی امروز</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.readiness_fa)
+            + "</ul>"
+        )
+    if program.loads_fa:
+        parts.append("<h3>بار و پیشرفت</h3>")
+        parts.append(
+            '<ul class="muted">'
+            + "".join(f"<li>{escape(line)}</li>" for line in program.loads_fa)
+            + "</ul>"
+        )
     for day in program.days:
         parts.append(f"<h3>{escape(day.name_fa)} <span class='muted'>({escape(day.focus_label_fa)})</span></h3>")
         parts.append(

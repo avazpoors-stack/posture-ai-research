@@ -6,7 +6,6 @@ product vocabulary is defined in docs/terminology.md.
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

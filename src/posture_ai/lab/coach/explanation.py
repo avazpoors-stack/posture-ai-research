@@ -11,10 +11,12 @@ claim, no treatment promise and no numbers the engine did not compute.
 """
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from posture_ai.lab.coach import identity
+from posture_ai.lab.coach.feedback import feedback_advice_fa
 from posture_ai.lab.program.policy import GOAL_LABEL_FA
 from posture_ai.lab.program.strategies import STRATEGY_ORDER, strategy_for
 
@@ -36,6 +38,8 @@ class Explanation:
     rules_fa: tuple[str, ...] = ()
     alternatives_fa: tuple[str, ...] = ()
     limits_fa: tuple[str, ...] = ()
+    cycle_fa: tuple[str, ...] = ()
+    feedback_fa: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -52,7 +56,29 @@ class Explanation:
             "rules_fa": list(self.rules_fa),
             "alternatives_fa": list(self.alternatives_fa),
             "limits_fa": list(self.limits_fa),
+            "cycle_fa": list(self.cycle_fa),
+            "feedback_fa": list(self.feedback_fa),
         }
+
+    def attach_markdown(self, program_markdown: str) -> str:
+        """The program's markdown, followed by the sheet. Downloads carry both."""
+        return program_markdown.rstrip() + "\n\n---\n\n" + self.markdown_fa()
+
+    def attach_html(self, program_html: str) -> str:
+        """The program's HTML plus the sheet as escaped pre-formatted text.
+
+        The sheet is markdown; escaping it keeps the guarantee that no text from a
+        strategy can become markup in the delivered document.
+        """
+        body = self.markdown_fa()
+        if body.startswith("# "):
+            body = body.split("\n", 1)[1].lstrip("\n") if "\n" in body else body
+        return (
+            program_html.rstrip()
+            + '\n<section class="why-sheet" dir="rtl">\n<h2>چرا این برنامه؟</h2>\n<pre>'
+            + html.escape(body)
+            + "</pre>\n</section>\n"
+        )
 
     def markdown_fa(self) -> str:
         lines = [
@@ -79,6 +105,12 @@ class Explanation:
         if self.validation.get("warnings"):
             lines += ["", "## نکته‌های اعتبارسنجی"]
             lines += [f"- {item}" for item in self.validation["warnings"]]
+        if self.feedback_fa:
+            lines += ["", "## بازخورد جلسهٔ قبل"]
+            lines += [f"- {item}" for item in self.feedback_fa]
+        if self.cycle_fa:
+            lines += ["", "## چرخهٔ هفتگی"]
+            lines += [f"- {item}" for item in self.cycle_fa]
         if self.continuity.get("notes_fa"):
             lines += ["", "## ارتباط با برنامهٔ قبلی"]
             lines += [f"- {item}" for item in self.continuity["notes_fa"]]
@@ -117,6 +149,8 @@ def build_explanation(
     continuity,  # noqa: ANN001 - ContinuityReport
     program,  # noqa: ANN001 - Program
     extra_inputs_fa: Optional[tuple[str, ...]] = None,
+    cycle=None,  # noqa: ANN001 - Cycle | None
+    feedback=None,  # noqa: ANN001 - SessionFeedback | None
 ) -> Explanation:
     """Assemble the sheet from the artefacts of one plan."""
     rules = [
@@ -161,4 +195,6 @@ def build_explanation(
         rules_fa=tuple(rules),
         alternatives_fa=_alternatives(brief),
         limits_fa=tuple(limits),
+        cycle_fa=tuple(getattr(cycle, "notes_fa", ()) if cycle is not None else ()),
+        feedback_fa=feedback_advice_fa(feedback),
     )

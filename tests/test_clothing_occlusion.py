@@ -315,7 +315,9 @@ def test_fully_observed_report_has_no_occlusion_warning(tmp_path):
 # Normal clothing stays allowed in the exhibition demo
 # --------------------------------------------------------------------------- #
 def test_exhibition_ui_never_requires_sportswear():
-    template = (ROOT / "src" / "posture_ai" / "lab" / "web_ui.py").read_text(encoding="utf-8")
+    # The page lives in web/static/ now; the assertions are about what the user
+    # sees, so they read the assembled page.
+    from posture_ai.lab.web_ui import PAGE as template
     assert "لباس معمولی" in template
     assert "اجباری نیست" in template
     for forbidden in ("لباس ورزشی اجباری", "باید لباس چسبان", "لباس تنگ الزامی"):
@@ -324,7 +326,6 @@ def test_exhibition_ui_never_requires_sportswear():
 
 
 def test_database_stores_the_occlusion_record(tmp_path):
-    import sqlite3
 
     from posture_ai.lab.database import SCHEMA_VERSION, LabRepository
 
@@ -335,7 +336,7 @@ def test_database_stores_the_occlusion_record(tmp_path):
     try:
         run_id = repository.save_report(report)
         # v6 (fused storage) is additive: the occlusion record from v4 keeps working.
-        assert repository.schema_version() == SCHEMA_VERSION == "8"
+        assert repository.schema_version() == SCHEMA_VERSION == "11"
         row = repository.connection.execute(
             "SELECT occlusion_json FROM analysis_runs WHERE run_id = ?", (run_id,)
         ).fetchone()

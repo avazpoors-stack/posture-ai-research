@@ -15,6 +15,8 @@
 | [`participant_clothing_and_privacy.md`](participant_clothing_and_privacy.md) | پوشش آزمودنی، مشارکت برابر و حریم خصوصی |
 | [`github_actions_setup.md`](github_actions_setup.md) | CI، امنیت و تنظیمات GitHub |
 | [`ROADMAP.md`](ROADMAP.md) · [`ROADMAP_FA.md`](ROADMAP_FA.md) | نقشهٔ راه و وضعیت Gateهای علمی |
+| [`UPGRADE_REPORT_FA.md`](UPGRADE_REPORT_FA.md) | هفت فاز A–G: چه ساخته شد، چه نشد و چرا، با اعداد تست |
+| [`PRINTING_FA.md`](PRINTING_FA.md) | چاپ و PDF: چرا PDF سمت سرور ساخته نشد و مسیر درست چیست |
 
 ## ۲. آزمایشگاه پاسچر (مسیر اصلی)
 
@@ -48,3 +50,13 @@
 | `tools/check_terminology.py` | واژگان ممنوع محصول |
 | `tools/check_p0_gate.py` | وجود اسناد ایمنی و غیرفعال‌بودن Featureها |
 | `tools/check_lab_isolation.py` | فقط یک مسیر پاسچر و کاملاً خودبسنده |
+
+## ۳. اجرا، دمو و کیفیت
+
+| سند / ابزار | پاسخ به |
+|---|---|
+| [`PLAN_PRECISION_FA.md`](PLAN_PRECISION_FA.md) | چه ورودی‌ای واقعاً برنامه را دقیق می‌کند؛ شکاف‌ها و فازهای بعدی |
+| `tools/seed_demo.py` | ساخت پایگاه دادهٔ دمو با چهار شخص ساختگی (چرخه، بازخورد، یک «صادر نشد») بدون هیچ دادهٔ واقعی |
+| `tools/run_pipeline.py` | همان مسیر واحد از خط فرمان: `--weeks`، `cycle.md` و `cycle.json` |
+| `.github/workflows/ci.yml` | سه گیت سیاست + lint (ruff) + type-check هستهٔ مربی (mypy) + کف پوشش ۸۵٪ |
+| `pyproject.toml` | محل تعریف همان گیت‌ها (`[tool.ruff]`، `[tool.mypy]`، `[tool.coverage]`) |

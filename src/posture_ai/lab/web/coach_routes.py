@@ -105,7 +105,9 @@ def coach_next_cycle(person_key: str, payload: dict) -> dict:
         raise ImageRejected("invalid_cycle")
     raw_rpe = body.get("actual_rpe")
     actual_rpe = None
-    if raw_rpe not in (None, ""):
+    # ``is not None`` first, so the value is narrowed before the float() call;
+    # the tuple form leaves it ``Any | None`` and the type checker rejects it.
+    if raw_rpe is not None and raw_rpe != "":
         try:
             actual_rpe = float(raw_rpe)
         except (TypeError, ValueError):

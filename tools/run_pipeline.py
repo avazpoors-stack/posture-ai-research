@@ -11,6 +11,10 @@ counted). Each photo gets its own analysis, the accepted ones become one person
 dossier, and the program is generated from that dossier — no second form and no
 separate posture snapshot.
 
+``--measurements FILE`` writes the derived numbers only — one JSONL row per photo
+and metric, no image and no name — which is what the statistics tools and the
+pilot batch consume.
+
 Nothing is written unless ``--out`` is given; nothing is stored unless ``--save``
 is given. Exit codes: 0 success, 2 bad arguments, 3 the output path is inside
 the repository, 4 the dossier could not be built.
@@ -72,6 +76,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", default="", help="SQLite path for --save (default: data/lab/posture_lab.sqlite)")
     parser.add_argument("--no-vision", action="store_true", help="skip the optional vision pass")
     parser.add_argument(
+        "--measurements",
+        default="",
+        help="write one JSONL row per photo and metric (numbers only, no image)",
+    )
+    parser.add_argument(
         "--landmarks",
         default="",
         help="replay a JSON landmark file instead of running pose estimation (tests, re-render)",
@@ -86,11 +95,52 @@ def _guard_out(path: Path) -> Path:
     return resolved
 
 
+MEASUREMENT_LOG_SCHEMA = 1
+
+
+def write_measurements(target: Path, capture_set: CaptureSet, path_by_hash: dict[str, str]) -> int:
+    """Write the derived numbers: one row per photo and metric.
+
+    The row carries the metric id, the status and the value when it is valid —
+    never a substituted zero, and never the image. ``photo`` is the path as it was
+    given on the command line, so a caller can join the rows back to its own
+    session/repeat inventory without guessing.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with target.open("w", encoding="utf-8") as handle:
+        for entry in capture_set.entries:
+            photo = path_by_hash.get(entry.sha256, "")
+            if entry.report is None or not photo:
+                continue
+            for item in entry.report.measurements:
+                handle.write(
+                    json.dumps(
+                        {
+                            "schema": MEASUREMENT_LOG_SCHEMA,
+                            "photo": photo,
+                            "capture_id": entry.capture_id,
+                            "view": entry.view,
+                            "state": entry.state,
+                            "quality": entry.quality_status,
+                            "metric": item.measurement_id,
+                            "status": item.status.value,
+                            "value": item.value,
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                count += 1
+    return count
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     capture_set = CaptureSet(policy=load_capture_policy())
     skipped: list[str] = []
+    path_by_hash: dict[str, str] = {}
     for photo in args.photos:
         path = Path(photo).expanduser()
         if not path.is_file():
@@ -102,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         except CaptureLimitReached as exc:
             print(f"[cap] {exc}", file=sys.stderr)
             break
+        path_by_hash[entry.sha256] = str(path)
         for warning in warnings:
             print(f"[warn] {path.name}: {warning}", file=sys.stderr)
         print(f"[add] {path.name} -> {entry.capture_id}")
@@ -118,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"          · {message}")
     if summary["views_missing"]:
         print(f"[views] still missing: {', '.join(summary['views_missing'])}")
+    if args.measurements:
+        rows = write_measurements(Path(args.measurements).expanduser(), capture_set, path_by_hash)
+        print(f"[measurements] {rows} rows -> {args.measurements}")
 
     try:
         dossier = dossier_from_capture_set(

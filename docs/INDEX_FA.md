@@ -17,6 +17,7 @@
 | [`ROADMAP.md`](ROADMAP.md) · [`ROADMAP_FA.md`](ROADMAP_FA.md) | نقشهٔ راه و وضعیت Gateهای علمی |
 | [`UPGRADE_REPORT_FA.md`](UPGRADE_REPORT_FA.md) | هفت فاز A–G: چه ساخته شد، چه نشد و چرا، با اعداد تست |
 | [`PRINTING_FA.md`](PRINTING_FA.md) | چاپ و PDF: چرا PDF سمت سرور ساخته نشد و مسیر درست چیست |
+| [`PILOT_20_FA.md`](PILOT_20_FA.md) | برنامهٔ پایلوت ۲۰ نفر: رضایت، پروتکل، Colab و چرخهٔ خودکار |
 
 ## ۲. آزمایشگاه پاسچر (مسیر اصلی)
 

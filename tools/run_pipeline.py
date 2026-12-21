@@ -11,7 +11,8 @@ counted). Each photo gets its own analysis, the accepted ones become one person
 dossier, and the program is generated from that dossier — no second form and no
 separate posture snapshot.
 
-``--measurements FILE`` writes the derived numbers only — one JSONL row per photo
+``--landmarks-out DIR`` writes the 33 points with their per-point confidence — again
+geometry only, never the image. ``--measurements FILE`` writes the derived numbers only — one JSONL row per photo
 and metric, no image and no name — which is what the statistics tools and the
 pilot batch consume.
 
@@ -31,7 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from posture_ai.lab.capture_set import CaptureLimitReached, CaptureSet, load_capture_policy  # noqa: E402
 from posture_ai.lab.dossier import DossierError, dossier_from_capture_set  # noqa: E402
-from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine  # noqa: E402
+from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine, export_landmarks  # noqa: E402
 from posture_ai.lab.program import (  # noqa: E402
     render_program_html_fa,
     render_program_markdown_fa,
@@ -75,6 +76,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--save", action="store_true", help="store the dossier and program in SQLite")
     parser.add_argument("--db", default="", help="SQLite path for --save (default: data/lab/posture_lab.sqlite)")
     parser.add_argument("--no-vision", action="store_true", help="skip the optional vision pass")
+    parser.add_argument(
+        "--landmarks-out",
+        default="",
+        help="write one landmark JSON per photo (33 points with confidence, no image)",
+    )
     parser.add_argument(
         "--measurements",
         default="",
@@ -135,6 +141,35 @@ def write_measurements(target: Path, capture_set: CaptureSet, path_by_hash: dict
     return count
 
 
+def write_landmarks(target: Path, capture_set: CaptureSet, path_by_hash: dict[str, str]) -> int:
+    """Write the 33 points and their confidence, one file per photo.
+
+    This is the artifact a confidence audit needs: the per-point ``visibility``/
+    ``presence`` of the pose model, plus which capture and view they came from.
+    It carries no image, no name and no claim — a missing point stays missing.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for entry in capture_set.entries:
+        photo = path_by_hash.get(entry.sha256, "")
+        pose = entry.report.pose if entry.report is not None else None
+        if not photo or pose is None or not pose.available or pose.landmarks is None:
+            continue
+        payload = {
+            "photo": photo,
+            "capture_id": entry.capture_id,
+            "view": entry.view,
+            "state": entry.state,
+            "quality": entry.quality_status,
+            "landmarks": export_landmarks(pose.landmarks),
+        }
+        (target / f"{entry.capture_id}.landmarks.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        count += 1
+    return count
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -172,6 +207,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.measurements:
         rows = write_measurements(Path(args.measurements).expanduser(), capture_set, path_by_hash)
         print(f"[measurements] {rows} rows -> {args.measurements}")
+    if args.landmarks_out:
+        files = write_landmarks(Path(args.landmarks_out).expanduser(), capture_set, path_by_hash)
+        print(f"[landmarks] {files} files -> {args.landmarks_out}")
 
     try:
         dossier = dossier_from_capture_set(

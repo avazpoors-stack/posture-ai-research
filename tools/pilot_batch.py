@@ -13,8 +13,10 @@ Layout it expects (see ``docs/PILOT_PROTOCOL_FA.md``)::
 
 What it writes, all under ``<root>`` and never inside the repository::
 
-    out/p01/…                     dossier.json, program.md, cycle.md, measurements.jsonl
+    out/p01/…                     dossier.json, program.md, cycle.md, measurements.jsonl,
+                                  landmarks/ (33 points with confidence, no image)
     derived/rows.jsonl            {session, metric, repeat, value, …} — numbers only
+    derived/landmarks.jsonl       the same points, tagged with person/session/repeat
     derived/not_assessable.jsonl  every metric that had no value, with its status
     summary.json                  one row per person, plus the skipped list
     skipped.jsonl                 people that were refused, and the reason
@@ -161,6 +163,36 @@ def _rows_from_measurements(
     return rows, missing
 
 
+def _points_from_export(
+    folder: Path, person_key: str, places: dict[str, tuple[str, int]]
+) -> list[dict]:
+    """Flatten the per-photo landmark export into one line per photo."""
+    points: list[dict] = []
+    if not folder.is_dir():
+        return points
+    for path in sorted(folder.glob("*.landmarks.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        place = places.get(str(payload.get("photo", "")))
+        if place is None:
+            continue
+        session, repeat = place
+        landmarks = payload.get("landmarks") or {}
+        points.append(
+            {
+                "person": person_key,
+                "session": f"{person_key}_{session}",
+                "repeat": repeat,
+                "view": str(payload.get("view", "")),
+                "quality": str(payload.get("quality", "")),
+                "width": int(landmarks.get("width", 0) or 0),
+                "height": int(landmarks.get("height", 0) or 0),
+                "points": list(landmarks.get("landmarks") or []),
+            }
+        )
+    points.sort(key=lambda item: (item["session"], item["repeat"]))
+    return points
+
+
 def run_person(person: dict, args: argparse.Namespace, *, root: Path, db: str) -> dict:
     """Run the one pipeline for one person and return what happened, or a refusal."""
     person_key = str(person["person_key"])
@@ -177,6 +209,7 @@ def run_person(person: dict, args: argparse.Namespace, *, root: Path, db: str) -
     out_dir = root / "out" / person_key
     out_dir.mkdir(parents=True, exist_ok=True)
     measurements = out_dir / "measurements.jsonl"
+    landmark_dir = out_dir / "landmarks"
     argv = [str(photo.resolve()) for photo in photos] + [
         "--person-key",
         person_key,
@@ -190,6 +223,8 @@ def run_person(person: dict, args: argparse.Namespace, *, root: Path, db: str) -
         str(out_dir),
         "--measurements",
         str(measurements),
+        "--landmarks-out",
+        str(landmark_dir),
     ]
     if not args.no_save:
         argv += ["--save", "--db", db]
@@ -211,6 +246,7 @@ def run_person(person: dict, args: argparse.Namespace, *, root: Path, db: str) -
         for index, photo in enumerate(items, start=1):
             places[str(photo.resolve())] = (session_name, index)
     rows, missing = _rows_from_measurements(measurements, person_key, places)
+    points = _points_from_export(landmark_dir, person_key, places)
 
     return {
         "person_key": person_key,
@@ -220,9 +256,11 @@ def run_person(person: dict, args: argparse.Namespace, *, root: Path, db: str) -
         "photos": len(photos),
         "rows": len(rows),
         "not_assessable": len(missing),
+        "landmark_files": len(points),
         "age_band": str(meta.get("age_band", "")),
         "_rows": rows,
         "_missing": missing,
+        "_points": points,
     }
 
 
@@ -262,11 +300,13 @@ def main(argv: list[str] | None = None) -> int:
     summaries: list[dict] = []
     all_rows: list[dict] = []
     all_missing: list[dict] = []
+    all_points: list[dict] = []
     for person in people:
         summary = run_person(person, args, root=root, db=db)
         summaries.append(summary)
         all_rows.extend(summary.pop("_rows", []))
         all_missing.extend(summary.pop("_missing", []))
+        all_points.extend(summary.pop("_points", []))
         if summary["status"] == "ok":
             print(f"[ok] {summary['person_key']}: {summary['sessions']} جلسه، {summary['rows']} ردیف")
         else:
@@ -275,8 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     all_rows.sort(key=lambda item: (item["person"], item["session"], item["metric"], item["repeat"]))
     all_missing.sort(key=lambda item: (item["person"], item["session"], item["metric"], item["repeat"]))
     derived = root / "derived"
+    all_points.sort(key=lambda item: (item["person"], item["session"], item["repeat"]))
     _write_jsonl(derived / "rows.jsonl", all_rows)
     _write_jsonl(derived / "not_assessable.jsonl", all_missing)
+    _write_jsonl(derived / "landmarks.jsonl", all_points)
     refused = [item for item in summaries if item["status"] != "ok"]
     _write_jsonl(root / "skipped.jsonl", refused)
 
@@ -287,7 +329,11 @@ def main(argv: list[str] | None = None) -> int:
                 "skipped": len(refused),
                 "rows": len(all_rows),
                 "not_assessable": len(all_missing),
-                "next": "python tools/evaluate_repeatability.py derived/rows.jsonl --write report.md",
+                "landmark_photos": len(all_points),
+                "next": (
+                    "python tools/evaluate_repeatability.py derived/rows.jsonl --write report.md && "
+                    "python tools/landmark_audit.py derived/landmarks.jsonl --write landmark_audit.md"
+                ),
             },
             ensure_ascii=False,
             indent=2,
@@ -298,6 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     _print_table(summaries)
     processed = len(summaries) - len(refused)
     print(f"[derived] {derived / 'rows.jsonl'} — {len(all_rows)} ردیف")
+    print(f"[derived] {derived / 'landmarks.jsonl'} — {len(all_points)} عکس با نقاط بدن")
     if processed == 0:
         print("هیچ نفری پردازش نشد؛ skipped.jsonl را ببین.", file=sys.stderr)
         return 4

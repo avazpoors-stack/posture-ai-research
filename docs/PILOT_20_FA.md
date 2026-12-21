@@ -130,8 +130,15 @@ from google.colab import files; files.upload()      # rows.jsonl
 !sha256sum rows.jsonl > rows.sha256 && cat report.md
 ```
 
+همان‌جا می‌توان اطمینان ۳۳ نقطه را هم سنجید (فقط با فایل هندسه، بدون تصویر):
+
+```python
+!python tools/landmark_audit.py landmarks.jsonl --write audit.md
+```
+
 سه قاعدهٔ کولب: کامیت را pin کن، `rows.sha256` را نگه دار، و خروجی را با `insufficient_n`
 یا `descriptive_only` همان‌طور که هست بپذیر — عدد را «گرد نکن تا قشنگ شود».
+تفصیل در [`COLAB_LANDMARK_AUDIT_FA.md`](COLAB_LANDMARK_AUDIT_FA.md).
 
 ## ۹. گام ۴ — بازبینی و چرخهٔ بسته
 
@@ -176,6 +183,9 @@ from google.colab import files; files.upload()      # rows.jsonl
   نه شاهد.
 - مدل روی ۲۰ نفر بیش‌برازش است و در گزارش به ادعای بی‌پشتوانه تبدیل می‌شود.
 - اگر هدف «هوشمندتر شدن برنامه» است، خط پایهٔ قاعده‌محور + بازخورد مربی جلوتر می‌برد.
+- جایگزین درست برای «اطمینان بالای ۳۳ نقطه»: سنجش اطمینان با
+  [`tools/landmark_audit.py`](../tools/landmark_audit.py)، نه آموزش دوبارهٔ مدلی که همان
+  ۳۳ نقطه را می‌دهد.
 
 ## ۱۲. آنچه از این پایلوت بیرون نمی‌آید
 

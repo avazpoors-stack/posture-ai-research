@@ -119,6 +119,9 @@ python tools/pilot_batch.py --root ~/pilot-2026 --weeks 4
 
 # گزارش آماری (روی همان دستگاه یا در Colab، فقط با derived/rows.jsonl)
 python tools/evaluate_repeatability.py ~/pilot-2026/derived/rows.jsonl --write report.md
+
+# اطمینان ۳۳ نقطه (فقط با derived/landmarks.jsonl، بدون تصویر)
+python tools/landmark_audit.py ~/pilot-2026/derived/landmarks.jsonl --write audit.md
 ```
 
 خروجی‌ها: `out/<کد>/program.md` و `program.html`، `derived/rows.jsonl`،

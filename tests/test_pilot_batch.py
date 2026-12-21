@@ -60,6 +60,11 @@ def test_two_people_two_sessions_produce_rows_and_outputs(root: Path) -> None:
     # 4 photos x 5 metrics per person
     assert len(rows) == 2 * 4 * len({row["metric"] for row in rows})
 
+    points = [json.loads(line) for line in (root / "derived" / "landmarks.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(points) == 8, "one line per accepted photo"
+    assert all(len(item["points"]) >= 15 for item in points)
+    assert {item["session"] for item in points} == {"p01_s1", "p01_s2", "p02_s1", "p02_s2"}
+
     summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
     assert summary["skipped"] == 0
     assert {item["person_key"] for item in summary["people"]} == {"p01", "p02"}

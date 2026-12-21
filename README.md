@@ -175,7 +175,7 @@ python tools/check_lab_isolation.py    # فقط یک مسیر پاسچر و کا
 
 یا با Make: `make test` / `make cover` (پوشش با کف ۹۰٪) / `make lint` (ruff + mypy) /
 `make gates`. عملیات داده هم هدف دارد: `make backup`، `make purge DAYS=90`،
-`make forget PERSON=<key>`.
+`make forget PERSON=<key>`. پایلوت هم: `make pilot ROOT=~/pilot-2026`.
 
 گیت ایزولاسیون سه چیز را تضمین می‌کند: هیچ بسته‌ای جز `lab` زیر `src/posture_ai` نباشد، ماژول‌های lab چیزی بیرون از `posture_ai.lab` ایمپورت نکنند، و هیچ Feature در رجیستری فعال نشود.
 

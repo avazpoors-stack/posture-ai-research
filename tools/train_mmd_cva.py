@@ -52,6 +52,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
 
 def _angle_deg(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0])))
@@ -152,9 +156,16 @@ def _load_markers(path: Path) -> Dict[int, np.ndarray]:
 def _live_landmarks(image_dir: Path, suffix: str) -> Dict[str, Dict[str, Sequence[float]]]:
     import cv2
 
-    from posture_ai.lab.pose_engine import MediaPipeSolutionsBackend
+    from posture_ai.lab.pose_engine import create_pose_engine
 
-    backend = MediaPipeSolutionsBackend()
+    backend = create_pose_engine()
+    if backend.name == "unavailable":
+        reason = getattr(backend, "reason", "no_pose_backend_available")
+        raise SystemExit(
+            f"pose backend unavailable ({reason}); install mediapipe and set "
+            "POSTURE_AI_POSE_MODEL to a pose_landmarker_*.task file "
+            "(https://storage.googleapis.com/mediapipe-models/pose_landmarker/)"
+        )
     out: Dict[str, Dict[str, Sequence[float]]] = {}
     for path in sorted(image_dir.glob(f"*{suffix}")):
         raw = path.read_bytes()

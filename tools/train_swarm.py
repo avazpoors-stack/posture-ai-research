@@ -292,7 +292,7 @@ def run_judge(out: Path) -> Dict:
             "selection_non_locked": True,
             "human_signoff": False,
         },
-        "verdict": "candidate",
+        "verdict": "candidate" if ranking else "no-evidence",
         "notes": [
             "هدف = مختصات ۱۰ نشانگر فیزیوتراپیست‌ها (زمینهٔ مستقل انسانی)، نه زاویهٔ منتشرشده.",
             "تقسیم داده‌ها فردبه‌فرد (subject-level) است؛ هیچ فردی هم‌زمان در آموزش و آزمون نیست.",
@@ -312,7 +312,8 @@ def _report_md(r: Dict) -> str:
     lines = [
         "# گزارش سوارم آموزش (MMD-MSD)",
         "",
-        f"تعداد شرکت‌کننده: **{r.get('n_subjects')}** · رأی نهایی: **{r['verdict']}** (فقط پژوهشی)",
+        f"تعداد شرکت‌کننده: **{r.get('n_subjects')}** · رأی نهایی: **{r['verdict']}**"
+        + (" (فقط پژوهشی)" if r["verdict"] == "candidate" else " (شواهد کافی از مربی‌ها ثبت نشد)"),
         "",
         "| خانوادهٔ مدل | میانگین خطای نقاط (px) | بدترین نقطه (px) | شکنندگی (drop 20%) | گیت‌های صداقت |",
         "|---|---|---|---|---|",
@@ -409,8 +410,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     role = args.role
     if role == "judge":
-        run_judge(args.out)
-        return 0
+        report = run_judge(args.out)
+        return 0 if report.get("ranking") else 2
 
     X, Y, scales, pids, lm_rows = load_dataset(
         pose_path=args.pose, markers_path=args.markers,

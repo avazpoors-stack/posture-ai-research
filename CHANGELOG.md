@@ -1,5 +1,21 @@
 # تغییرات
 
+## ۲۰۲۶-۱۲-۲۲ (۴) — سازگاری با Colab جدید (MediaPipe Tasks)
+
+- رفع خطای `mediapipe==0.10.15` روی Colab جدید: نسخه‌های قابل‌نصب (۰٫۱۰٫۳۰ به بعد)
+  API قدیمی `solutions` را حذف کرده‌اند. حالا `_live_landmarks` از
+  `create_pose_engine()` استفاده می‌کند (Tasks API با مدل `.task` از طریق متغیر
+  `POSTURE_AI_POSE_MODEL`، با fallback به solutions روی محیط‌های قدیمی) و در نبود
+  backend با پیام راهنما قطع می‌شود (پیش‌تر دیکشنری خرمی‌گرداند).
+- `tools/train_mmd_cva.py`: افزودن `src` به `sys.path` (روی Colab فقط clone است).
+- نوت‌بوک‌های `colab_train_swarm.ipynb` و `colab_train_mmd.ipynb`: دستور نصب جدید،
+  نصب کتابخانه‌های GL، بارگیری مدل رسمی `pose_landmarker_full.task` از سرور گوگل.
+- `tools/train_swarm.py`: داور بدون شواهد دیگر `candidate` نمی‌دهد (`no-evidence` +
+  exit code 2).
+- `pyproject.toml`: بستهٔ `lab` به `mediapipe>=0.10.30` تغییر کرد.
+- اعتبارسنجی کامل مسیر Colab روی ۱۰۰ نفر با مدل Tasks: نتایج با backend قدیمی
+  همگراست (جدول به‌روزشده در `docs/SWARM_FA.md`).
+
 ## ۲۰۲۶-۱۲-۲۲ (۳) — سوارم آموزش با نظارت
 
 - `tools/train_swarm.py`: سوارم چندایجنتی برای آموزش MMD-MSD — ایجنت‌های موازی

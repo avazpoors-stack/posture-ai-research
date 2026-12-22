@@ -99,3 +99,42 @@ def test_build_matrix_and_cv_runs(tmp_path: Path):
     assert result.n_subjects == 2
     assert len(result.per_point_px_median) == 10
     assert isinstance(result.verdict, str)
+
+
+def test_live_landmarks_fails_loud_without_backend(tmp_path, monkeypatch):
+    """No pose backend must be a loud, actionable error — not an empty dict."""
+    import types
+
+    import posture_ai.lab.pose_engine as pe
+    from tools.train_mmd_cva import _live_landmarks
+
+    monkeypatch.setattr(
+        pe, "create_pose_engine",
+        lambda preferred=None: types.SimpleNamespace(name="unavailable", reason="pose_model_file_missing"),
+    )
+    try:
+        _live_landmarks(tmp_path, ".jpg")
+    except SystemExit as exc:
+        assert "POSTURE_AI_POSE_MODEL" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("expected SystemExit")
+
+
+def test_live_landmarks_uses_selected_backend(tmp_path, monkeypatch):
+    """Whatever backend create_pose_engine picks is the one used for extraction."""
+    import types
+
+    import cv2
+    import numpy as np
+    import posture_ai.lab.pose_engine as pe
+    from tools.train_mmd_cva import _live_landmarks
+
+    cv2.imwrite(str(tmp_path / "1.2.jpg"), np.zeros((50, 100, 3), np.uint8))
+    lm = types.SimpleNamespace(name="nose", x=0.5, y=0.5, visibility=0.9)
+    est = types.SimpleNamespace(landmarks=types.SimpleNamespace(landmarks=[lm]))
+    monkeypatch.setattr(
+        pe, "create_pose_engine",
+        lambda preferred=None: types.SimpleNamespace(name="fake", extract=lambda raw: est),
+    )
+    out = _live_landmarks(tmp_path, ".jpg")
+    assert out["1.2"]["nose"] == (50.0, 25.0, 0.9)

@@ -83,3 +83,11 @@ def test_verdict_never_promoted_without_human_signoff(tmp_path):
     assert report["verdict"] == "candidate"
     payload = json.loads((tmp_path / "swarm_report.json").read_text(encoding="utf-8"))
     assert payload["verdict"] == "candidate"
+
+
+def test_judge_no_evidence_without_trainers(tmp_path):
+    """A swarm where every worker failed must NOT emit a candidate verdict."""
+    write_status(tmp_path, "scout", {"n_subjects": 0, **HONESTY_FLAGS})
+    report = run_judge(tmp_path)
+    assert report["verdict"] == "no-evidence"
+    assert report["ranking"] == []

@@ -37,6 +37,13 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from PIL import Image  # noqa: E402
 
+try:  # HEIC/HEIF (iPhone photos) are decoded via pillow-heif; pip install pillow-heif.
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+except ImportError:  # HEIC files then fail the decode check with a clear skip reason.
+    pillow_heif = None
+
 from posture_ai.lab.assessment_engine import analyze_image  # noqa: E402
 from posture_ai.lab.image_service import DEFAULT_MAX_IMAGE_BYTES, image_sha256  # noqa: E402
 from posture_ai.lab.pose_engine import JsonLandmarkBackend, create_pose_engine, export_landmarks  # noqa: E402
@@ -216,6 +223,12 @@ def cmd_convert(args: argparse.Namespace, archive: PhotoArchive, out: Path, segm
         return 2
 
     samples = read_samples(out)
+    # Engine-level failures are redone after a fix; photo-level q1 rows stay skipped.
+    samples = [
+        item
+        for item in samples
+        if not any(str(reason).startswith(("pose_backend_unavailable", "pose_backend_error")) for reason in item.get("reasons", []))
+    ]
     done = {item["sample_id"] for item in samples}
     hashes = {item["image_sha256"] for item in samples if item["image_sha256"]}
     skipped: Counter[str] = Counter()

@@ -37,6 +37,7 @@ MESSAGE_FA: dict[str, str] = {
     # pose
     "pose_landmarks_unavailable": "نقاط کلیدی بدن با اطمینان کافی استخراج نشدند. لطفاً تصویر واضح‌تری تهیه کنید.",
     "pose_model_file_missing": "موتور تشخیص نقاط بدن روی این سیستم آماده نیست؛ تحلیل هندسی انجام نمی‌شود.",
+    "pose_model_path_not_configured": "موتور تشخیص نقاط بدن روی این سیستم آماده نیست؛ تحلیل هندسی انجام نمی‌شود.",
     "pose_backend_unavailable": "موتور تشخیص نقاط بدن روی این سیستم آماده نیست؛ تحلیل هندسی انجام نمی‌شود.",
     # A missing engine is not the user's fault: the sentence must not tell them
     # to retake a photo that was fine.

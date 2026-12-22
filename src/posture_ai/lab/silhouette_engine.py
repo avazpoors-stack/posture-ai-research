@@ -164,8 +164,18 @@ def hull_segmenter(landmarks) -> Segmenter:
 
 
 def select_segmenter(name: str, landmarks=None) -> Segmenter:
-    """Choose one segmentation backend by name; unknown names fall back to MediaPipe."""
+    """Choose one segmentation backend by name; unknown names fall back to MediaPipe.
+
+    mediapipe >= 0.10.30 removed the legacy solutions API that the selfie
+    segmenter used; on those installs the landmark hull is the honest fallback
+    (geometry from the very landmarks the run already trusts, never a colour
+    guess). The hull refuses to run without landmarks.
+    """
     if name == "landmark_hull":
+        return hull_segmenter(landmarks)
+    try:
+        from mediapipe.python.solutions import selfie_segmentation  # noqa: F401
+    except Exception:
         return hull_segmenter(landmarks)
     return _mask_from_mediapipe
 

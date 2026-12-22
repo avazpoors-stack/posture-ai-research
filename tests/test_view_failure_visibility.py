@@ -369,6 +369,7 @@ def test_every_pose_engine_outcome_has_its_own_persian_message():
         "mediapipe_not_installed",
         "mediapipe_solutions_not_available",
         "pose_model_file_missing",
+        "pose_model_path_not_configured",
         "pose_backend_unavailable",
     ):
         assert code in MESSAGE_FA, code

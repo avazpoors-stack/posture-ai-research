@@ -89,8 +89,10 @@ class MediaPipeTasksBackend:
             return False, "pose_model_file_missing"
         try:
             from mediapipe.tasks.python import vision  # noqa: F401
-        except Exception:
+        except ImportError:
             return False, "mediapipe_not_installed"
+        except Exception as exc:  # e.g. OSError when a GL library is missing at import
+            return False, f"pose_backend_error:{type(exc).__name__}"
         return True, None
 
     def extract(self, image_bytes: bytes) -> PoseEstimate:
@@ -221,8 +223,11 @@ class UnavailableBackend:
 
     name = "unavailable"
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, detail: str = "") -> None:
         self.reason = reason
+        # ``detail`` keeps every backend's own reason joined; ``reason`` stays a
+        # single vocabulary token so the Persian message tables keep matching.
+        self.detail = detail or reason
 
     def available(self) -> tuple[bool, Optional[str]]:
         return False, self.reason
@@ -242,13 +247,19 @@ def create_pose_engine(preferred: Optional[str] = None) -> PoseBackend:
         candidates = [solutions, tasks]
     else:
         candidates = [tasks, solutions]
-    last_reason = "no_pose_backend_available"
+    # Every failed backend keeps its own reason: hiding the first failure behind
+    # the last one cost a full debugging round once (GL import error invisible).
+    reasons: list[str] = []
+    first_reason = "no_pose_backend_available"
     for backend in candidates:
         ok, reason = backend.available()
         if ok:
             return backend
-        last_reason = reason or last_reason
-    return UnavailableBackend(last_reason)
+        if reason:
+            if first_reason == "no_pose_backend_available":
+                first_reason = reason
+            reasons.append(f"{backend.name}: {reason}")
+    return UnavailableBackend(first_reason, detail="; ".join(reasons) or first_reason)
 
 
 def export_landmarks(landmarks: LandmarkSet) -> dict:

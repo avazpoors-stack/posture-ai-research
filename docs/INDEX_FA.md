@@ -57,8 +57,11 @@
 | `tools/check_p0_gate.py` | وجود اسناد ایمنی و غیرفعال‌بودن Featureها |
 | `tools/check_lab_isolation.py` | فقط یک مسیر پاسچر و کاملاً خودبسنده |
 | `tools/train_mmd_cva.py` | آموزش کالیبراسیون نشانگرها روی MMD-MSD (ورودی: pose landmarks) |
+| `tools/train_swarm.py` | سوارم چندایجنتی آموزش: مربی‌های موازی + منتقد + داور گیت‌های صداقت |
 | `notebooks/colab_train_mmd.ipynb` | بازتولید کامل آموزش MMD-MSD در Colab بدون دخالت کاربر |
+| `notebooks/colab_train_swarm.ipynb` | اجرای یک‌کلیکی سوارم آموزش در Colab |
 | [`MMD_TRAINING_FA.md`](MMD_TRAINING_FA.md) | گزارش صادقانهٔ آموزش روی دادهٔ عمومی: نتایج، محدودیت‌ها، نحوهٔ بازتولید |
+| [`SWARM_FA.md`](SWARM_FA.md) | معماری سوارم، پروتکل ایجنت‌ها، نتایج مقایسهٔ مدل‌ها |
 
 ## ۳. اجرا، دمو و کیفیت
 

@@ -22,6 +22,7 @@
 | [`PILOT_PROTOCOL_FA.md`](PILOT_PROTOCOL_FA.md) | پروتکل عکس‌برداری v0.1، طرح متادیتا و چک‌لیست روز |
 | [`COLAB_LANDMARK_AUDIT_FA.md`](COLAB_LANDMARK_AUDIT_FA.md) | Colab و ۳۳ نقطه: چرا آموزش مدل نه، و گزارش اطمینان چطور خوانده می‌شود |
 | [`TRAINING_PIPELINE_FA.md`](TRAINING_PIPELINE_FA.md) | خط تولید آموزش: مانیفست، تقسیم در سطح نفر، دروازه‌ها، کارت مدل و نردبان حکم |
+| [`PRIVATE_DATASET_FA.md`](PRIVATE_DATASET_FA.md) | عکس‌های خصوصی: تقسیم زیپ، سیلوئت سیاه‌سفید، برچسب و manifest |
 
 ## ۲. آزمایشگاه پاسچر (مسیر اصلی)
 
@@ -55,6 +56,12 @@
 | `tools/check_terminology.py` | واژگان ممنوع محصول |
 | `tools/check_p0_gate.py` | وجود اسناد ایمنی و غیرفعال‌بودن Featureها |
 | `tools/check_lab_isolation.py` | فقط یک مسیر پاسچر و کاملاً خودبسنده |
+| `tools/train_mmd_cva.py` | آموزش کالیبراسیون نشانگرها روی MMD-MSD (ورودی: pose landmarks) |
+| `tools/train_swarm.py` | سوارم چندایجنتی آموزش: مربی‌های موازی + منتقد + داور گیت‌های صداقت |
+| `notebooks/colab_train_mmd.ipynb` | بازتولید کامل آموزش MMD-MSD در Colab بدون دخالت کاربر |
+| `notebooks/colab_train_swarm.ipynb` | اجرای یک‌کلیکی سوارم آموزش در Colab |
+| [`MMD_TRAINING_FA.md`](MMD_TRAINING_FA.md) | گزارش صادقانهٔ آموزش روی دادهٔ عمومی: نتایج، محدودیت‌ها، نحوهٔ بازتولید |
+| [`SWARM_FA.md`](SWARM_FA.md) | معماری سوارم، پروتکل ایجنت‌ها، نتایج مقایسهٔ مدل‌ها |
 
 ## ۳. اجرا، دمو و کیفیت
 

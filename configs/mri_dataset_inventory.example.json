@@ -1,0 +1,44 @@
+{
+  "_comment": "Metadata inventory template only. NOT compatible with posture_ai.lab.training.cli. Never commit patient images, DICOM/NIfTI files, identifiers, or real subject keys.",
+  "inventory_schema": "mri-inventory-v1",
+  "dataset_id": "replace-with-reviewed-dataset-id",
+  "version": "0.0.0",
+  "modality": "MRI",
+  "anatomy": "spine",
+  "format": ["DICOM"],
+  "source": "replace-with-publisher-or-institution",
+  "license_or_data_use_agreement": "UNVERIFIED",
+  "approved_for_research": false,
+  "approved_for_training": false,
+  "deidentification": {
+    "status": "NOT_REVIEWED",
+    "method": "",
+    "dicom_private_tags_reviewed": false,
+    "burned_in_text_reviewed": false,
+    "human_qc_completed": false
+  },
+  "annotation": {
+    "target_task": "UNDEFINED",
+    "label_protocol_version": "",
+    "annotator_qualification": "",
+    "independent_review_required": true,
+    "agreement_report": ""
+  },
+  "acquisition": {
+    "sequence": "",
+    "plane": "",
+    "field_of_view": "",
+    "slice_thickness_mm": null,
+    "site_count": null
+  },
+  "storage": {
+    "images_location": "PRIVATE_SECURE_STORAGE_ONLY",
+    "manifest_contains_patient_data": false
+  },
+  "notes": [
+    "Verify license and data-use terms before access or research.",
+    "Use pseudonymous subject identifiers only in a controlled private manifest.",
+    "Split by patient, never by image slice or series.",
+    "This inventory does not implement MRI preprocessing, segmentation, training, or clinical validation."
+  ]
+}

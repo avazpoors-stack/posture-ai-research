@@ -6,6 +6,7 @@ from __future__ import annotations
 
 
 import os
+from pathlib import Path
 from typing import Optional
 
 
@@ -23,7 +24,10 @@ MULTIVIEW_SESSIONS = MultiViewSessionStore()
 CAPTURE_SETS = CaptureSetStore()
 
 
-DEFAULT_DOSSIER_DB = "data/lab/posture_lab.sqlite"
+# Same anchor as database.repository.DEFAULT_DB_PATH: repo root, never the cwd.
+DEFAULT_DOSSIER_DB = str(
+    Path(__file__).resolve().parents[4] / "data" / "lab" / "posture_lab.sqlite"
+)
 
 
 def _dossier_db_path(payload: Optional[dict] = None) -> str:

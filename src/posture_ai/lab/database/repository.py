@@ -26,8 +26,12 @@ from posture_ai.lab.database.models import (
     StoredRun,
 )
 
+# Anchored at the repository root, not the process cwd: the lab must behave the
+# same no matter which folder the server is started from. ``POSTURE_AI_LAB_DB``
+# still wins when set (Docker points it at /data).
+_REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_DB_PATH = Path(
-    os.environ.get("POSTURE_AI_LAB_DB", "data/lab/posture_lab.sqlite")
+    os.environ.get("POSTURE_AI_LAB_DB") or _REPO_ROOT / "data" / "lab" / "posture_lab.sqlite"
 )
 
 

@@ -74,13 +74,26 @@ def _landmarks_from_rows(rows: list[tuple[str, float, float, float, float, float
     return LandmarkSet(image_width=width, image_height=height, landmarks=landmarks)
 
 
+def _default_model_path() -> str:
+    """The repo-root ``models/`` folder the launchers download the bundle into.
+
+    Lets the AI start with zero configuration: drop
+    ``models/pose_landmarker_full.task`` next to the repo and the engine finds
+    it from any working directory. ``POSTURE_AI_POSE_MODEL`` still wins.
+    """
+    candidate = Path(__file__).resolve().parents[3] / "models" / "pose_landmarker_full.task"
+    return str(candidate) if candidate.is_file() else ""
+
+
 class MediaPipeTasksBackend:
     """MediaPipe Tasks PoseLandmarker backend (requires a .task model bundle)."""
 
     name = "mediapipe_tasks"
 
     def __init__(self, model_path: Optional[str] = None) -> None:
-        self.model_path = model_path or os.environ.get("POSTURE_AI_POSE_MODEL", "")
+        self.model_path = (
+            model_path or os.environ.get("POSTURE_AI_POSE_MODEL", "") or _default_model_path()
+        )
 
     def available(self) -> tuple[bool, Optional[str]]:
         if not self.model_path:
